@@ -73,9 +73,9 @@
 //   * A runtime error inside a task ends the whole script, as anywhere else.
 //     If the caller of tick() catches it with pcall, that task is over and
 //     the next tick() carries on with the rest.
-//   * The blocking natives (httpRequest, exec, file reads) still hold up
-//     every task while they run; use httpStart + await for HTTP. exec and
-//     file reads get non-blocking forms later.
+//   * The blocking natives (httpRequest, file reads) still hold up
+//     every task while they run; use httpStart + await for HTTP. File reads
+//     get non-blocking forms later.
 
 var _newFiber = newFiber;
 var _fiberResume = fiberResume;

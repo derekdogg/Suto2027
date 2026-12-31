@@ -102,8 +102,8 @@ test('record fields are not names; members are not resolved', () => {
 });
 
 test('require is recorded', () => {
-  const a = analyze('var git = require("git.lox");\nvar JSON = require("json");\n');
-  assert.strictEqual(a.requires.get('git'), 'git.lox');
+  const a = analyze('var table = require("table.lox");\nvar JSON = require("json");\n');
+  assert.strictEqual(a.requires.get('table'), 'table.lox');
   assert.strictEqual(a.requires.get('JSON'), 'json');
 });
 

@@ -14,7 +14,7 @@ The name is chosen with the same tone the word carries in Tongan: half acknowled
 
 ## Getting started
 
-You need **Windows**, **Delphi / RAD Studio 12** (the Win64 compiler; the scripts assume `C:\Delphi\23.0`, pass `-Delphi` for another folder) and the **JEDI Code Library** (JCL), from Delphi's GetIt Package Manager. PowerShell 7 (`pwsh`) runs the scripts.
+You need **Windows** and **Delphi / RAD Studio 12** (the Win64 compiler; the scripts assume `C:\Delphi\23.0`, pass `-Delphi` for another folder). Everything else comes with Delphi: there are no third-party libraries to install. PowerShell 7 (`pwsh`) runs the scripts.
 
 ```powershell
 pwsh -File cli\build.ps1        # Win64\Release\SutoCli.exe     runs scripts in a terminal
@@ -91,7 +91,7 @@ sched.run();
 - **Slicing and Negative Indices** — `a[-1]` is the last element (and `a[-1] = x` sets it); `a[1..3]` and `a[1...3]` copy a range of an array into a new one, and `s[0..4]` takes part of a string. Bounds may be negative (`a[1..-1]` drops the first element); `s[i]` gives a one-byte string. Strings index by byte, like `charAt` and `Length()`. An index, slice bound or count must be a whole number: `a[1.5]`, `a[0/0]` and `"ab".Repeat(2.5)` are runtime errors, in the operators and the natives alike (use `floor()`)
 - **Task Scheduler** — `lib/scheduler.lox` runs cooperative tasks on fibers: `sched.spawn(fn)`, then `sched.sleep(0.5)`, `sched.yield()`, `sched.waitFor(task)` inside a task, plus `after`/`every` timers. Console scripts call `sched.run()`; games call `sched.tick()` once per frame, so a boss pattern or cutscene is one function that reads top to bottom. HTTP doesn't block other tasks: `http.getAsync(url)` (or `httpStart` + `sched.await`) suspends only the task that asked, so a script can have many requests in flight
 - **String Interpolation** — `"score: ${score} of ${max}"` inserts any expression's text (as `str()` gives it); `${...}` can hold calls, literals and nested interpolated strings, and `\${` gives a literal `${`
-- **Anonymous Functions** — First-class lambda expressions: `fun(params) { body }` usable anywhere an expression is valid — assigned to variables, passed as arguments, returned from functions, or immediately invoked
+- **Anonymous and Arrow Functions** — First-class functions: `fun(params) { body }`, or the short forms `x => x * 2`, `(a, b) => a + b` and `() => { ... }`, usable anywhere an expression is valid — assigned to variables, passed as arguments, returned from functions, or immediately invoked
 - **Callbacks** — `InvokeCallback` re-entrant VM dispatch allowing Delphi natives to call Lox closures; `callWith(fn, arg)` and `invoke(fn, ...)` variadic natives for host-to-script function invocation
 - **Error Recovery** — `tryCatch(body, handler)` runs a protected call: body's return value on success, `handler(err)`'s on a runtime error, with the VM rewound to the call point (`err` is a dictionary with `message`/`line`). `pcall(body)` is the Lua-style flavour returning `{ok, value}` / `{ok, error}`. Running out of call frames (stack overflow) is caught like any other runtime error; `abort()`, a full value stack and host exceptions are never catchable. Nested-callback depth is capped (`MAX_RUN_DEPTH`) so runaway nesting fails as a clean catchable error instead of exhausting the host stack
 
@@ -111,7 +111,7 @@ sched.run();
 - **Surfaces** — Off-screen render targets for compositing
 - **Camera** — Global camera offset for scrolling
 - **Input** — `keyHeld()`, `keyPressed()`, `mouseX/Y()`, `mouseDown()`, `mouseClicked()` — edge-triggered per frame
-- **Sound** — the [audio engine](#audio-engine) below; the original 4-channel synthesizer (`playTone`, `playSequence`, `synthNoteOn`...) is kept for the older demos
+- **Sound** — the [audio engine](#audio-engine) below; the original 4-channel synthesizer (`playTone`, `playSequence`, `synthNoteOn`...) is still available
 - **Game Loop** — `processMessages()` pumps the Windows message queue mid-script; scripts run as cooperative game loops with event polling
 - **Event Engine** — Decoupled `TLoxEventEngine` with callback-driven input: `onKeyPressed`, `onKeyReleased`, `onKeyHeld`, `onMouseDown`, `onMouseUp` callbacks invoked per-frame via `processEvents()`; held-key tracking with snapshot-based dispatch to prevent re-entrancy crashes
 
@@ -126,11 +126,11 @@ A standalone engine in `Audio\` (natives prefixed `au`), live through WASAPI or 
 ### Libraries, files, HTTP and SQL
 
 - **Modules:** `require("x")` loads a module once and returns its top-level names. It looks beside the script, then in `SUTO_LIB`, then in a `lib` folder near the exe. The bundled libraries are listed in [lib/README.md](lib/README.md).
-- **Files and processes:** read, write, tail and CSV files; `exec`, `execResult` and `execLive` run other programs.
+- **Files:** read, write, tail and CSV files. Scripts can't start other programs.
 - **HTTP:** `httpRequest`, or `httpStart` to keep other tasks running while you wait.
 - **SQL Server:** `sqlConnect`, `sqlQuery`, `sqlQueryParams` and more, through FireDAC.
 
-There are about 370 native functions. The VS Code extension documents them as you type; the full list is in `vscode/suto-lox/natives.json`.
+There are about 360 native functions. The VS Code extension documents them as you type; the full list is in `vscode/suto-lox/natives.json`.
 
 ## Project structure
 

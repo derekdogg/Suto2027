@@ -13,7 +13,7 @@ program SutoCli;
 // uses this to check a buffer that has not been saved. Modules are not
 // checked: require() runs when the script runs.
 //
-// * print output (and execLive output) is written to stdout as it happens,
+// * print output is written to stdout as it happens,
 //   as UTF-8.
 // * Errors go to stderr, one per line, in the form
 //       C:\full\path\script.lox(12): error: Undefined variable 'x'.
@@ -23,8 +23,8 @@ program SutoCli;
 // * Exit code: 0 success, 65 compile error, 70 runtime error, the script's own
 //   code after abort()/halt, 64 bad usage.
 //
-// Linked: every native that does not need a window, including SQL, HTTP,
-// processes and the au* audio engine. Scripts that draw, or use widgets or
+// Linked: every native that does not need a window, including SQL, HTTP
+// and the au* audio engine. Scripts that draw, or use widgets or
 // input events, need SutoRunner (runner\).
 //
 // Build: cli\build.ps1 (writes Win64\Release\SutoCli.exe).
@@ -56,8 +56,6 @@ uses
   ImportNatives in '..\Natives\ImportNatives.pas',
   FiberNatives in '..\Natives\FiberNatives.pas',
   HashNatives in '..\Natives\HashNatives.pas',
-  ProcessNatives in '..\Natives\ProcessNatives.pas',
-  ProcessUtils in '..\Natives\ProcessUtils.pas',
   AudioDsp in '..\Audio\AudioDsp.pas',
   AudioMusic in '..\Audio\AudioMusic.pas',
   AudioEffects in '..\Audio\AudioEffects.pas',

@@ -17,10 +17,7 @@
 # blocks.tsv beside the exe maps each block to its unit, line and routine;
 # fuzz.ps1 -Build cov uses both. See fuzz/README.md.
 
-param(
-  [string]$Jcl = 'C:\Delphi\23.0\CatalogRepository\JEDICodeLibraryJCL-2023.11\source',
-  [string]$Dcc = 'C:\Delphi\23.0\bin\dcc64.exe'
-)
+param([string]$Dcc = 'C:\Delphi\23.0\bin\dcc64.exe')
 
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path -Parent $PSScriptRoot
@@ -297,10 +294,10 @@ Write-Host "  $nextId blocks in total"
 # so units that TryRepro.dpr doesn't name (IntrospectionNatives) are taken
 # from the instrumented copies too.
 $mirror = ($dirs | ForEach-Object { if ($_) { Join-Path $src $_ } else { $src } }) -join ';'
-$U = "$src;$mirror;$repo\Core;$repo\Graphics;$repo\Game;$repo\Natives;$repo\Audio;$repo\cli;$Jcl\common;$Jcl\windows"
+$U = "$src;$mirror;$repo\Core;$repo\Graphics;$repo\Game;$repo\Natives;$repo\Audio;$repo\cli"
 Push-Location (Join-Path $src 'tools')
 try {
-  $log = & $Dcc -B -Q '-$O+' '-$C-' '-$R-' '-$Q-' "-E$out" "-N0$out\dcu" '-NSSystem;Vcl;Winapi;System.Win;Data;FireDAC' "-U$U" "-I$Jcl\include;$Jcl\common" TryRepro.dpr 2>&1
+  $log = & $Dcc -B -Q '-$O+' '-$C-' '-$R-' '-$Q-' "-E$out" "-N0$out\dcu" '-NSSystem;Vcl;Winapi;System.Win;Data;FireDAC' "-U$U" TryRepro.dpr 2>&1
   $errors = $log | Select-String -Pattern ' Error: |Fatal: '
   if ($errors -or $LASTEXITCODE -ne 0) { $errors | ForEach-Object { Write-Host $_.Line -ForegroundColor Red }; throw "Coverage build failed." }
   $log | Select-String -Pattern 'lines,' | ForEach-Object { Write-Host "  $($_.Line)" }

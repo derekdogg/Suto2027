@@ -346,7 +346,7 @@ var JSON = require("json");
 var order = JSON.parse("{\"item\": \"tea\", \"sizes\": [1, 2, 3]}");
 print order["sizes"][-1];        // -> 3
 print JSON.stringify([1, true, nil, "x"]);       // -> [1,true,null,"x"]
-// Also in lib: http, audio, table, git. See lib/README.md.
+// Also in lib: http, audio and table. See lib/README.md.
 
 
 // ---- 14. Useful natives ----------------------------------------------------
@@ -364,6 +364,6 @@ print dateFormat(dateParse("2027-01-01"), "yyyy-mm-dd");     // -> 2027-01-01
 print fileExists(scriptDir() + "\\cheatsheet.lox");          // -> true
 // Also: readFile, readLines, writeFile, appendFile, readCsv, listFiles, env
 
-// There are about 370 natives, for files, HTTP, SQL, graphics and sound. The
+// There are about 360 natives, for files, HTTP, SQL, graphics and sound. The
 // VS Code extension completes them and shows what each one does. The other
 // samples show the graphics and sound.

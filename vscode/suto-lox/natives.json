@@ -1341,42 +1341,6 @@
   "gui": false
  },
  {
-  "name": "exec",
-  "arity": 1,
-  "signature": "exec(commandLine)",
-  "doc": "Returns output string, or nil on failure.",
-  "source": "Natives/ProcessNatives.pas",
-  "line": 13,
-  "gui": false
- },
- {
-  "name": "execLive",
-  "arity": 1,
-  "signature": "execLive(commandLine)",
-  "doc": "Returns exitCode as number.\n\nStreams process output through OnPrint as it is produced, with no time limit.",
-  "source": "Natives/ProcessNatives.pas",
-  "line": 182,
-  "gui": false
- },
- {
-  "name": "execLiveTimeout",
-  "arity": 2,
-  "signature": "execLiveTimeout(commandLine, seconds)",
-  "doc": "Returns exitCode as number.\n\nLike execLive, but the process and every child it started are terminated if it is still running after `seconds` (a whole number > 0). A killed run returns 1223 (ERROR_CANCELLED).",
-  "source": "Natives/ProcessNatives.pas",
-  "line": 200,
-  "gui": false
- },
- {
-  "name": "execResult",
-  "arity": 1,
-  "signature": "execResult(commandLine)",
-  "doc": "Returns dict { \"output\": string, \"exitCode\": number, \"success\": bool }.\n\nNon-zero exit is NOT a runtime error — caller decides what to do",
-  "source": "Natives/ProcessNatives.pas",
-  "line": 40,
-  "gui": false
- },
- {
   "name": "fiberIsDone",
   "arity": 1,
   "signature": "fiberIsDone(f)",
@@ -3246,15 +3210,6 @@
   "doc": "Returns number Maximum value stack slots (compile-time constant).",
   "source": "Natives/SystemNatives.pas",
   "line": 241,
-  "gui": false
- },
- {
-  "name": "vsInstallPath",
-  "arity": 0,
-  "signature": "vsInstallPath()",
-  "doc": "Returns string path or nil.",
-  "source": "Natives/ProcessNatives.pas",
-  "line": 91,
   "gui": false
  },
  {

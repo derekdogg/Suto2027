@@ -16,7 +16,7 @@ program SutoRunner;
 // runs stops it (exit code 70).
 //
 // Linked: every native (canvas, sound, widgets, events, the au* audio engine,
-// files, SQL, HTTP, processes).
+// files, SQL, HTTP).
 //
 // Build: runner\build.ps1 (writes Win64\Release\SutoRunner.exe).
 
@@ -62,8 +62,6 @@ uses
   AudioCapture in '..\Audio\AudioCapture.pas',
   AudioWasapi in '..\Audio\AudioWasapi.pas',
   AudioNatives in '..\Audio\AudioNatives.pas',
-  ProcessNatives in '..\Natives\ProcessNatives.pas',
-  ProcessUtils in '..\Natives\ProcessUtils.pas',
   HashNatives in '..\Natives\HashNatives.pas',
   SutoDiagnostics in '..\cli\SutoDiagnostics.pas';
 
@@ -212,18 +210,13 @@ begin
     Application.CreateForm(TfrmGame, frmGame);
     frmGame.HostPrint := Runner.Print;
 
-    // execLive and auWait() wait in a loop; keep the window alive meanwhile,
-    // and let closing it cancel them.
-    ProcessUtils.HostIdle :=
+    // auWait() waits in a loop; keep the window alive meanwhile, and let
+    // closing it cancel the wait.
+    AudioNatives.AudioHostIdle :=
       function: Boolean
       begin
         Application.ProcessMessages;
         Result := Application.Terminated or frmGame.FAbortScript;
-      end;
-    AudioNatives.AudioHostIdle :=
-      function: Boolean
-      begin
-        Result := ProcessUtils.HostIdle();
       end;
 
     // Queued: runs from the message loop, once the window exists.
