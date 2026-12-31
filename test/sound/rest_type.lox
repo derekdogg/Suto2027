@@ -1,0 +1,2 @@
+// rest() requires one number argument
+rest("short"); // expect runtime error: rest() argument must be a number (durationMs).

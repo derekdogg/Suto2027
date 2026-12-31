@@ -1,0 +1,149 @@
+// Golden-image test: text layout, alignment, wrapping and bitmap fonts
+// (Phase 5 API).
+
+// ---- Built-in font: newlines, measuring ----
+clearCanvas(0, 0, 0);
+drawText(0, 0, "A\nB");
+print getPixel(2, 0) == 0xFFFFFF; // expect: true
+print getPixel(0, 9) == 0xFFFFFF; // expect: true
+print getPixel(0, 0); // expect: 0
+print measureText("abc"); // expect: 18
+print measureText("abc", 2); // expect: 36
+print measureText("abc", ["scale": 3]); // expect: 54
+print measureText("ab\nabcd"); // expect: 24
+var sz = textSize("ab\nabcd");
+print sz["width"]; // expect: 24
+print sz["height"]; // expect: 16
+print sz["lines"]; // expect: 2
+print textSize("x", ["lineHeight": 20, "scale": 2])["height"]; // expect: 14
+print textSize("x\ny", ["lineHeight": 20])["height"]; // expect: 27
+
+// ---- Wrapping ----
+sz = textSize("hello world foo", ["width": 40]);
+print sz["lines"]; // expect: 3
+print sz["width"]; // expect: 30
+print sz["height"]; // expect: 25
+// A word wider than the line breaks inside the word.
+print textSize("abcdefghij", ["width": 30])["lines"]; // expect: 2
+// Exactly-fitting text does not wrap.
+print textSize("abcde", ["width": 30])["lines"]; // expect: 1
+// Leading spaces of wrapped lines are dropped; blank lines are kept.
+print textSize("aaaa    bbbb\n\ncc", ["width": 30])["lines"]; // expect: 4
+// The spaces at a wrap point don't count toward the line's width.
+print textSize("aaaa    bbbb", ["width": 30])["width"]; // expect: 24
+
+// ---- Alignment ----
+clearCanvas(0, 0, 0);
+drawTextEx(100, 0, "ab", ["align": "right"]);       // spans 88..99
+print getPixel(89, 2) == 0xFFFFFF; // expect: true
+print getPixel(100, 2); // expect: 0
+drawTextEx(0, 20, "ab", ["width": 100, "align": "center"]);   // starts at 44
+print getPixel(45, 22) == 0xFFFFFF; // expect: true
+print getPixel(43, 22); // expect: 0
+drawTextEx(200, 20, "ab", ["align": "center"]);     // centred on x: starts at 194
+print getPixel(195, 22) == 0xFFFFFF; // expect: true
+drawTextEx(0, 50, "A", ["valign": "bottom"]);       // glyph rows 43..49
+print getPixel(2, 43) == 0xFFFFFF; // expect: true
+drawTextEx(0, 80, "A", ["valign": "middle"]);       // rows 77..83
+print getPixel(2, 77) == 0xFFFFFF; // expect: true
+drawTextEx(0, 100, "A", ["color": 0x00FF00]);
+print getPixel(2, 100) == 0x00FF00; // expect: true
+// drawTextCentered centres every line on the target.
+clearCanvas(0, 0, 0);
+drawTextCentered(0, "ab\nabcd");
+print getPixel(155, 2) == 0xFFFFFF; // expect: true
+print getPixel(149, 11) == 0xFFFFFF; // expect: true
+
+// ---- Bitmap fonts ----
+// Three 4x5 cells: I, O and -. 'h' is half-transparent.
+var glyphPal = ["#": 0xFFFFFF, "h": rgba(255, 255, 255, 128)];
+var glyphs = createImage(12, 5, [
+  ".#..###.....",
+  ".#..#.#.....",
+  ".#..#.h.###.",
+  ".#..#.#.....",
+  ".#..###....."], glyphPal);
+
+var prop = createFont(glyphs, 4, 5, "IO-", ["proportional": true]);
+print prop.height(); // expect: 5
+print prop.lineHeight(); // expect: 7
+print prop.has("O"); // expect: true
+print prop.has("Z"); // expect: false
+// Advances: I 1+1, O 3+1, - 3+1, space 2+1 (spaceWidth = glyphW / 2).
+print measureText("IO", ["font": prop]); // expect: 6
+print measureText("I O", ["font": prop]); // expect: 9
+print measureText("I-O", ["font": prop]); // expect: 10
+// A character the font lacks advances like a space.
+print measureText("IZO", ["font": prop]); // expect: 9
+
+clearCanvas(0, 0, 0);
+drawTextEx(10, 10, "OI", ["font": prop, "color": 0xFF0000]);
+print getPixel(10, 10) == 0xFF0000; // expect: true
+print getPixel(11, 11); // expect: 0
+print getPixel(14, 10) == 0xFF0000; // expect: true
+print getPixel(13, 10); // expect: 0
+// Mask fonts keep glyph alpha: the 'h' pixel is half red.
+print getPixel(12, 12) == 0x800000; // expect: true
+// Scale 2: each glyph pixel becomes 2x2.
+drawTextEx(10, 30, "I", ["font": prop, "scale": 2, "color": 0x00FF00]);
+print getPixel(10, 30) == 0x00FF00; // expect: true
+print getPixel(11, 39) == 0x00FF00; // expect: true
+print getPixel(12, 30); // expect: 0
+
+var mono = createFont(glyphs, 4, 5, "IO-");
+print measureText("IO", ["font": mono]); // expect: 10
+clearCanvas(0, 0, 0);
+drawTextEx(0, 0, "IO", ["font": mono]);
+print getPixel(1, 0) == 0xFFFFFF; // expect: true
+print getPixel(0, 0); // expect: 0
+print getPixel(5, 0) == 0xFFFFFF; // expect: true
+
+// setFont makes a font the default for drawText and the measures.
+setFont(prop);
+print measureText("IO"); // expect: 6
+clearCanvas(0, 0, 0);
+drawText(0, 0, "I", 1, 0x0000FF);
+print getPixel(0, 0) == 0x0000FF; // expect: true
+setFont(nil);
+print measureText("IO"); // expect: 12
+
+// Coloured fonts keep their pixels and ignore the pen colour.
+var colorGlyphs = createImage(6, 3, ["rrgg..", "r..g..", "rrgg.."],
+  ["r": 0xFF0000, "g": 0x00FF00]);
+var colorFont = createFont(colorGlyphs, 2, 3, "ab", ["colored": true, "spacing": 0]);
+clearCanvas(0, 0, 0);
+drawTextEx(0, 0, "ba", ["font": colorFont, "color": 0x0000FF]);
+print getPixel(0, 0) == 0x00FF00; // expect: true
+print getPixel(2, 0) == 0xFF0000; // expect: true
+print measureText("ab", ["font": colorFont]); // expect: 4
+
+// A font cut from a region (sprite-sheet style atlas).
+var atlas = createImage(20, 5);
+setTarget(atlas);
+drawImage(glyphs, 8, 0);
+setTarget(nil);
+var fromRegion = createFont(atlas.region(8, 0, 12, 5), 4, 5, "IO-", ["proportional": true]);
+print measureText("IO-", ["font": fromRegion]); // expect: 10
+
+// The current font survives collection when only setFont holds it.
+fun installFont() {
+  setFont(createFont(glyphs, 4, 5, "IO-", ["spacing": 2]));
+}
+installFont();
+collectGarbage();
+print measureText("II"); // expect: 12
+setFont(nil);
+
+// ---- Golden composite ----
+clearCanvas(16, 20, 40);
+drawTextEx(10, 10, "The quick brown fox jumps over the lazy dog. " +
+  "Wrapped text keeps whole words together.", ["width": 140, "color": 0xE0E0A0]);
+drawTextEx(310, 10, "right\naligned\nlines", ["align": "right", "color": 0x80C0FF]);
+drawTextEx(160, 120, "MIDDLE", ["align": "center", "valign": "middle", "scale": 3,
+  "color": rgba(255, 120, 60, 200)]);
+drawTextEx(10, 200, "IO-IO O-I", ["font": prop, "scale": 3, "color": 0x60FF60]);
+drawTextEx(200, 200, "abba", ["font": colorFont, "scale": 4]);
+setAlpha(128);
+drawTextEx(10, 160, "half alpha", ["scale": 2]);
+setAlpha(255);
+print canvasHash(); // expect: 3389353974

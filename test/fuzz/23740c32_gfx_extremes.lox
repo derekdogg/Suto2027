@@ -1,0 +1,42 @@
+// Fuzzer finding 23740c32: drawLine(160, y, -2147483649, ...) on a
+// one-pixel-high canvas hung. The line clipper did its sums in 32 bits, so
+// an endpoint near -2^31 overflowed and the clip loop bounced between edges
+// forever. drawLineAA and drawTriangleAA stepped over every column of a far
+// endpoint, and huge circles and rectangles looped once per unit of size.
+// Each of these now finishes at once.
+setCanvasSize(320, 1);
+fun t(f) { var r = pcall(f); if (r["ok"]) print "ok"; else print r["error"]["message"]; }
+t(fun() { drawLine(160, 120, -2147483649, 0); }); // expect: ok
+t(fun() { drawLine(2147483647, -2147483649, -2147483649, 2147483647); }); // expect: ok
+t(fun() { drawLineAA(160, 120, -2147483649, 0); }); // expect: ok
+t(fun() { drawLineAA(-2147483649, 0, 2147483647, 1); }); // expect: ok
+t(fun() { drawLineAA(0, 0, 1e308, 5); }); // expect: ok
+t(fun() { drawLineAA(0, 0, 0/0, 5); }); // expect: ok
+t(fun() { drawTriangleAA(0, 0, 2147483647, 0, 0, 2147483647); }); // expect: ok
+t(fun() { fillCircle(10, 10, 2147483647); }); // expect: ok
+t(fun() { drawCircle(10, 0, 2147483647); }); // expect: ok
+t(fun() { fillCircle(2147483647, 0, 2147483640); }); // expect: ok
+t(fun() { drawRect(-2147483649, -2147483649, 2147483647, 2147483647); }); // expect: ok
+t(fun() { fillRect(2147483000, 0, 2147483000, 1); }); // expect: ok
+t(fun() { drawRect(319, 2147483647, 5, 5); }); // expect: ok
+t(fun() { drawRect(0, -2147483649, 5, 2147483647); }); // expect: ok
+
+// A big circle still covers what it should: one centred on the canvas fills
+// the whole one-row canvas, and one far away leaves it untouched.
+setCanvasSize(16, 16);
+clearCanvas(0, 0, 0);
+fillCircle(8, 8, 1000000, rgb(255, 0, 0));
+print getPixel(0, 0) == 0xFF0000 and getPixel(15, 15) == 0xFF0000; // expect: true
+clearCanvas(0, 0, 0);
+fillCircle(-5000000, 8, 1000000, rgb(255, 0, 0));
+print getPixel(0, 8); // expect: 0
+clearCanvas(0, 0, 0);
+drawCircle(8, 1000008, 1000000, rgb(0, 255, 0));
+print getPixel(8, 8) == 0x00FF00; // expect: true
+print getPixel(8, 12); // expect: 0
+
+// A clip rectangle that runs past 2^31 is the whole canvas, not empty.
+clearCanvas(0, 0, 0);
+setClipRect(0, 0, 2147483647, 2147483647);
+fillRect(0, 0, 4, 4, rgb(0, 0, 255));
+print getPixel(1, 1) == 0x0000FF; // expect: true

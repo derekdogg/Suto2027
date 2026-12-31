@@ -1,0 +1,14 @@
+// Phase 2: root script runs as a fiber (Wren-style FIBER_ROOT). Top-level
+// recursion past INITIAL_CALL_FRAMES = 8 must grow the root fiber's own
+// Frames array -- pre-Phase-2 the root used a fixed FRAMES_MAX allocation
+// and this recursion would still work; post-Phase-2 we're exercising the
+// same growth path as any other fiber.
+
+fun recurse(n) {
+  if (n == 0) return 0;
+  return recurse(n - 1) + 1;
+}
+
+// Well past INITIAL_CALL_FRAMES = 8; forces multiple grows of the root
+// fiber's Frames array.
+print recurse(40);   // expect: 40

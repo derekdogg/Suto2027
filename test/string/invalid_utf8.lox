@@ -1,0 +1,11 @@
+// Strings are UTF-8 with no legacy fallback: a byte that isn't valid UTF-8
+// (here, half of "é" from a byte slice) reads as U+FFFD, and the rest of the
+// string keeps its characters. Upper and Lower used to re-read the whole
+// string as Windows-1252, turning "日本" into mojibake.
+var bad = "héllo"[1..1];
+print bad.Length(); // expect: 1
+print (bad + "x").Upper(); // expect: �X
+print ("日本" + bad + "Ab").Upper(); // expect: 日本�AB
+print ("ÉCOLE" + bad).Lower(); // expect: école�
+print "${bad}" == bad; // expect: true
+print ("日本" + bad).Upper().Length(); // expect: 9

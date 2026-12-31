@@ -1,0 +1,10 @@
+// abort() raises ELoxHalt, the script's kill switch. It must NOT be
+// interceptable by tryCatch: the exception unwinds straight through the
+// native (CallNativeChecked re-raises it) to CompileAndRun.
+
+print "before"; // expect: before
+tryCatch(
+  fun() { abort("kill switch", 3); }, // expect exit code: 3
+  fun(e) { print "must not run"; }
+);
+print "unreachable";

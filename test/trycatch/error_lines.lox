@@ -1,0 +1,46 @@
+// Every runtime error carries the line that raised it, as a ' [line N]' tag
+// that tryCatch/pcall parse into the payload's 'line' key.
+
+fun lineOf(body) {
+  var r = pcall(body);
+  return r["error"]["line"];
+}
+
+var points = [1, 2, 3];
+print lineOf(fun() { return points[10]; });          // expect: 10
+print lineOf(fun() { points[5] = 1; });              // expect: 11
+print lineOf(fun() { return -"x"; });                // expect: 12
+print lineOf(fun() { return 1 < "x"; });             // expect: 13
+print lineOf(fun() { return 2 * nil; });             // expect: 14
+print lineOf(fun() { return noSuchGlobal; });        // expect: 15
+print lineOf(fun() { noSuchGlobal = 1; });           // expect: 16
+print lineOf(fun() { var d = ["a": 1]; return d["b"]; }); // expect: 17
+print lineOf(fun() { return (1)(); });               // expect: 18
+print lineOf(fun() { return (fun(a) {})(); });       // expect: 19
+print lineOf(fun() { return substr("ab", 5, 1); });  // expect: 20
+
+// An error several calls deep reports the line where it happened, not the
+// line of the outermost call.
+fun inner() {
+  return [][0];
+}
+fun outer() { return inner(); }
+print lineOf(outer);                                 // expect: 25
+
+// Inside a callback a native invoked: the callback's line.
+print lineOf(fun() {
+  return callWith(fun(a) {
+    return a.nope;
+  }, [1]);
+});                                                  // expect: 33
+
+// Multi-line expression: the line of the failing operator.
+print lineOf(fun() {
+  var s = 1 +
+    2 -
+    "x";
+  return s;
+});                                                  // expect: 41
+
+// The message itself loses the tag.
+print pcall(fun() { return points[10]; })["error"]["message"]; // expect: Array index 10 out of bounds [0, 2].

@@ -1,0 +1,29 @@
+// Methods on arrays: a.Push(x) is arrayPush(a, x), and so on.
+var a = [3, 1];
+a.Push(4);
+print a; // expect: [3, 1, 4]
+print a.Length(); // expect: 3
+print a.Pop(); // expect: 4
+print a.Get(0); // expect: 3
+a.Set(1, 9);
+print a; // expect: [3, 9]
+print a.Join("-"); // expect: 3-9
+a.Remove(0);
+print a; // expect: [9]
+var f = [false, true, true];
+print f.FindTrue(); // expect: 1
+print f.FindFalse(); // expect: 0
+print f.CountTrue(); // expect: 2
+var z = [1, 2];
+z.Fill(0);
+print z; // expect: [0, 0]
+
+// On any array expression, and inside interpolation.
+print [1, 2, 3].Length(); // expect: 3
+print "${[1, 2].Join("+")}"; // expect: 1+2
+
+// The same array as the function form.
+var b = [];
+b.Push(1);
+arrayPush(b, 2);
+print arrayLen(b) == b.Length(); // expect: true

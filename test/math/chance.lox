@@ -1,0 +1,18 @@
+// chance(p) returns true with probability p
+
+// Boundaries are deterministic
+print chance(0); // expect: false
+print chance(1); // expect: true
+print chance(-1); // expect: false
+print chance(2); // expect: true
+
+// Statistical: chance(0.5) should be roughly balanced in 400 trials
+// (chance of >75% imbalance is negligibly small; if this fails
+// consistently something's genuinely wrong with the RNG).
+var trueCount = 0;
+var i = 0;
+while (i < 400) {
+  if (chance(0.5)) trueCount = trueCount + 1;
+  i = i + 1;
+}
+print trueCount > 100 and trueCount < 300; // expect: true

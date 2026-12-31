@@ -1,0 +1,22 @@
+// pick(array) returns a uniform-random element
+
+var colors = ["red", "green", "blue"];
+
+// 60 draws should include all three at least once (chance of missing
+// one is (2/3)^60 ~ 10^-11, so this is safe)
+var sawRed = false;
+var sawGreen = false;
+var sawBlue = false;
+var i = 0;
+while (i < 60) {
+  var c = pick(colors);
+  if (c == "red") sawRed = true;
+  if (c == "green") sawGreen = true;
+  if (c == "blue") sawBlue = true;
+  i = i + 1;
+}
+print sawRed and sawGreen and sawBlue; // expect: true
+
+// Single-element array always returns that element
+var singleton = [42];
+print pick(singleton); // expect: 42

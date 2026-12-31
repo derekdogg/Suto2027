@@ -1,0 +1,2 @@
+// noteW() requires three number arguments
+noteW(440, 200, "pulse"); // expect runtime error: noteW() arguments must be numbers (freq, durationMs, waveType).

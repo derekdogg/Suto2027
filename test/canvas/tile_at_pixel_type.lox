@@ -1,0 +1,3 @@
+// map.tileAt arguments must be numbers
+var m = createTilemap(4, 3, 32, 32);
+m.tileAt("left", 0); // expect runtime error: tileAt() arguments must be numbers.

@@ -1,0 +1,34 @@
+// Events land on the exact sample they were scheduled for, whatever the
+// render chunk size. Noise starts on a non-zero sample, so the first sample
+// above -100 dB is the note's first sample.
+auOffline();
+var hiss = auInstrument(["wave": "noise", "attack": 0.001, "release": 0.004]);
+auPlay(hiss, 60, 0.02, 1, 0.5);
+auPlay(hiss, 60, 0.02, 1, 1.25);
+auPlay(hiss, 60, 0.02, 1, 96001 / 48000);   // one sample after 2 s
+auRender(0.3);
+auRender(1.7);
+auRender(0.5);
+var onsets = auOnsets(-100, 0.1);
+for (var i = 0; i < arrayLen(onsets); i = i + 1) {
+  print round(onsets[i] * 48000);
+}
+// expect: 24000
+// expect: 60000
+// expect: 96001
+print auNow();   // expect: 2.5
+print auStats()["lateEvents"];   // expect: 0
+
+// Scheduling in the past plays the note now and counts it as late.
+auPlay(hiss, 60, 0.02, 1, 1.0);
+print auStats()["lateEvents"];   // expect: 1
+
+// Stopping a note before it has started waits for its start: it then fades
+// out at once, so the capture stays almost silent.
+auOffline();
+hiss = auInstrument(["wave": "noise"]);
+var late = auPlay(hiss, 60, 1, 1, 0.5);
+auStop(late, 0.1);
+auRender(1);
+print auAnalyze(0.51, 1)["peak"];   // expect: 0
+print auStats()["voices"];         // expect: 0

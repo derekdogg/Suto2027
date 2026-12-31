@@ -1,0 +1,32 @@
+// httpRequest() raises a catchable error when there is no response, and for
+// bad options; an HTTP error status is not one of these.
+var base = "http://127.0.0.1:" + str(testHttpServerStart());
+
+fun err(options) {
+  var r = pcall(() => httpRequest(options));
+  if (r["ok"]) { return "no error"; }
+  return r["error"]["message"];
+}
+
+// Timeout: enforced even while the server says nothing at all.
+var started = clock();
+print err(["url": base + "/slow/3000", "timeoutMs": 400]) == "httpRequest(): GET " + base + "/slow/3000 failed: timed out after 400 ms."; // expect: true
+print clock() - started < 2;               // expect: true
+print err(["url": base + "/slow/50", "timeoutMs": 5000]); // expect: no error
+
+// Nothing listening: refused straight away.
+print indexOf(err(["url": "http://127.0.0.1:1/"]), "httpRequest(): GET http://127.0.0.1:1/ failed: ") == 0; // expect: true
+
+// Bad options.
+print err("http://x");                     // expect: httpRequest() takes a dictionary of options (at least "url").
+print err(dictNew());                      // expect: httpRequest(): "url" is required.
+print err(["url": "ftp://example.com/"]);  // expect: httpRequest(): "url" must start with http:// or https://, got "ftp://example.com/".
+print err(["url": 42]);                    // expect: httpRequest(): "url" must be a string.
+print err(["url": base, "headers": "x"]);  // expect: httpRequest(): "headers" must be a dictionary of name -> value.
+print err(["url": base, "headers": ["n": 1]]); // expect: httpRequest(): header names and values must be strings.
+print err(["url": base, "body": 5]);       // expect: httpRequest(): "body" must be a string.
+print err(["url": base, "timeoutMs": 0]);  // expect: httpRequest(): "timeoutMs" must be a positive number.
+print err(["url": base, "followRedirects": "no"]); // expect: httpRequest(): "followRedirects" must be true or false.
+
+// An error status is a response, not an error.
+print err(["url": base + "/status/503"]);  // expect: no error

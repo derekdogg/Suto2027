@@ -1,0 +1,17 @@
+// Matrix #13: the error payload is a dictionary from day one. 'message' and
+// 'line' are the documented keys; 'function' is reserved (empty until
+// error-handling-review Phase 2 lands). 'line' is the line that raised the
+// error (-1 only when no line could be found).
+
+tryCatch(fun() { var x = 1 / "x"; }, fun(e) {
+  print e["message"];                 // expect: Operands must be numbers.
+  print e["line"];                    // expect: 6
+  assert(e["function"] == "", "reserved 'function' key must be empty");
+  print "payload ok";                 // expect: payload ok
+});
+
+// The ' [line N]' suffix is parsed into 'line' and stripped from 'message'.
+tryCatch(fun() { var y = "a" + 1; }, fun(e) {
+  print e["message"];  // expect: Operands must be two numbers or two strings.
+  print e["line"] > 0; // expect: true
+});

@@ -1,0 +1,11 @@
+// rest(ms) returns a 2-element [0, ms] array
+
+var r = rest(120);
+print arrayLen(r); // expect: 2
+print r[0]; // expect: 0
+print r[1]; // expect: 120
+
+// Zero and small durations still return the array as-given
+// (playSequence itself clamps ms >= 1 later)
+print rest(0)[1]; // expect: 0
+print rest(60)[1]; // expect: 60

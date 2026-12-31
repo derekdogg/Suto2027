@@ -1,0 +1,12 @@
+// Value-less forms: yield() delivers nil to the resumer; resume(f) delivers
+// nil to the yield. A fiber's return with no value delivers nil.
+
+fun script() {
+  var got = fiberYield();
+  print got;                // expect: nil
+}
+
+var f = newFiber(script);
+print fiberResume(f);       // expect: nil
+fiberResume(f);
+print fiberResume(newFiber(fun() {}));   // expect: nil

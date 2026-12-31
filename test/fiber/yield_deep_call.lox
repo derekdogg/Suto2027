@@ -1,0 +1,24 @@
+// Yield from deep inside the fiber's own call tree: the whole frame stack
+// parks and resumes intact. This is the waitSecs() game-scripting pattern.
+
+fun wait2() {
+  fiberYield("deep");
+  return "resumed deep";
+}
+
+fun wait1() {
+  var r = wait2();
+  return r + " via wait1";
+}
+
+fun script() {
+  print wait1();
+  return "done";
+}
+
+var f = newFiber(script);
+print fiberResume(f);     // expect: deep
+print fiberResume(f);
+// expect: resumed deep via wait1
+// expect: done
+print fiberIsDone(f);     // expect: true

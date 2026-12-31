@@ -1,0 +1,11 @@
+// Matrix #2: a native error (readFile on a missing file) is caught; the
+// handler receives the message and its return value becomes tryCatch's.
+
+var v = tryCatch(
+  fun() { return readFile("no_such_file_suto_trycatch.txt"); },
+  fun(err) {
+    print err["message"]; // expect: readFile(): file not found: no_such_file_suto_trycatch.txt
+    return "fallback";
+  }
+);
+print v; // expect: fallback

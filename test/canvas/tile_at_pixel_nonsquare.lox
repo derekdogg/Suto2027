@@ -1,0 +1,17 @@
+// map.tileAt with non-square tiles reads the tile width and height independently.
+var m = createTilemap(4, 3, 16, 40);   // 16 wide x 40 tall tiles
+var t = createImage(16, 40);
+m.set(1, 0, t);
+m.set(0, 2, t);
+
+// Column boundaries at 0, 16, 32; world width = 64
+print m.tileAt(15, 39);            // expect: nil
+print m.tileAt(16, 39) == t;       // expect: true
+print m.tileAt(31, 0) == t;        // expect: true
+print m.tileAt(32, 0);             // expect: nil
+
+// Row boundaries at 0, 40, 80; world height = 120
+print m.tileAt(0, 79);             // expect: nil
+print m.tileAt(0, 80) == t;        // expect: true
+print m.tileAt(0, 119) == t;       // expect: true
+print m.tileAt(0, 120);            // expect: nil

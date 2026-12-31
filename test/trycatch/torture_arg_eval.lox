@@ -1,0 +1,27 @@
+// TORTURE: argument-evaluation semantics. tryCatch protects only its BODY's
+// execution. An error thrown while evaluating tryCatch's own argument
+// expressions happens BEFORE the native ever runs — it belongs to the
+// enclosing protector, and the body must provably never start.
+
+fun boom() { return 1 / "x"; }
+
+var innerBodyRan = false;
+var m = tryCatch(fun() {
+  // The inner tryCatch never runs: its handler ARGUMENT errors during
+  // evaluation, before the inner native is entered.
+  return tryCatch(fun() { innerBodyRan = true; return "body"; }, boom());
+}, fun(e) { return e["message"]; });
+print m;            // expect: Operands must be numbers.
+print innerBodyRan; // expect: false
+
+// A protected call can manufacture the handler for another protected call.
+var made = tryCatch(fun() { return fun(e) { return "made: " + e["message"]; }; },
+                    fun(e) { return nil; });
+print tryCatch(fun() { return 1 / "x"; }, made);
+// expect: made: Operands must be numbers.
+
+// And the body closure itself can be produced by a catch on the spot.
+print tryCatch(tryCatch(fun() { return fun() { return "built"; }; },
+                        fun(e) { return nil; }),
+               fun(e) { return "unused"; });
+// expect: built

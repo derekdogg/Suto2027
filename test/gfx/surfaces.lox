@@ -1,0 +1,37 @@
+// Golden-image test: off-screen surfaces, render targets, clip rect, camera,
+// and both clearCanvas forms.
+clearCanvas(10, 20, 30);
+print canvasHash(); // expect: 389443013
+var surf = createImage(64, 48);
+setTarget(surf);
+clearCanvas(0, 0, 80);
+setColor(255, 255, 0);
+fillCircle(32, 24, 20);
+setColor(255, 0, 0);
+drawLine(0, 0, 63, 47);
+print canvasHash(); // expect: 2313330033
+setTarget(nil);
+drawImage(surf, 10, 10);
+drawImage(surf, 290, 220);
+print surf.width(); // expect: 64
+print surf.height(); // expect: 48
+print canvasHash(); // expect: 3626754870
+clearCanvas();
+setClipRect(50, 50, 100, 60);
+setColor(0, 255, 255);
+fillRect(0, 0, 320, 240);
+setColor(255, 0, 0);
+drawLine(0, 0, 319, 239);
+fillCircle(60, 60, 30);
+clearClipRect();
+drawRect(0, 0, 320, 240);
+print canvasHash(); // expect: 1877347424
+clearCanvas();
+setCamera(40, 30);
+setColor(255, 255, 255);
+fillRect(50, 40, 20, 20);
+drawLine(40, 30, 100, 100);
+drawCircle(100, 100, 15);
+setCamera(0, 0);
+fillRect(0, 0, 5, 5);
+print canvasHash(); // expect: 3705868086

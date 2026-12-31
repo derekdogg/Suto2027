@@ -1,0 +1,15 @@
+// angleTo(x1, y1, x2, y2) = atan2(dy, dx)
+
+// Cardinal directions from origin
+print angleTo(0, 0, 1, 0); // expect: 0
+print angleTo(0, 0, 1, 1) == pi / 4; // expect: true
+print angleTo(0, 0, 0, 1) == pi / 2; // expect: true
+print angleTo(0, 0, -1, 0) == pi; // expect: true
+print angleTo(0, 0, 0, -1) == -pi / 2; // expect: true
+
+// Coincident points return 0 (defined, not NaN)
+print angleTo(5, 5, 5, 5); // expect: 0
+
+// Non-origin start
+print angleTo(10, 10, 20, 10); // expect: 0
+print angleTo(10, 10, 10, 20) == pi / 2; // expect: true

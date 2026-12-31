@@ -1,0 +1,341 @@
+// audio.lox - music helpers for the au* audio engine: scales and chords,
+// step-sequencer grids, arpeggios and songs. They build note arrays and
+// patterns for auPattern()/auPlayPattern(); the engine does the playing.
+//
+//   var music = require("audio");
+//   auOffline();
+//   var bass = auInstrument(["wave": "saw", "filter": ["cutoff": 600]]);
+//   var kick = auInstrument(["wave": "sine", "decay": 0.2, "sustain": 0]);
+//   var groove = music.grid("x..x..x.x.x.....", "A1");        // 16 sixteenths
+//   var beat = music.drums([[kick, "C2", "x...x...x...x..."]]);
+//   music.playSong([[[groove, 4, ["instrument": bass]]], [[beat, 4]]]);
+//   auRender(9);
+//
+// Notes are MIDI numbers (60 = C4) or names ("C4", "F#3"); times are in beats.
+//
+//   scale(root, name) -> notes            one octave from root
+//   degree(root, name, n) -> note         the nth note of a scale (0 = root; wraps octaves)
+//   chord(root, name) -> notes            "maj", "m", "7", "maj7", "m7", "dim", "sus4", "9"...
+//   invert(notes, n) -> notes             n inversions (negative: down)
+//   steps(text, pitch) -> notes            a step grid: x hit, X accent, _ tie, . rest
+//   grid(text, pitch) -> pattern           the same, as a pattern
+//   drums(rows) -> pattern                 rows of [instrument, pitch, text]
+//   arp(notes) -> notes                    an arpeggio, up through the notes
+//   bars(n) -> beats                       in 4/4
+//   playSong(tracks) -> ["players": [...], "end": beat]
+//                                          tracks of sections [pattern, repeats, [settings]],
+//                                          from the next bar
+// The ...With variants take a settings dict as well: stepsWith(text, pitch,
+// settings), gridWith, drumsWith, arpWith(notes, settings); playSongAt(tracks,
+// beat) starts at a given beat.
+
+var _arrayPush = arrayPush;
+var _arrayLen = arrayLen;
+var _strlen = strlen;
+var _charAt = charAt;
+var _type = type;
+var _error = error;
+var _floor = floor;
+var _dictKeys = dictKeys;
+var _dictHas = dictHas;
+var _auNote = auNote;
+var _auPattern = auPattern;
+var _auPlayPattern = auPlayPattern;
+var _auPatternLength = auPatternLength;
+var _auNextBeat = auNextBeat;
+
+var SCALES = [
+  "major": [0, 2, 4, 5, 7, 9, 11],
+  "minor": [0, 2, 3, 5, 7, 8, 10],
+  "dorian": [0, 2, 3, 5, 7, 9, 10],
+  "phrygian": [0, 1, 3, 5, 7, 8, 10],
+  "lydian": [0, 2, 4, 6, 7, 9, 11],
+  "mixolydian": [0, 2, 4, 5, 7, 9, 10],
+  "locrian": [0, 1, 3, 5, 6, 8, 10],
+  "harmonicMinor": [0, 2, 3, 5, 7, 8, 11],
+  "melodicMinor": [0, 2, 3, 5, 7, 9, 11],
+  "pentatonic": [0, 2, 4, 7, 9],
+  "minorPentatonic": [0, 3, 5, 7, 10],
+  "blues": [0, 3, 5, 6, 7, 10],
+  "chromatic": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+];
+
+var CHORDS = [
+  "maj": [0, 4, 7], "m": [0, 3, 7], "dim": [0, 3, 6], "aug": [0, 4, 8],
+  "sus2": [0, 2, 7], "sus4": [0, 5, 7], "5": [0, 7],
+  "6": [0, 4, 7, 9], "m6": [0, 3, 7, 9],
+  "7": [0, 4, 7, 10], "maj7": [0, 4, 7, 11], "m7": [0, 3, 7, 10],
+  "dim7": [0, 3, 6, 9], "m7b5": [0, 3, 6, 10], "mMaj7": [0, 3, 7, 11],
+  "add9": [0, 4, 7, 14], "9": [0, 4, 7, 10, 14], "maj9": [0, 4, 7, 11, 14], "m9": [0, 3, 7, 10, 14]
+];
+
+fun _note(x) {
+  if (_type(x) == "string") { return _auNote(x); }
+  if (_type(x) == "number") { return x; }
+  _error("audio: a note must be a MIDI number or a name like \"C4\" (got " + str(x) + ").");
+}
+
+var SCALE_NAMES = "major, minor, dorian, phrygian, lydian, mixolydian, locrian, harmonicMinor, " +
+  "melodicMinor, pentatonic, minorPentatonic, blues, chromatic";
+var CHORD_NAMES = "maj, m, dim, aug, sus2, sus4, 5, 6, m6, 7, maj7, m7, dim7, m7b5, mMaj7, add9, 9, maj9, m9";
+
+fun _lookup(dict, names, name, what) {
+  if (_type(name) != "string" or !_dictHas(dict, name)) {
+    _error("audio: unknown " + what + " " + str(name) + "; use one of " + names + ".");
+  }
+  return dict[name];
+}
+
+fun _setting(settings, key, default) {
+  if (settings == nil or !_dictHas(settings, key)) { return default; }
+  return settings[key];
+}
+
+fun _check(settings, known, fn) {
+  if (settings == nil) { return; }
+  if (_type(settings) != "dictionary") { _error("audio." + fn + "(): settings must be a dict."); }
+  var keys = _dictKeys(settings);
+  for (var i = 0; i < _arrayLen(keys); i = i + 1) {
+    var ok = false;
+    for (var k = 0; k < _arrayLen(known); k = k + 1) {
+      if (keys[i] == known[k]) { ok = true; }
+    }
+    if (!ok) {
+      var list = "";
+      for (var k = 0; k < _arrayLen(known); k = k + 1) {
+        if (k > 0) { list = list + ", "; }
+        list = list + known[k];
+      }
+      _error("audio." + fn + "(): unknown setting \"" + str(keys[i]) + "\"; the settings are " + list + ".");
+    }
+  }
+}
+
+// The notes of a scale, one octave up from root.
+fun scale(root, name) {
+  var r = _note(root);
+  var steps = _lookup(SCALES, SCALE_NAMES, name, "scale");
+  var out = [];
+  for (var i = 0; i < _arrayLen(steps); i = i + 1) { _arrayPush(out, r + steps[i]); }
+  return out;
+}
+
+// The nth note of a scale (0 is the root); n past the end, or negative, moves
+// by octaves: degree("C4", "major", 7) is C5.
+fun degree(root, name, n) {
+  var steps = _lookup(SCALES, SCALE_NAMES, name, "scale");
+  var len = _arrayLen(steps);
+  var octave = _floor(n / len);
+  return _note(root) + 12 * octave + steps[n - octave * len];
+}
+
+// The notes of a chord on root.
+fun chord(root, name) {
+  var r = _note(root);
+  var steps = _lookup(CHORDS, CHORD_NAMES, name, "chord");
+  var out = [];
+  for (var i = 0; i < _arrayLen(steps); i = i + 1) { _arrayPush(out, r + steps[i]); }
+  return out;
+}
+
+fun _sorted(notes) {
+  var out = [];
+  for (var i = 0; i < _arrayLen(notes); i = i + 1) { _arrayPush(out, _note(notes[i])); }
+  for (var i = 1; i < _arrayLen(out); i = i + 1) {
+    var x = out[i];
+    var j = i - 1;
+    while (j >= 0 and out[j] > x) { out[j + 1] = out[j]; j = j - 1; }
+    out[j + 1] = x;
+  }
+  return out;
+}
+
+// n inversions: the lowest note moves up an octave n times (n < 0: the
+// highest moves down).
+fun invert(notes, n) {
+  var out = _sorted(notes);
+  var len = _arrayLen(out);
+  if (len == 0) { return out; }
+  while (n > 0) {
+    var low = out[0];
+    for (var i = 0; i < len - 1; i = i + 1) { out[i] = out[i + 1]; }
+    out[len - 1] = low + 12;
+    n = n - 1;
+  }
+  while (n < 0) {
+    var high = out[len - 1];
+    for (var i = len - 1; i > 0; i = i - 1) { out[i] = out[i - 1]; }
+    out[0] = high - 12;
+    n = n + 1;
+  }
+  return out;
+}
+
+var STEP_KEYS = ["step", "gate", "velocity", "accent", "instrument", "offset"];
+
+// A step grid as pattern notes. One character a step: x a hit, X an accented
+// hit, _ ties the step before on, . (or - or space) a rest. Settings: step
+// (beats, default 0.25), gate (how much of its steps a hit sounds, default
+// 0.5), velocity (0.8), accent (1), instrument, offset (beats added).
+fun steps(text, pitch) { return stepsWith(text, pitch, nil); }
+
+fun stepsWith(text, pitch, settings) {
+  _check(settings, STEP_KEYS, "steps");
+  var step = _setting(settings, "step", 0.25);
+  var gate = _setting(settings, "gate", 0.5);
+  var vel = _setting(settings, "velocity", 0.8);
+  var accent = _setting(settings, "accent", 1);
+  var ins = _setting(settings, "instrument", nil);
+  var offset = _setting(settings, "offset", 0);
+  var p = _note(pitch);
+  var out = [];
+  var n = _strlen(text);
+  var i = 0;
+  while (i < n) {
+    var c = _charAt(text, i);
+    if (c == "x" or c == "X") {
+      var len = 1;
+      while (i + len < n and _charAt(text, i + len) == "_") { len = len + 1; }
+      var v = vel;
+      if (c == "X") { v = accent; }
+      _arrayPush(out, [offset + i * step, p, (len - 1 + gate) * step, v, ins]);
+      i = i + len;
+    } else if (c == "." or c == "-" or c == " ") {
+      i = i + 1;
+    } else if (c == "_") {
+      _error("audio.steps(): \"_\" at step " + str(i + 1) + " ties nothing (it must follow x or X).");
+    } else {
+      _error("audio.steps(): unknown step \"" + c + "\" at step " + str(i + 1) +
+             "; use x (hit), X (accent), _ (tie) or . (rest).");
+    }
+  }
+  return out;
+}
+
+// steps() as a pattern as long as the grid.
+fun grid(text, pitch) { return gridWith(text, pitch, nil); }
+
+fun gridWith(text, pitch, settings) {
+  return _auPattern(stepsWith(text, pitch, settings), _strlen(text) * _setting(settings, "step", 0.25));
+}
+
+// A drum pattern: rows of [instrument, pitch, text], all on one grid
+// (settings as for steps(); the pattern is as long as the longest row).
+fun drums(rows) { return drumsWith(rows, nil); }
+
+fun drumsWith(rows, settings) {
+  var notes = [];
+  var longest = 0;
+  for (var r = 0; r < _arrayLen(rows); r = r + 1) {
+    var row = rows[r];
+    if (_type(row) != "array" or _arrayLen(row) != 3) {
+      _error("audio.drums(): row " + str(r + 1) + " must be [instrument, pitch, text].");
+    }
+    var s = ["instrument": row[0]];
+    if (settings != nil) {
+      _check(settings, STEP_KEYS, "drums");
+      var keys = _dictKeys(settings);
+      for (var k = 0; k < _arrayLen(keys); k = k + 1) {
+        if (keys[k] != "instrument") { s[keys[k]] = settings[keys[k]]; }
+      }
+    }
+    var hits = stepsWith(row[2], row[1], s);
+    for (var h = 0; h < _arrayLen(hits); h = h + 1) { _arrayPush(notes, hits[h]); }
+    if (_strlen(row[2]) > longest) { longest = _strlen(row[2]); }
+  }
+  return _auPattern(notes, longest * _setting(settings, "step", 0.25));
+}
+
+var ARP_KEYS = ["mode", "step", "gate", "octaves", "count", "velocity", "offset"];
+
+// An arpeggio over notes as pattern notes. Settings: mode ("up", default;
+// "down"; "updown"; "order", as given), octaves (1), step (beats, 0.25), gate
+// (0.8 of a step), count (notes to play, default one pass), velocity (0.8),
+// offset (beats added).
+fun arp(notes) { return arpWith(notes, nil); }
+
+fun arpWith(notes, settings) {
+  _check(settings, ARP_KEYS, "arp");
+  var mode = _setting(settings, "mode", "up");
+  var octaves = _setting(settings, "octaves", 1);
+  var step = _setting(settings, "step", 0.25);
+  var gate = _setting(settings, "gate", 0.8);
+  var vel = _setting(settings, "velocity", 0.8);
+  var offset = _setting(settings, "offset", 0);
+  var base = [];
+  if (mode == "order") {
+    for (var i = 0; i < _arrayLen(notes); i = i + 1) { _arrayPush(base, _note(notes[i])); }
+  } else {
+    base = _sorted(notes);
+  }
+  var seq = [];
+  for (var o = 0; o < octaves; o = o + 1) {
+    for (var i = 0; i < _arrayLen(base); i = i + 1) { _arrayPush(seq, base[i] + 12 * o); }
+  }
+  if (mode == "down") {
+    var rev = [];
+    for (var i = _arrayLen(seq) - 1; i >= 0; i = i - 1) { _arrayPush(rev, seq[i]); }
+    seq = rev;
+  } else if (mode == "updown") {
+    for (var i = _arrayLen(seq) - 2; i > 0; i = i - 1) { _arrayPush(seq, seq[i]); }
+  } else if (mode != "up" and mode != "order") {
+    _error("audio.arp(): unknown mode " + str(mode) + "; use \"up\", \"down\", \"updown\" or \"order\".");
+  }
+  var count = _setting(settings, "count", _arrayLen(seq));
+  var out = [];
+  if (_arrayLen(seq) == 0) { return out; }
+  for (var i = 0; i < count; i = i + 1) {
+    _arrayPush(out, [offset + i * step, seq[i - _floor(i / _arrayLen(seq)) * _arrayLen(seq)], gate * step, vel]);
+  }
+  return out;
+}
+
+// Beats in n bars of 4/4 (n * beatsPerBar for other meters).
+fun bars(n) { return n * 4; }
+
+// Plays tracks side by side from beat `at` (default the next 4-beat bar).
+// A track is a list of sections played in turn: [pattern, repeats,
+// [settings]] (settings as for auPlayPattern, without at and repeat), or
+// [nil, beats] for a rest. Everything is scheduled at once and played by the
+// engine, so the song keeps time whatever the script does. Returns the
+// players and the beat the last track ends on.
+fun playSong(tracks) { return playSongAt(tracks, _auNextBeat(4)); }
+
+fun playSongAt(tracks, at) {
+  var players = [];
+  var end = at;
+  for (var t = 0; t < _arrayLen(tracks); t = t + 1) {
+    var beat = at;
+    var track = tracks[t];
+    for (var s = 0; s < _arrayLen(track); s = s + 1) {
+      var sec = track[s];
+      if (_type(sec) != "array" or _arrayLen(sec) < 2) {
+        _error("audio.playSong(): section " + str(s + 1) + " of track " + str(t + 1) +
+               " must be [pattern, repeats, [settings]] or [nil, beats].");
+      }
+      if (sec[0] == nil) {
+        beat = beat + sec[1];
+      } else {
+        var settings = ["at": beat, "repeat": sec[1]];
+        if (_arrayLen(sec) > 2 and sec[2] != nil) {
+          var keys = _dictKeys(sec[2]);
+          for (var k = 0; k < _arrayLen(keys); k = k + 1) {
+            if (keys[k] == "at" or keys[k] == "repeat") {
+              _error("audio.playSong(): section " + str(s + 1) + " of track " + str(t + 1) +
+                     ": \"" + keys[k] + "\" is set by the song.");
+            }
+            settings[keys[k]] = sec[2][keys[k]];
+          }
+        }
+        if (sec[1] < 1) {
+          _error("audio.playSong(): section " + str(s + 1) + " of track " + str(t + 1) +
+                 " must repeat at least once.");
+        }
+        _arrayPush(players, _auPlayPattern(sec[0], settings));
+        beat = beat + sec[1] * _auPatternLength(sec[0]);
+      }
+    }
+    if (beat > end) { end = beat; }
+  }
+  return ["players": players, "end": end];
+}

@@ -1,0 +1,49 @@
+// Grammar snapshot sample: every construct the grammar distinguishes.
+// npm test tokenises this file and compares it with sample.lox.snap;
+// after an intended grammar change run: npm run test:update
+
+
+var count = 0x1F;
+
+var pi = 3.25;
+
+fun greet(who, times) {
+  return "hi " + who;
+}
+
+print "say ""hi"" \n then \q";
+
+var multi = "line one
+line two";
+
+record Point(x, y);
+
+var p = Point(1, 2);
+print p.x;
+
+var d = ["name": "Ada", "year": 1815];
+if (d.Has("name") and !false) print d.Keys();
+
+var n = arrayLen([1, 2]) + strlen("abc");
+var arrayLenX = 1;
+
+var double = (x) => x * 2;
+var add = (a, b) => a + b;
+var quad = x => x * 4;
+var r = pcall(() => 21 * 2);
+var anon = fun(v) { return v; };
+
+while (count >= 1 and count != 9) count -= 1;
+
+for (var i = 0; i < 3; i = i + 1) {}
+
+var nothing = nil; // trailing comment
+
+/* block
+   comment */ var after = 1;
+
+var url = "http://example.com"; // not a comment inside the string
+
+var greeting = "hi ${url} and ${[1, 2][0] + 1}, not \${this}"; // interpolation
+for (item in items) print item; // for-in
+for (var i in 0...n) print i; // range

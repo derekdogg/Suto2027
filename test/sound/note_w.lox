@@ -1,0 +1,11 @@
+// noteW(freq, ms, wave) returns [freq, ms, wave] verbatim
+
+var n = noteW(440, 200, WAVE_TRI);
+print arrayLen(n); // expect: 3
+print n[0]; // expect: 440
+print n[1]; // expect: 200
+print n[2]; // expect: 1
+
+// SAW and NOISE constants
+print noteW(220, 100, WAVE_SAW)[2]; // expect: 2
+print noteW(0, 60, WAVE_NOISE)[2]; // expect: 3

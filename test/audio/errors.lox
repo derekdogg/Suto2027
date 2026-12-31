@@ -1,0 +1,69 @@
+// Mistakes give errors that say what is wrong.
+fun err(f) {
+  var r = pcall(f);
+  if (r["ok"]) { return "no error"; }
+  return r["error"]["message"];
+}
+
+print err(() => auNow());
+// expect: auNow(): no audio engine is running; call auStart() or auOffline() first.
+auOffline();
+var s = auInstrument();
+print err(() => auInstrument(["wave": "sqaure"]));
+// expect: auInstrument(): unknown wave "sqaure"; use sine, triangle, saw, square, pulse or noise.
+print err(() => auInstrument(["atack": 0.1]));
+// expect: auInstrument(): unknown setting "atack"; the settings are type, wave, width, detune, oscillators, unison, unisonDetune, unisonWidth, attack, decay, sustain, release, gain, pan, velocity, filter, lfo, lfo2, mode, glide, polyphony, algorithm, feedback, operators, string, bus, sends.
+print err(() => auInstrument(["sustain": 2]));
+// expect: auInstrument(): "sustain" must be between 0 and 1 (got 2).
+print err(() => auInstrument("saw"));
+// expect: auInstrument(): settings must be a dict, for example ["wave": "saw", "release": 0.3].
+print err(() => auPlay(s, "H4", 1));
+// expect: auPlay(): "H4" is not a note name (try "C4", "F#3" or "Bb2").
+print err(() => auPlay(s, 500, 1));
+// expect: auPlay(): pitch 500 is out of range (MIDI note numbers run 0 to 127).
+print err(() => auPlay(s, 60));
+// expect: auPlay() takes 3 to 5 arguments: auPlay(instrument, pitch, duration, [velocity], [time]).
+print err(() => auPlay(99, 60, 1));
+// expect: auPlay(): the first argument must be an instrument returned by auInstrument().
+print err(() => auPlay(s, 60, 1, 1.5));
+// expect: auPlay(): velocity must be between 0 and 1 (got 1.5).
+print err(() => auPlay(s, 60, 1, 1, -1));
+// expect: auPlay(): time must be between 0 and 10000000 (got -1).
+print err(() => auNoteOff(1234));
+// expect: auNoteOff(): the first argument must be a voice returned by auNoteOn() or auPlay().
+var v = auNoteOn(s, 60);
+print err(() => auSet(v, "volume", 1));
+// expect: auSet(): unknown param "volume"; use "pitch", "gain", "pan" or "cutoff".
+print err(() => auMaster(["limit": true]));
+// expect: auMaster(): unknown setting "limit"; the settings are gain, ceiling, limiter, polyphony, effects.
+print err(() => auSaveWav("x.wav", 8));
+// expect: auSaveWav(): bits must be 16, 24 or 32.
+print err(() => auRender(0 / 0));
+// expect: auRender(): seconds must be a number.
+// Instrument settings (M3).
+print err(() => auInstrument(["filter": ["cutof": 3]]));
+// expect: auInstrument(): unknown setting "cutof" in filter; its settings are type, cutoff, resonance, keyTrack, envelope, velocity, attack, decay, sustain, release.
+print err(() => auInstrument(["filter": ["type": "lowpas"]]));
+// expect: auInstrument(): unknown filter type "lowpas"; use lowpass, highpass, bandpass or notch.
+print err(() => auInstrument(["type": "fm", "wave": "saw"]));
+// expect: auInstrument(): "wave" is for subtractive instruments, not "type": "fm".
+print err(() => auInstrument(["algorithm": 3]));
+// expect: auInstrument(): "algorithm" is for FM instruments; add "type": "fm".
+print err(() => auInstrument(["oscillators": [["wave": "saw"], ["wav": 1]]]));
+// expect: auInstrument(): unknown setting "wav" in oscillator 2; its settings are wave, width, gain, octave, semitones, detune.
+print err(() => auInstrument(["oscillators": []]));
+// expect: auInstrument(): "oscillators" takes 1 to 3 entries (got 0).
+print err(() => auInstrument(["mode": 3]));
+// expect: auInstrument(): mode must be a string: poly, mono or legato (got 3).
+print err(() => auInstrument(["type": "fm", "algorithm": 2.5]));
+// expect: auInstrument(): "algorithm" must be a whole number from 0 to 7.
+print err(() => auInstrument(["lfo": ["rate": -1]]));
+// expect: auInstrument(): lfo "rate" must be between 0 and 200 (got -1).
+print err(() => auInstrument(["lfo2": ["wave": "ramp"]]));
+// expect: auInstrument(): unknown lfo2 wave "ramp"; use sine, triangle, saw, square or random.
+print err(() => auInstrument(["wave": "saw", "oscillators": [["wave": "saw"]]]));
+// expect: auInstrument(): use either "wave"/"width" or "oscillators", not both.
+print err(() => auInstrument(["unison": 9]));
+// expect: auInstrument(): "unison" must be between 1 and 7 (got 9).
+print err(() => auSet(v, "cutoff", 5));
+// expect: auSet(): cutoff must be between 10 and 24000 (got 5).

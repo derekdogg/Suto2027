@@ -1,0 +1,37 @@
+[
+ {
+  "name": "pi",
+  "value": "3.141592653589793",
+  "doc": "",
+  "source": "Natives/MathNatives.pas",
+  "line": 865
+ },
+ {
+  "name": "WAVE_NOISE",
+  "value": "3",
+  "doc": "",
+  "source": "Natives/SoundConstructorNatives.pas",
+  "line": 124
+ },
+ {
+  "name": "WAVE_PULSE",
+  "value": "0",
+  "doc": "",
+  "source": "Natives/SoundConstructorNatives.pas",
+  "line": 121
+ },
+ {
+  "name": "WAVE_SAW",
+  "value": "2",
+  "doc": "",
+  "source": "Natives/SoundConstructorNatives.pas",
+  "line": 123
+ },
+ {
+  "name": "WAVE_TRI",
+  "value": "1",
+  "doc": "",
+  "source": "Natives/SoundConstructorNatives.pas",
+  "line": 122
+ }
+]

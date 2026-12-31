@@ -1,0 +1,2 @@
+// arrayFindTrue requires an array
+arrayFindTrue(42); // expect runtime error: First argument to arrayFindTrue() must be an array.

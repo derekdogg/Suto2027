@@ -1,0 +1,31 @@
+// Palette for createImage(): one-character string -> colour.
+var spritePal = [:];
+// Test: img.flipped("h")/("v") mirror columns/rows into a NEW image
+// — the source image is left completely untouched by the flip.
+setCanvasSize(320, 240);
+clearCanvas();
+
+spritePal["R"] = rgb(255, 0, 0);
+spritePal["B"] = rgb(0, 0, 255);
+var horiz = createImage(2, 1, "RB", spritePal);   // left red, right blue
+var vert  = createImage(1, 2, "RB", spritePal);   // top red, bottom blue
+spritePal = [:];
+
+var red = rgb(255, 0, 0);
+var blue = rgb(0, 0, 255);
+
+var flippedH = horiz.flipped("h");
+if (flippedH != horiz) print "new image h";          // expect: new image h
+drawImage(flippedH, 10, 10);
+if (getPixel(10, 10) == blue) print "h left blue";   // expect: h left blue
+if (getPixel(11, 10) == red) print "h right red";    // expect: h right red
+
+// Source image is unchanged by the flip.
+drawImage(horiz, 10, 20);
+if (getPixel(10, 20) == red) print "source untouched"; // expect: source untouched
+if (getPixel(11, 20) == blue) print "source right blue"; // expect: source right blue
+
+var flippedV = vert.flipped("v");
+drawImage(flippedV, 30, 10);
+if (getPixel(30, 10) == blue) print "v top blue";    // expect: v top blue
+if (getPixel(30, 11) == red) print "v bottom red";   // expect: v bottom red

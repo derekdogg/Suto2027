@@ -1,0 +1,29 @@
+// chr(n): the character with code point n, encoded as UTF-8.
+print chr(65);                 // expect: A
+print strlen(chr(127));        // expect: 1
+print strlen(chr(128));        // expect: 2
+print strlen(chr(233));        // expect: 2
+print strlen(chr(2047));       // expect: 2
+print strlen(chr(2048));       // expect: 3
+print strlen(chr(28450));      // expect: 3
+print strlen(chr(65535));      // expect: 3
+print strlen(chr(65536));      // expect: 4
+print strlen(chr(128512));     // expect: 4
+print strlen(chr(1114111));    // expect: 4
+
+// The bytes of U+1F600: F0 9F 98 80.
+var g = chr(128512);
+print charCode(g, 0);          // expect: 240
+print charCode(g, 1);          // expect: 159
+print charCode(g, 2);          // expect: 152
+print charCode(g, 3);          // expect: 128
+
+// A literal and chr() give the same bytes.
+print chr(233) == "é";         // expect: true
+
+var r = pcall(() => chr(55296));
+print r["error"]["message"];   // expect: chr() argument must be a code point 0-1114111, not a surrogate (55296-57343).
+r = pcall(() => chr(1114112));
+print r["error"]["message"];   // expect: chr() argument must be a code point 0-1114111, not a surrogate (55296-57343).
+r = pcall(() => chr(-1));
+print r["error"]["message"];   // expect: chr() argument must be a code point 0-1114111, not a surrogate (55296-57343).

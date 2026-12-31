@@ -1,0 +1,14 @@
+// Matrix #3: VM dispatch errors (bad arithmetic, undefined variable) are
+// caught the same way native errors are.
+
+var v = tryCatch(
+  fun() { return 1 / "x"; },
+  fun(err) { return err["message"]; }
+);
+print v; // expect: Operands must be numbers.
+
+var w = tryCatch(
+  fun() { return definitelyUndefinedVariable; },
+  fun(err) { return err["message"]; }
+);
+print w; // expect: Undefined variable 'definitelyUndefinedVariable'.

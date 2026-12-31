@@ -1,0 +1,45 @@
+// Golden-image test: filled and outlined primitives, including shapes that
+// cross or sit fully outside the canvas edges (clipping paths).
+// Each canvasHash() is the FNV-1a of the visible RGB of the back buffer.
+clearCanvas();
+setColor(255, 0, 0);
+fillRect(10, 10, 40, 30);
+fillRect(-10, -10, 25, 25);
+fillRect(300, 220, 50, 50);
+setColor(0, 255, 0);
+drawRect(60, 10, 40, 30);
+drawRect(-5, 100, 20, 20);
+print canvasHash(); // expect: 2069161835
+clearCanvas();
+setColor(255, 255, 0);
+drawLine(0, 0, 319, 239);
+drawLine(319, 0, 0, 239);
+drawLine(-50, 120, 400, 130);
+drawLine(160, -40, 170, 300);
+drawLine(10, 200, 10, 200);
+drawLine(-100, -100, -10, -10);
+print canvasHash(); // expect: 2924609147
+clearCanvas();
+setColor(0, 128, 255);
+drawCircle(80, 80, 30);
+fillCircle(200, 80, 25);
+drawCircle(0, 0, 20);
+fillCircle(318, 238, 12);
+fillCircle(100, 200, 0);
+print canvasHash(); // expect: 735945112
+clearCanvas();
+setColor(255, 0, 255);
+drawTriangle(20, 20, 120, 40, 60, 110);
+setColor(10, 200, 90);
+fillTriangle(150, 20, 300, 60, 200, 150);
+fillTriangle(-30, 200, 60, 180, 20, 260);
+print canvasHash(); // expect: 2383599589
+clearCanvas();
+setColor(200, 200, 200);
+drawPixel(0, 0);
+drawPixel(319, 239);
+drawPixel(-1, 5);
+drawPixel(160, 120);
+drawPixels([1, 2, 3, 400], [5, 6, 7, 8]);
+print getPixel(160, 120); // expect: 13158600
+print canvasHash(); // expect: 2529166549

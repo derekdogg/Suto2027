@@ -1,0 +1,11 @@
+// degToRad(d) = d * pi / 180
+
+// Exact conversions
+print degToRad(0); // expect: 0
+print degToRad(180) == pi; // expect: true
+print degToRad(360) == 2 * pi; // expect: true
+
+// Round-trip
+print radToDeg(degToRad(90)); // expect: 90
+print radToDeg(degToRad(45)); // expect: 45
+print degToRad(radToDeg(pi / 4)) == pi / 4; // expect: true

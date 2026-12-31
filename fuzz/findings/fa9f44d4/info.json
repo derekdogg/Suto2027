@@ -1,0 +1,15 @@
+{
+  "id": "fa9f44d4",
+  "status": "fixed",
+  "severity": "high",
+  "kind": "wrong-result",
+  "message": "a[4294967296] read a[0]; a[4294967298] = x wrote a[2]; nan indexed a[0]",
+  "signature": "wrong-result|array index wraps past 32 bits",
+  "build": "release",
+  "source": "(risky snippet from gen.ps1, run by hand)",
+  "mutations": "gen-chaos",
+  "firstSeen": "2026-12-26 18:50",
+  "lastSeen": "2026-12-26 18:50",
+  "hits": 1,
+  "notes": "Found by a gen.ps1 risky snippet. Index and slice bounds went through Trunc into an Integer, which wraps (and nan becomes 0). Fixed on fix/fuzz-findings: ToIndex sends anything outside 32 bits to an out-of-bounds index, errors show the number as written, and AsInteger saturates so natives (newArrayOfSize, Repeat) see a huge count instead of 0. Test: test/fuzz/index_overflow.lox."
+}

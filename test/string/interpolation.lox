@@ -1,0 +1,37 @@
+// String interpolation: "${expr}" inserts the expression's text, as str()
+// gives it.
+var name = "Ada";
+var n = 3;
+
+print "hello ${name}"; // expect: hello Ada
+print "${n} items"; // expect: 3 items
+print "${n}"; // expect: 3
+print "a${1 + 2}b${name}c"; // expect: a3bAdac
+print "${n + 0.5} ${n > 2} ${nil}"; // expect: 3.5 true nil
+
+// Any expression, including strings, calls, literals and lambdas.
+print "${"x"}|${""}|"; // expect: x||
+print "nested: ${"inner ${name}!"}"; // expect: nested: inner Ada!
+print "${["k": 1]["k"]} ${[1, 2][1]}"; // expect: 1 2
+print "${(fun(x) { return x * 2; })(21)}"; // expect: 42
+var f = fun() { return 7; };
+print "v=${f()} {braces stay}"; // expect: v=7 {braces stay}
+
+// Escapes and quotes work around the pieces; \$ gives a literal $.
+print "literal: \${name}"; // expect: literal: ${name}
+print "say ""hi"" to ${name}"; // expect: say "hi" to Ada
+print "price $5 and ${n}$"; // expect: price $5 and 3$
+
+// The result is an ordinary string.
+fun greet(who) { return "hi ${who}"; }
+print greet("Bob"); // expect: hi Bob
+var s = "x";
+s = "${s}${s}";
+print s; // expect: xx
+print "${name}" == "Ada"; // expect: true
+print strlen("${n}${n}"); // expect: 2
+
+// The expression may span lines.
+print "a${
+  n + 1
+}b"; // expect: a4b

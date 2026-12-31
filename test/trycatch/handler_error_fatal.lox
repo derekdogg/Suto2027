@@ -1,0 +1,9 @@
+// Matrix #6b: a handler error with no enclosing tryCatch is a normal fatal
+// runtime error — uncaught behaviour is unchanged.
+
+tryCatch(
+  fun() { var x = 1 / "x"; },
+  fun(e) { var y = 1 / "y"; }
+);
+print "unreachable";
+// expect runtime error: Operands must be numbers.

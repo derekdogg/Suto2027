@@ -1,0 +1,48 @@
+// Mistakes in the music API give errors that say what is wrong.
+fun err(f) { var r = pcall(f); if (r["ok"]) { return "no error"; } return r["error"]["message"]; }
+auOffline();
+var s = auInstrument();
+var p = auPattern([[0, 60, 1]]);
+auRender(1);
+print err(() => auPattern([[0, 60]]));
+// expect: auPattern(): note 1 has 2 values; a note is [beat, pitch, length, [velocity], [instrument]].
+print err(() => auPattern([[5, 60, 1]], 4));
+// expect: auPattern(): note 1 starts at beat 5, outside the pattern's 4 beats.
+print err(() => auPattern([]));
+// expect: auPattern(): a pattern with no notes needs a length.
+print err(() => auPattern([[0, "H4", 1]]));
+// expect: auPattern(): "H4" is not a note name (try "C4", "F#3" or "Bb2").
+print err(() => auPattern([[0, 60, 1, 2]]));
+// expect: auPattern(): the velocity of note 1 must be between 0 and 1 (got 2).
+print err(() => auPattern([[-1, 60, 1]]));
+// expect: auPattern(): the beat of note 1 must be between 0 and 100000 (got -1).
+print err(() => auPattern([5]));
+// expect: auPattern(): note 1 must be an array [beat, pitch, length, [velocity], [instrument]] (got 5).
+print err(() => auPlayPattern(p));
+// expect: auPlayPattern(): this pattern has notes without an instrument; give one: auPlayPattern(p, ["instrument": lead]).
+print err(() => auPlayPattern(p, ["instrument": s, "at": 1]));
+// expect: auPlayPattern(): "at" beat 1 has already passed (it is beat 2 now).
+print err(() => auPlayPattern(p, ["instr": s]));
+// expect: auPlayPattern(): unknown setting "instr"; the settings are instrument, at, repeat, transpose, velocity, swing, swingUnit, onLoop.
+print err(() => auPlayPattern(99));
+// expect: auPlayPattern(): the first argument must be a pattern returned by auPattern().
+print err(() => auPlayPattern(p, ["instrument": s, "repeat": 1.5]));
+// expect: auPlayPattern(): "repeat" must be a whole number (0 loops until stopped).
+print err(() => auPlayPattern(p, ["instrument": s, "onLoop": 3]));
+// expect: auPlayPattern(): "onLoop" must be a function, for example fun (iteration, beat, time) { ... }.
+print err(() => auStopPattern(42));
+// expect: auStopPattern(): the first argument must be a player returned by auPlayPattern().
+print err(() => auTempo(0));
+// expect: auTempo(): bpm must be between 1 and 999 (got 0).
+print err(() => auTempo(100, 1));
+// expect: auTempo(): beat 1 has already passed (it is beat 2 now).
+print err(() => auOnBeat(5));
+// expect: auOnBeat(): the first argument must be a function, for example fun (beat, time) { ... }.
+print err(() => auOnBeat((a, b, c) => 0));
+// expect: auOnBeat(): the first argument takes 3 parameters, but it is called with at most 2: (beat, time).
+print err(() => auOnBeat(() => 0, 0));
+// expect: auOnBeat(): every must be between 0.015625 and 1000000 (got 0).
+print err(() => auAt(1, () => 0));
+// expect: auAt(): beat 1 has already passed (it is beat 2 now).
+print err(() => auNextBeat(0));
+// expect: auNextBeat(): every must be between 0.015625 and 1000000 (got 0).

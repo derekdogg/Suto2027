@@ -1,0 +1,2 @@
+// pick() requires an array
+pick(42); // expect runtime error: pick() argument must be an array.

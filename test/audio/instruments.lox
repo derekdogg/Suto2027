@@ -1,0 +1,44 @@
+// Instruments: filters, LFOs, voice modes, FM, oscillator stacks and unison.
+// Levels are RMS in dB of a held note, measured after it settles.
+fun r1(x) { return round(x * 10) / 10; }
+auOffline();
+var t = 0;
+fun level(ins, note) {
+  auPlay(ins, note, 0.5, 1, t);
+  auRender(0.6);
+  var db = auAnalyze(t + 0.2, t + 0.45)["rmsDb"];
+  t = t + 0.6;
+  return db;
+}
+
+var dry = level(auInstrument(["wave": "sine", "sustain": 1, "gain": -30]), auHzToMidi(250));
+var lp = auInstrument(["wave": "sine", "sustain": 1, "gain": -30, "filter": ["cutoff": 1000]]);
+print abs(level(lp, auHzToMidi(250)) - dry) < 0.5;    // expect: true
+print level(lp, auHzToMidi(4000)) - dry < -20;        // expect: true
+var hp = auInstrument(["wave": "sine", "sustain": 1, "gain": -30, "filter": ["type": "highpass", "cutoff": 1000]]);
+print level(hp, auHzToMidi(250)) - dry < -20;         // expect: true
+var res = auInstrument(["wave": "sine", "sustain": 1, "gain": -30, "filter": ["cutoff": 250, "resonance": 0.9]]);
+print level(res, auHzToMidi(250)) - dry > 10;         // expect: true
+
+// A lone FM carrier is a sine at the same level.
+var fm = auInstrument(["type": "fm", "algorithm": 7, "sustain": 1, "gain": -30, "operators": [["ratio": 1]]]);
+print r1(level(fm, auHzToMidi(250)) - dry);           // expect: 0
+
+// Mono: one voice however many notes overlap.
+var mono = auInstrument(["wave": "saw", "mode": "mono", "glide": 0.03]);
+auPlay(mono, "C3", 0.4, 1, t);
+auPlay(mono, "E3", 0.4, 1, t + 0.1);
+auPlay(mono, "G3", 0.4, 1, t + 0.2);
+auRender(0.3);
+print auStats()["voices"];                            // expect: 1
+auRender(0.7);
+
+// auSet "cutoff" moves the filter of a playing voice.
+var bright = auInstrument(["wave": "sine", "sustain": 1, "gain": -12, "filter": ["cutoff": 200]]);
+t = t + 1;
+var v = auPlay(bright, auHzToMidi(2000), 1, 1, t);
+auSet(v, "cutoff", 8000, 0.01, t + 0.5);
+auRender(1.2);
+print auAnalyze(t + 0.6, t + 0.9)["rmsDb"] - auAnalyze(t + 0.1, t + 0.4)["rmsDb"] > 20;   // expect: true
+
+print auStats()["badSamples"];                        // expect: 0

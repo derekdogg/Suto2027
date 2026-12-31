@@ -1,0 +1,2 @@
+fun twoParams(a, b) { return a + b; }
+newFiber(twoParams);  // expect runtime error: newFiber() function must take 0 or 1 parameters.

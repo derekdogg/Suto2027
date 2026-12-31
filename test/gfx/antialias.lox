@@ -1,0 +1,11 @@
+// Golden-image test: anti-aliased lines and triangles.
+clearCanvas();
+setColor(255, 255, 255);
+drawLineAA(10, 10, 300, 50);
+drawLineAA(20, 230, 160, 5);
+drawLineAA(-40, 100, 360, 140);
+print canvasHash(); // expect: 3504359201
+clearCanvas(20, 20, 60);
+setColor(255, 200, 0);
+drawTriangleAA(40, 40, 280, 70, 120, 220);
+print canvasHash(); // expect: 116411349

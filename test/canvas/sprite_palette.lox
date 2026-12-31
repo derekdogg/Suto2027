@@ -1,0 +1,24 @@
+// Test: createImage with a palette maps each character through the
+// palette dictionary; '.' is transparent; a character missing from the
+// palette is a runtime error (it used to fall back to white silently).
+// Without a palette, every non-'.' character takes the pen colour.
+setCanvasSize(320, 240);
+clearCanvas();
+
+var pal = ["R": rgb(255, 0, 0), "B": rgb(0, 0, 255)];
+var spr = createImage(3, 1, "R.B", pal);
+
+drawImage(spr, 20, 20);
+var red = rgb(255, 0, 0);
+var blue = rgb(0, 0, 255);
+if (getPixel(20, 20) == red) print "red mapped";      // expect: red mapped
+if (getPixel(22, 20) == blue) print "blue mapped";    // expect: blue mapped
+if (getPixel(21, 20) == 0) print "dot transparent";   // expect: dot transparent
+
+setColor(9, 9, 9);
+var pen = createImage(1, 1, "Q");
+drawImage(pen, 50, 50);
+if (getPixel(50, 50) == rgb(9, 9, 9)) print "pen colour"; // expect: pen colour
+
+createImage(1, 1, "Q", pal);
+// expect runtime error: createImage() character 'Q' is not in the palette.

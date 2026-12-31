@@ -1,0 +1,3323 @@
+[
+ {
+  "name": "abort",
+  "arity": -1,
+  "signature": "abort(message)",
+  "doc": "or abort(message, exitCode) Immediately halts the VM. Default exit code is 1.",
+  "source": "Natives/SystemNatives.pas",
+  "line": 395,
+  "gui": false
+ },
+ {
+  "name": "abs",
+  "arity": 1,
+  "signature": "abs(x)",
+  "doc": "Returns the absolute value of `x`.",
+  "source": "Natives/MathNatives.pas",
+  "line": 14,
+  "gui": false
+ },
+ {
+  "name": "addComboItem",
+  "arity": 2,
+  "signature": "addComboItem(id, text)",
+  "doc": "Returns number (new item index).",
+  "source": "Natives/WidgetNatives.pas",
+  "line": 932,
+  "gui": true
+ },
+ {
+  "name": "addRadioItem",
+  "arity": 2,
+  "signature": null,
+  "doc": "",
+  "source": "Natives/WidgetNatives.pas",
+  "line": 1005,
+  "gui": true
+ },
+ {
+  "name": "angleTo",
+  "arity": 4,
+  "signature": "angleTo(x1, y1, x2, y2)",
+  "doc": "Returns radians.\n\nRadians from point 1 to point 2 in (-pi, pi]. Argument order matches the other 2D helpers (from-x, from-y, to-x, to-y) rather than atan2's raw (y, x). Special case: coincident points return 0.",
+  "source": "Natives/MathNatives.pas",
+  "line": 694,
+  "gui": false
+ },
+ {
+  "name": "appendFile",
+  "arity": 2,
+  "signature": "appendFile(path, content)",
+  "doc": "Returns nil Appends a string to a file, creating it if absent (unlike writeFile, which overwrites).",
+  "source": "Natives/FileNatives.pas",
+  "line": 725,
+  "gui": false
+ },
+ {
+  "name": "approach",
+  "arity": 3,
+  "signature": "approach(current, target, step)",
+  "doc": "Returns number.\n\nMove current toward target by at most step, never overshoot. step should be non-negative; negative step is treated as 0 (no-op) rather than raising, matching the \"reduce a cooldown timer to 0\" idiom used everywhere (invulnTimer = approach(invulnTimer, 0, dt)).",
+  "source": "Natives/MathNatives.pas",
+  "line": 339,
+  "gui": false
+ },
+ {
+  "name": "arrayClear",
+  "arity": 1,
+  "signature": "arrayClear(a)",
+  "doc": "/ a.Clear(): removes every element. Returns the array.",
+  "source": "Natives/ArrayNatives.pas",
+  "line": 549,
+  "gui": false
+ },
+ {
+  "name": "arrayContains",
+  "arity": 2,
+  "signature": "arrayContains(a, x)",
+  "doc": "/ a.Contains(x): true if some element equals x (==).",
+  "source": "Natives/ArrayNatives.pas",
+  "line": 500,
+  "gui": false
+ },
+ {
+  "name": "arrayCountTrue",
+  "arity": 1,
+  "signature": "arrayCountTrue(array)",
+  "doc": "Returns number.\n\nReturns how many elements are truthy (i.e. not false and not nil, matching Lox's if/while convention -- so 0, \"\", and empty containers all count as truthy). Replaces the hand-rolled \"aliveCount\" decrement bookkeeping in Space Invaders (and every future game that tracks enemy remaining counts), which is bug-prone if two code paths both decrement on the same kill.",
+  "source": "Natives/ArrayNatives.pas",
+  "line": 442,
+  "gui": false
+ },
+ {
+  "name": "arrayFill",
+  "arity": 2,
+  "signature": "arrayFill(array, value)",
+  "doc": "Returns array.\n\nSets every element to `value` in one native call instead of a Lox `while` loop doing one VM-dispatched OP_SET_INDEX per element. Common pool-reset pattern in game demos, e.g. 1942.lox's resetGame()/ startBossFight()/defeatBoss() each reset a whole `xActive` array to false via a hand-written while loop. Returns the array for chaining (matches arrayPush's convention).",
+  "source": "Natives/ArrayNatives.pas",
+  "line": 215,
+  "gui": false
+ },
+ {
+  "name": "arrayFindFalse",
+  "arity": 1,
+  "signature": "arrayFindFalse(array)",
+  "doc": "Returns number.\n\nLinear scan for the index of the first falsey (false/nil) element, or -1 if every element is truthy. One native call instead of a Lox `while` loop doing one VM-dispatched read + falsey-check per element. Matches the \"find first free pool slot\" search every spawn* helper in game demos repeats (spawnBullet/spawnEnemy/spawnExplosion/ maybeSpawnPowerUp in 1942.lox all scan an xActive/xAlive array this way) - callers still do the actual slot write in Lox, this only replaces the search.",
+  "source": "Natives/ArrayNatives.pas",
+  "line": 247,
+  "gui": false
+ },
+ {
+  "name": "arrayFindTrue",
+  "arity": 1,
+  "signature": "arrayFindTrue(array)",
+  "doc": "Returns number.\n\nMirror of arrayFindFalse -- linear scan for the index of the first TRUTHY element (i.e. anything that isn't false or nil, matching Lox's if/while truthiness convention), or -1 if every slot is falsey. Used by pool consumers that need \"find the first alive slot\" as the twin of \"find the first free slot\" -- e.g. Galaga's startDive() picking a candidate from eAlive.",
+  "source": "Natives/ArrayNatives.pas",
+  "line": 359,
+  "gui": false
+ },
+ {
+  "name": "arrayGet",
+  "arity": 2,
+  "signature": "arrayGet(array, index)",
+  "doc": "Returns the element at `index` (0-based), the same as `array[index]`.",
+  "source": "Natives/ArrayNatives.pas",
+  "line": 78,
+  "gui": false
+ },
+ {
+  "name": "arrayIndexOf",
+  "arity": 2,
+  "signature": "arrayIndexOf(a, x)",
+  "doc": "/ a.IndexOf(x): the first index whose element equals x, or -1.",
+  "source": "Natives/ArrayNatives.pas",
+  "line": 511,
+  "gui": false
+ },
+ {
+  "name": "arrayInsert",
+  "arity": 3,
+  "signature": "arrayInsert(a, i, x)",
+  "doc": "/ a.Insert(i, x): puts x at index i (0..length), moving later elements up. Returns the array.",
+  "source": "Natives/ArrayNatives.pas",
+  "line": 522,
+  "gui": false
+ },
+ {
+  "name": "arrayJoin",
+  "arity": 2,
+  "signature": "arrayJoin(array, separator)",
+  "doc": "Returns one string. Strings are copied as they are; any other element is written the way str() writes it. Builds the result in one allocation, so it is the way to assemble long text (string + string in a loop copies everything built so far each time).",
+  "source": "Natives/StringNatives.pas",
+  "line": 232,
+  "gui": false
+ },
+ {
+  "name": "arrayLen",
+  "arity": 1,
+  "signature": "arrayLen(array)",
+  "doc": "Returns the number of elements in `array`.",
+  "source": "Natives/ArrayNatives.pas",
+  "line": 149,
+  "gui": false
+ },
+ {
+  "name": "arrayPop",
+  "arity": 1,
+  "signature": "arrayPop(array)",
+  "doc": "Removes the last element of `array` and returns it. Raises an error if the array is empty.",
+  "source": "Natives/ArrayNatives.pas",
+  "line": 51,
+  "gui": false
+ },
+ {
+  "name": "arrayPush",
+  "arity": 2,
+  "signature": "arrayPush(array, value)",
+  "doc": "Appends `value` to the end of `array`.",
+  "source": "Natives/ArrayNatives.pas",
+  "line": 28,
+  "gui": false
+ },
+ {
+  "name": "arrayRemove",
+  "arity": 2,
+  "signature": "arrayRemove(array, index)",
+  "doc": "Removes the element at `index` and returns it; later elements move down by one. Raises an error if `index` is out of bounds.",
+  "source": "Natives/ArrayNatives.pas",
+  "line": 169,
+  "gui": false
+ },
+ {
+  "name": "arrayReverse",
+  "arity": 1,
+  "signature": "arrayReverse(a)",
+  "doc": "/ a.Reverse(): reverses the array in place and returns it.",
+  "source": "Natives/ArrayNatives.pas",
+  "line": 560,
+  "gui": false
+ },
+ {
+  "name": "arraySet",
+  "arity": 3,
+  "signature": "arraySet(array, index, value)",
+  "doc": "Sets the element at `index` (0-based), the same as `array[index] = value`.",
+  "source": "Natives/ArrayNatives.pas",
+  "line": 113,
+  "gui": false
+ },
+ {
+  "name": "arraySort",
+  "arity": 1,
+  "signature": "arraySort(a)",
+  "doc": "/ a.Sort(): sorts in place, ascending, and returns the array. The elements must be all numbers or all strings. A stable merge sort, so it never calls back into the VM and never allocates VM objects.",
+  "source": "Natives/ArrayNatives.pas",
+  "line": 611,
+  "gui": false
+ },
+ {
+  "name": "assert",
+  "arity": -1,
+  "signature": "assert(condition, [message])",
+  "doc": "Returns nil Halts with a runtime error if condition is falsey. Optional message string is included in the error.",
+  "source": "Natives/SystemNatives.pas",
+  "line": 152,
+  "gui": false
+ },
+ {
+  "name": "auAnalyze",
+  "arity": -1,
+  "signature": "auAnalyze([from], [to])",
+  "doc": "Returns dict.\n\nMeasures the capture between `from` and `to` seconds (default all of it). Keys: seconds, peak, peakDb, rms, rmsDb, maxStep (the largest jump between neighbouring samples: clicks show up here on smooth sounds), clipped (samples at full scale) and dc.",
+  "source": "Audio/AudioNatives.pas",
+  "line": 2074,
+  "gui": false
+ },
+ {
+  "name": "auAt",
+  "arity": -1,
+  "signature": "auAt(beat, fn)",
+  "doc": "Returns callback.\n\nCalls fn(beat, time) once, at `beat` (see auOnBeat for when it runs).",
+  "source": "Audio/AudioNatives.pas",
+  "line": 2667,
+  "gui": false
+ },
+ {
+  "name": "auBeat",
+  "arity": -1,
+  "signature": "auBeat([time])",
+  "doc": "Returns number.\n\nThe beat (with a fraction) at `time` in seconds, default now.",
+  "source": "Audio/AudioNatives.pas",
+  "line": 2296,
+  "gui": false
+ },
+ {
+  "name": "auBeatTime",
+  "arity": -1,
+  "signature": "auBeatTime(beat)",
+  "doc": "Returns seconds.\n\nWhen `beat` falls, in seconds on the auNow() clock, under the tempo map as it is now. Use it to give auPlay() and friends a time in beats.",
+  "source": "Audio/AudioNatives.pas",
+  "line": 2311,
+  "gui": false
+ },
+ {
+  "name": "auBus",
+  "arity": -1,
+  "signature": "auBus([settings])",
+  "doc": "Returns bus.\n\nA mix bus: instruments play into it (auInstrument \"bus\") or send to it (\"sends\"), it runs its effects in order, then its fader (gain in dB, pan, mute) into the master. Settings: gain, pan, mute (bool), effects (an array from auEffect()). Up to 15 buses. auSetBus() changes them later.",
+  "source": "Audio/AudioNatives.pas",
+  "line": 1165,
+  "gui": false
+ },
+ {
+  "name": "auCancel",
+  "arity": -1,
+  "signature": "auCancel(callback)",
+  "doc": "Returns bool.\n\nCancels a callback from auOnBeat() or auAt(); false if it had already run (or been cancelled).",
+  "source": "Audio/AudioNatives.pas",
+  "line": 2685,
+  "gui": false
+ },
+ {
+  "name": "auEffect",
+  "arity": -1,
+  "signature": "auEffect(type, [settings])",
+  "doc": "Returns effect.\n\nMakes an effect to put on a bus with auBus([\"effects\": [...]]) or auMaster([\"effects\": [...]]). Types and their settings:\n\n```suto\n\"reverb\"      size, decay (s), damping, predelay (s), mix, width, lowcut (Hz), modulation\n\"delay\"       time (s) or beats (on the tempo map), feedback, mix, pingpong, tone (Hz), lowcut (Hz)\n\"chorus\"      rate (Hz), depth (ms), delay (ms), mix, width, voices, feedback\n\"compressor\"  threshold (dB), ratio, attack (s), release (s), knee (dB), makeup (dB),\n              key (a bus to duck under), mix\n\"eq\"          lowFreq, lowGain, midFreq, midGain, midQ, highFreq, highGain, lowCut, highCut\n\"filter\"      type (lowpass, highpass, bandpass, notch), cutoff (Hz), resonance, mix\n\"drive\"       drive (dB), type (soft, hard, tube), bias, lowcut (Hz), tone (Hz), cabinet,\n              level (dB), mix\n```\n\nReverb and delay are fully wet by default (mix 1), for a send bus; on a bus of their own sounds, give a mix. auSetEffect() changes a setting later.",
+  "source": "Audio/AudioNatives.pas",
+  "line": 1070,
+  "gui": false
+ },
+ {
+  "name": "auGainReduction",
+  "arity": -1,
+  "signature": "auGainReduction(effect)",
+  "doc": "Returns dB.\n\nHow many dB a compressor is taking off right now (0 for other effects).",
+  "source": "Audio/AudioNatives.pas",
+  "line": 1316,
+  "gui": false
+ },
+ {
+  "name": "auHzToMidi",
+  "arity": -1,
+  "signature": "auHzToMidi(hz)",
+  "doc": "Returns number.\n\nThe MIDI note number (with a fraction) of a frequency in Hz.",
+  "source": "Audio/AudioNatives.pas",
+  "line": 2747,
+  "gui": false
+ },
+ {
+  "name": "auInstrument",
+  "arity": -1,
+  "signature": "auInstrument([settings])",
+  "doc": "Returns instrument.\n\nDefines an instrument and returns its id for auPlay()/auNoteOn(). Every setting is optional. The sound comes from oscillators (\"type\": \"subtractive\", the default), from four FM operators (\"type\": \"fm\") or from a plucked string (\"type\": \"pluck\"), then goes through the filter, the LFOs and the amplitude envelope.\n\nOscillators:\n\n```suto\nwave         \"sine\" (default), \"triangle\", \"saw\", \"square\", \"pulse\", \"noise\"\nwidth        pulse width, 0.01 to 0.99 (default 0.25)\ndetune       cents\noscillators  instead of wave/width/detune, up to 3 mixed oscillators, each\n             [\"wave\", \"width\", \"gain\" (dB), \"octave\", \"semitones\", \"detune\"]\nunison       1 to 7 copies of every oscillator, spread by \"unisonDetune\"\n             (cents, default 20) and \"unisonWidth\" (stereo, 0 to 1, default 0.6)\n```\n\nAmplitude:\n\n```suto\nattack, decay, release (seconds; defaults 0.005, 0.1, 0.2), sustain (0 to 1,\ndefault 0.8; 0 makes a percussive sound), gain (dB, default -12), pan (-1 to\n1), velocity (0 to 1, default 1: how much velocity changes the level)\n```\n\nFilter, a dict:\n\n```suto\ntype (\"lowpass\", \"highpass\", \"bandpass\", \"notch\"), cutoff (Hz), resonance\n(0 to 1), keyTrack (0 to 1), envelope (octaves the filter envelope opens it,\nmay be negative), velocity (octaves at full velocity), and its envelope's\nattack, decay, sustain, release\n```\n\nLFOs, \"lfo\" and \"lfo2\", dicts:\n\n```suto\nwave (\"sine\", \"triangle\", \"saw\", \"square\", \"random\"), rate (Hz), delay and\nfade (seconds), and depths: pitch (cents), cutoff (octaves), gain (dB of\ntremolo), pan (0 to 1)\n```\n\nVoices:\n\n```suto\nmode (\"poly\", \"mono\": every note retriggers, \"legato\": overlapping notes\nglide on), glide (seconds), polyphony (most voices this instrument uses)\n```\n\nFM (\"type\": \"fm\"):\n\n```suto\nalgorithm (0 to 7, the classic 4-operator connections: 0 is 1>2>3>4,\n7 is all four in parallel), feedback (0 to 1, on operator 1), operators: up\nto 4 dicts of ratio (of the note frequency) or fixed (Hz), detune (cents),\nlevel (0 to 1), velocity (0 to 1) and attack, decay, sustain, release\n```\n\nPlucked string (\"type\": \"pluck\"):\n\n```suto\nstring: a dict of decay (seconds to fall 60 dB at 110 Hz, default 4;\nhigher notes ring shorter), damping (0 to 1, default 0.35: how much faster\nthe highs die), pick (0.02 to 0.5, default 0.14: where it is picked, from\nthe bridge), brightness (0 to 1, default 0.6; velocity adds to it). The\nenvelope defaults to attack 0, sustain 1, release 0.08, so the string\nrings until let go. Pitch moves bend it; with \"mode\": \"mono\" a new note\npicks it again while it rings, with \"legato\" it slides.\n```\n\nMixing (any type):\n\n```suto\nbus (a bus from auBus(), default the master), sends ([[bus, dB], ...], up\nto 4: also into those buses, for a shared reverb or delay; see auSetSend)\n```\n\nOscillators are band-limited (no aliasing); envelopes never click.",
+  "source": "Audio/AudioNatives.pas",
+  "line": 1410,
+  "gui": false
+ },
+ {
+  "name": "auMaster",
+  "arity": -1,
+  "signature": "auMaster(settings)",
+  "doc": "Master bus settings: \"gain\" (dB, default 0), \"ceiling\" (dBFS, default -1: the limiter keeps every sample at or below it), \"limiter\" (true/false) and \"polyphony\" (voices at once, 1 to 192, default 64; the quietest released voice, else the oldest, fades out to make room).",
+  "source": "Audio/AudioNatives.pas",
+  "line": 1847,
+  "gui": false
+ },
+ {
+  "name": "auMeter",
+  "arity": -1,
+  "signature": "auMeter([bus])",
+  "doc": "Returns dB.\n\nThe recent peak level of a bus's output, or of the master output (the default, or \"master\"), in dBFS; it falls back over about 0.3 s.",
+  "source": "Audio/AudioNatives.pas",
+  "line": 1302,
+  "gui": false
+ },
+ {
+  "name": "auMidiToHz",
+  "arity": -1,
+  "signature": "auMidiToHz(note)",
+  "doc": "Returns number.\n\nFrequency in Hz of a MIDI note number or name (A4 = 69 = 440 Hz).",
+  "source": "Audio/AudioNatives.pas",
+  "line": 2736,
+  "gui": false
+ },
+ {
+  "name": "auNextBeat",
+  "arity": -1,
+  "signature": "auNextBeat([every], [offset])",
+  "doc": "Returns beat.\n\nThe next beat at or after now on a grid of `every` beats (default 1), shifted by `offset`: auNextBeat(4) is the start of the next 4/4 bar.",
+  "source": "Audio/AudioNatives.pas",
+  "line": 2325,
+  "gui": false
+ },
+ {
+  "name": "auNote",
+  "arity": -1,
+  "signature": "auNote(name)",
+  "doc": "Returns number.\n\nThe MIDI note number of a note name: \"C4\" is 60, \"A4\" 69, \"C#4\" and \"Db4\" 61, \"C-1\" 0.",
+  "source": "Audio/AudioNatives.pas",
+  "line": 2724,
+  "gui": false
+ },
+ {
+  "name": "auNoteOff",
+  "arity": -1,
+  "signature": "auNoteOff(voice, [time])",
+  "doc": "Releases a voice from auNoteOn() at `time` (default now): it fades over the instrument's release time.",
+  "source": "Audio/AudioNatives.pas",
+  "line": 1733,
+  "gui": false
+ },
+ {
+  "name": "auNoteOn",
+  "arity": -1,
+  "signature": "auNoteOn(instrument, pitch, [velocity], [time])",
+  "doc": "Returns voice.\n\nStarts a note that holds until auNoteOff(voice). `pitch` is a MIDI note number (60 = C4, fractions allowed) or a name like \"C4\" or \"F#3\"; velocity 0 to 1 (default 0.8, level goes with its square); `time` in seconds on the auNow() clock (default now).",
+  "source": "Audio/AudioNatives.pas",
+  "line": 1696,
+  "gui": false
+ },
+ {
+  "name": "auNow",
+  "arity": -1,
+  "signature": "auNow()",
+  "doc": "Returns number.\n\nThe engine clock in seconds: the time auPlay() and friends schedule against. Live, it moves with the sound device and is always a time a new event can still land on exactly (it runs one buffer ahead of what you hear).",
+  "source": "Audio/AudioNatives.pas",
+  "line": 1914,
+  "gui": false
+ },
+ {
+  "name": "auOffline",
+  "arity": -1,
+  "signature": "auOffline([sampleRate])",
+  "doc": "Starts a new audio engine whose output is captured instead of played, at `sampleRate` (default 48000). Replaces any engine already running: its instruments, voices and capture are gone. Advance it with auRender().",
+  "source": "Audio/AudioNatives.pas",
+  "line": 645,
+  "gui": false
+ },
+ {
+  "name": "auOnBeat",
+  "arity": -1,
+  "signature": "auOnBeat(fn, [every], [offset])",
+  "doc": "Returns callback.\n\nCalls fn(beat, time) on every `every` beats (default 1) from the next one, shifted by `offset` beats: auOnBeat(f, 4) is every 4/4 bar. `time` is when the beat falls, in seconds, so fn can schedule notes on it exactly. Callbacks run on the script's thread, from auWait() or auPoll(): live, about 0.1 s before their beat; offline, as the render reaches it. A game calls auPoll() from onFrame. Live, a beat the script was too busy to reach in time is skipped (counted in auStats() missedCallbacks).",
+  "source": "Audio/AudioNatives.pas",
+  "line": 2645,
+  "gui": false
+ },
+ {
+  "name": "auOnsets",
+  "arity": -1,
+  "signature": "auOnsets([thresholdDb], [minGapSeconds])",
+  "doc": "Returns array.\n\nTimes (seconds) in the capture where the level rises above `thresholdDb` (default -50) after at least `minGapSeconds` (default 0.02) below it.",
+  "source": "Audio/AudioNatives.pas",
+  "line": 2102,
+  "gui": false
+ },
+ {
+  "name": "auPattern",
+  "arity": -1,
+  "signature": "auPattern(notes, [length])",
+  "doc": "Returns pattern.\n\nA loop of notes for auPlayPattern(). Each note is an array [beat, pitch, length, [velocity], [instrument]]: its start in beats from the pattern start, a MIDI note or name, a length in beats, velocity 0 to 1 (default 0.8) and an instrument (default the player's). `length` is the pattern's length in beats (default: whole 4-beat bars covering every note). A pattern never changes once made; make another to change it.",
+  "source": "Audio/AudioNatives.pas",
+  "line": 2348,
+  "gui": false
+ },
+ {
+  "name": "auPatternLength",
+  "arity": -1,
+  "signature": "auPatternLength(pattern)",
+  "doc": "Returns beats.",
+  "source": "Audio/AudioNatives.pas",
+  "line": 2440,
+  "gui": false
+ },
+ {
+  "name": "auPlay",
+  "arity": -1,
+  "signature": "auPlay(instrument, pitch, duration, [velocity], [time])",
+  "doc": "Returns voice.\n\nPlays a note for `duration` seconds, then releases it. `pitch` is a MIDI note number (60 = C4) or a name like \"C4\"; velocity 0 to 1 (default 0.8); `time` in seconds on the auNow() clock (default now). Lands on the exact sample.",
+  "source": "Audio/AudioNatives.pas",
+  "line": 1706,
+  "gui": false
+ },
+ {
+  "name": "auPlayPattern",
+  "arity": -1,
+  "signature": "auPlayPattern(pattern, [settings])",
+  "doc": "Returns player.\n\nPlays a pattern on the engine clock: it keeps exact time however busy the script is, and follows tempo changes. Settings, all optional:\n\n```suto\ninstrument  for notes that do not name one\nat          the beat to start on (default the next beat; auNextBeat(4)\n            for the next bar)\nrepeat      how many times to play it (default 0: loop until stopped)\ntranspose   semitones;  velocity  scales note velocities (0 to 2)\nswing       0 to 1: notes on every second `swingUnit` (default 0.5 beat)\n            come late, up to a triplet feel at 1\nonLoop      fun (iteration, beat, time) called as each loop starts\n            (from auWait() or auPoll(); see auOnBeat)\n```",
+  "source": "Audio/AudioNatives.pas",
+  "line": 2492,
+  "gui": false
+ },
+ {
+  "name": "auPoll",
+  "arity": -1,
+  "signature": "auPoll()",
+  "doc": "Returns number.\n\nRuns the callbacks that are due and returns how many ran. auWait() does this itself; a game calls auPoll() from onFrame.",
+  "source": "Audio/AudioNatives.pas",
+  "line": 2706,
+  "gui": false
+ },
+ {
+  "name": "auRender",
+  "arity": -1,
+  "signature": "auRender(seconds)",
+  "doc": "Offline engines: renders the next `seconds` of audio into the capture and moves auNow() on. A capture holds up to 30 minutes.",
+  "source": "Audio/AudioNatives.pas",
+  "line": 2006,
+  "gui": false
+ },
+ {
+  "name": "auSaveWav",
+  "arity": -1,
+  "signature": "auSaveWav(path, [bits])",
+  "doc": "Writes the capture as a stereo WAV file: 16-bit (default) or 24-bit PCM with dither, or 32-bit float.",
+  "source": "Audio/AudioNatives.pas",
+  "line": 2023,
+  "gui": false
+ },
+ {
+  "name": "auSet",
+  "arity": -1,
+  "signature": "auSet(voice, param, value, [rampSeconds], [time])",
+  "doc": "Changes a playing voice: \"pitch\" (MIDI note or name: a glide), \"gain\" (dB, on top of the instrument's), \"pan\" (-1 to 1) or \"cutoff\" (the filter's base cutoff in Hz; the envelope, key tracking and LFOs still apply). With `rampSeconds` the change is a smooth ramp; `time` is when it starts (default now).",
+  "source": "Audio/AudioNatives.pas",
+  "line": 1772,
+  "gui": false
+ },
+ {
+  "name": "auSetBus",
+  "arity": -1,
+  "signature": "auSetBus(bus, setting, value, [rampSeconds], [time])",
+  "doc": "Changes a bus: \"gain\" (dB), \"pan\" (-1 to 1) or \"mute\" (true/false; always fades over at least 10 ms), ramped over `rampSeconds`, at `time` (default now); or \"effects\" (a new array of effects, at once).",
+  "source": "Audio/AudioNatives.pas",
+  "line": 1219,
+  "gui": false
+ },
+ {
+  "name": "auSetEffect",
+  "arity": -1,
+  "signature": "auSetEffect(effect, setting, value, [rampSeconds], [time])",
+  "doc": "Changes an effect setting (see auEffect), with a smooth ramp over `rampSeconds` (frequencies ramp evenly in pitch), at `time` (default now).",
+  "source": "Audio/AudioNatives.pas",
+  "line": 1122,
+  "gui": false
+ },
+ {
+  "name": "auSetSend",
+  "arity": -1,
+  "signature": "auSetSend(instrument, bus, db, [rampSeconds], [time])",
+  "doc": "Sets how much of an instrument goes to a bus besides its own output: a reverb or delay bus, say. -120 dB turns the send off. Ramps and timing as for auSetBus(). Notes already playing follow the change.",
+  "source": "Audio/AudioNatives.pas",
+  "line": 1273,
+  "gui": false
+ },
+ {
+  "name": "auStart",
+  "arity": -1,
+  "signature": "auStart([settings])",
+  "doc": "Starts a new audio engine that plays live through the default sound device. Settings (optional): \"latency\" (seconds of audio queued ahead of the device, default 0.02; at least two device periods are used) and \"sampleRate\" (default 48000; Windows converts to the device's rate). Replaces any engine already running. If the device changes or goes away the engine carries on and reopens the new default device; auStats() reports it.",
+  "source": "Audio/AudioNatives.pas",
+  "line": 666,
+  "gui": false
+ },
+ {
+  "name": "auStats",
+  "arity": -1,
+  "signature": "auStats()",
+  "doc": "Returns dict.\n\nEngine counters: time, sampleRate, voices (playing now), peakVoices, polyphony, voicesStolen, hardSteals, lateEvents (scheduled in the past), pendingEvents, badSamples, limiterGainDb (deepest gain reduction so far), live (true/false) and renderSpeed (offline: times faster than real time). Live engines add device (its name, \"\" while there is none), deviceRate, latency and period (seconds), deviceChanges, underruns (the device ran dry: an audible gap), errors, lastError, cpu (percent of real time spent rendering) and queued (commands not yet taken by the audio thread).",
+  "source": "Audio/AudioNatives.pas",
+  "line": 2141,
+  "gui": false
+ },
+ {
+  "name": "auStop",
+  "arity": -1,
+  "signature": "auStop(voice, [time])",
+  "doc": "Stops a voice at `time` (default now) with a 5 ms fade, whatever its release time.",
+  "source": "Audio/AudioNatives.pas",
+  "line": 1741,
+  "gui": false
+ },
+ {
+  "name": "auStopAll",
+  "arity": -1,
+  "signature": "auStopAll([time])",
+  "doc": "Stops every voice at `time` (default now) with a 5 ms fade, and every pattern that has started by then.",
+  "source": "Audio/AudioNatives.pas",
+  "line": 1749,
+  "gui": false
+ },
+ {
+  "name": "auStopPattern",
+  "arity": -1,
+  "signature": "auStopPattern(player, [beat])",
+  "doc": "Stops a pattern at `beat` (default now): it plays no note from then on. Notes already sounding finish their length.",
+  "source": "Audio/AudioNatives.pas",
+  "line": 2604,
+  "gui": false
+ },
+ {
+  "name": "auTempo",
+  "arity": -1,
+  "signature": "auTempo([bpm], [beat])",
+  "doc": "Returns number.\n\nSets the tempo to `bpm` (1 to 999) from `beat` on (default now), or with no arguments returns the tempo now. Beats count from 0 at the engine's start; the tempo is 120 until set. A change moves every pattern note and callback not yet played; notes scheduled in seconds stay where they are.",
+  "source": "Audio/AudioNatives.pas",
+  "line": 2263,
+  "gui": false
+ },
+ {
+  "name": "auWait",
+  "arity": -1,
+  "signature": "auWait(seconds)",
+  "doc": "Lets the engine run for `seconds` (0 or less returns at once). Live, the script waits while it plays: use it to keep a script that is not a game running until its music has finished (games keep running anyway). Offline, it renders, like auRender().",
+  "source": "Audio/AudioNatives.pas",
+  "line": 1969,
+  "gui": false
+ },
+ {
+  "name": "bool",
+  "arity": 1,
+  "signature": "bool(value)",
+  "doc": "Returns `false` for `nil` and `false`, `true` for everything else (including 0 and \"\").",
+  "source": "Natives/ConversionNatives.pas",
+  "line": 64,
+  "gui": false
+ },
+ {
+  "name": "buttonClicked",
+  "arity": 1,
+  "signature": "buttonClicked(id)",
+  "doc": "Returns bool Consume-once. True the first time you call it after a full press+release-inside gesture; False afterward until the next click. This mirrors the polling pattern of keyPressed() / mouseClicked() in the canvas natives.",
+  "source": "Natives/WidgetNatives.pas",
+  "line": 663,
+  "gui": true
+ },
+ {
+  "name": "buttonEnabled",
+  "arity": 1,
+  "signature": null,
+  "doc": "",
+  "source": "Natives/WidgetNatives.pas",
+  "line": 679,
+  "gui": true
+ },
+ {
+  "name": "buttonHover",
+  "arity": 1,
+  "signature": "buttonHover(id)",
+  "doc": "Returns bool.",
+  "source": "Natives/WidgetNatives.pas",
+  "line": 669,
+  "gui": true
+ },
+ {
+  "name": "buttonPressed",
+  "arity": 1,
+  "signature": "buttonPressed(id)",
+  "doc": "Returns bool Non-consuming state peeks. Return False for unknown ids.",
+  "source": "Natives/WidgetNatives.pas",
+  "line": 674,
+  "gui": true
+ },
+ {
+  "name": "buttonVisible",
+  "arity": 1,
+  "signature": null,
+  "doc": "",
+  "source": "Natives/WidgetNatives.pas",
+  "line": 684,
+  "gui": true
+ },
+ {
+  "name": "bytesAllocated",
+  "arity": 0,
+  "signature": "bytesAllocated()",
+  "doc": "Returns number Current VM heap usage in bytes (tracked allocations only).",
+  "source": "Natives/SystemNatives.pas",
+  "line": 172,
+  "gui": false
+ },
+ {
+  "name": "callWith",
+  "arity": 2,
+  "signature": "callWith(fn, arg)",
+  "doc": "— invokes fn(arg) and returns its result. Used to verify InvokeCallback works correctly from within a native.",
+  "source": "Natives/CallbackNatives.pas",
+  "line": 16,
+  "gui": false
+ },
+ {
+  "name": "canvasHash",
+  "arity": 0,
+  "signature": "canvasHash()",
+  "doc": "Returns 32-bit FNV-1a over the R, G, B bytes of the target, row-major (alpha ignored). For golden-image tests: call before present(), which clears the canvas.",
+  "source": "Graphics/GfxNatives.pas",
+  "line": 741,
+  "gui": true
+ },
+ {
+  "name": "canvasHeight",
+  "arity": 0,
+  "signature": null,
+  "doc": "",
+  "source": "Graphics/LoxCanvas.pas",
+  "line": 780,
+  "gui": true
+ },
+ {
+  "name": "canvasWidth",
+  "arity": 0,
+  "signature": "canvasWidth()",
+  "doc": "/canvasHeight().",
+  "source": "Graphics/LoxCanvas.pas",
+  "line": 775,
+  "gui": true
+ },
+ {
+  "name": "ceil",
+  "arity": 1,
+  "signature": "ceil(x)",
+  "doc": "Returns the smallest whole number >= `x`.",
+  "source": "Natives/MathNatives.pas",
+  "line": 48,
+  "gui": false
+ },
+ {
+  "name": "chance",
+  "arity": 1,
+  "signature": "chance(prob)",
+  "doc": "Returns bool.\n\nTrue with probability prob. Boundary values behave as expected: chance(<=0) always false, chance(>=1) always true. The reading `if (chance(0.35))` is materially clearer than `random() < 0.35`.",
+  "source": "Natives/MathNatives.pas",
+  "line": 776,
+  "gui": false
+ },
+ {
+  "name": "charAt",
+  "arity": 2,
+  "signature": "charAt()",
+  "doc": "once per byte was O(n) per call, O(n^2) over a document.",
+  "source": "Natives/StringNatives.pas",
+  "line": 142,
+  "gui": false
+ },
+ {
+  "name": "charCode",
+  "arity": 2,
+  "signature": "charCode(s, i)",
+  "doc": "Returns the byte at index i as a number 0-255. No string is allocated, so it is the cheap way to scan text byte by byte.",
+  "source": "Natives/StringNatives.pas",
+  "line": 168,
+  "gui": false
+ },
+ {
+  "name": "chdir",
+  "arity": 1,
+  "signature": "chdir(path)",
+  "doc": "Returns true on success, runtime error on failure.",
+  "source": "Natives/SystemNatives.pas",
+  "line": 434,
+  "gui": false
+ },
+ {
+  "name": "chr",
+  "arity": 1,
+  "signature": "chr(n)",
+  "doc": "Returns the character with code point n, as UTF-8 (1 to 4 bytes). 0-127 give the single ASCII byte, as before.",
+  "source": "Natives/StringNatives.pas",
+  "line": 442,
+  "gui": false
+ },
+ {
+  "name": "circlesOverlap",
+  "arity": 6,
+  "signature": "circlesOverlap(ax, ay, ar, bx, by, br)",
+  "doc": "Returns bool.\n\nTrue iff the two circles' centers are strictly closer than the sum of their radii. Edges (touching but not crossing) do NOT count, mirroring rectsOverlap's convention so the two collision primitives compose predictably in mixed-shape games.",
+  "source": "Natives/MathNatives.pas",
+  "line": 497,
+  "gui": false
+ },
+ {
+  "name": "clamp",
+  "arity": 3,
+  "signature": "clamp(v, lo, hi)",
+  "doc": "Returns number.\n\nReturns lo if v < lo, hi if v > hi, else v. When hi < lo the result is hi (documented but not guarded - callers with sane bounds never hit it). Replaces the two-line\n\n```suto\nif (x < 0) x = 0;\nif (x > max) x = max;\n```\n\nidiom found in 1942/space_invaders/crystal_caverns/tilemap_demo.",
+  "source": "Natives/MathNatives.pas",
+  "line": 255,
+  "gui": false
+ },
+ {
+  "name": "clearCanvas",
+  "arity": -1,
+  "signature": "clearCanvas()",
+  "doc": "clears the target to transparent black; clearCanvas(color) and clearCanvas(r, g, b) fill it. A plain store: the clip rectangle, global alpha and blend mode don't apply.",
+  "source": "Graphics/GfxNatives.pas",
+  "line": 534,
+  "gui": true
+ },
+ {
+  "name": "clearClipRect",
+  "arity": 0,
+  "signature": null,
+  "doc": "",
+  "source": "Graphics/GfxNatives.pas",
+  "line": 714,
+  "gui": true
+ },
+ {
+  "name": "clearComboItems",
+  "arity": 1,
+  "signature": "clearComboItems(id)",
+  "doc": "Returns nil.",
+  "source": "Natives/WidgetNatives.pas",
+  "line": 937,
+  "gui": true
+ },
+ {
+  "name": "clearRadioItems",
+  "arity": 1,
+  "signature": null,
+  "doc": "",
+  "source": "Natives/WidgetNatives.pas",
+  "line": 1010,
+  "gui": true
+ },
+ {
+  "name": "clearWidgets",
+  "arity": 0,
+  "signature": "clearWidgets()",
+  "doc": "Returns nil.",
+  "source": "Natives/WidgetNatives.pas",
+  "line": 507,
+  "gui": true
+ },
+ {
+  "name": "clock",
+  "arity": 0,
+  "signature": "clock()",
+  "doc": "Returns number.\n\nReturns elapsed seconds since VM startup using a high-resolution monotonic timer (QueryPerformanceCounter).",
+  "source": "Natives/SystemNatives.pas",
+  "line": 114,
+  "gui": false
+ },
+ {
+  "name": "closeTail",
+  "arity": 1,
+  "signature": "closeTail(handle)",
+  "doc": "Returns nil Follow a file another process keeps writing, through a handle that stays open. Use these rather than readFileFrom when polling a file often: opening a file that was written since it was last opened can cost tens of milliseconds (the virus scanner checks it on open), while a read through an open handle costs microseconds. readTail returns like readFileFrom. openTail returns nil if the file can't be opened. The handle shares read, write and delete, so the writer can still append, rename or delete the file.",
+  "source": "Natives/FileNatives.pas",
+  "line": 914,
+  "gui": false
+ },
+ {
+  "name": "collectGarbage",
+  "arity": 0,
+  "signature": "collectGarbage()",
+  "doc": "Returns nil Forces an immediate GC cycle. Useful for benchmarking or testing GC behaviour. Not normally needed in production scripts.",
+  "source": "Natives/SystemNatives.pas",
+  "line": 146,
+  "gui": false
+ },
+ {
+  "name": "comboChanged",
+  "arity": 1,
+  "signature": "comboChanged(id)",
+  "doc": "Returns bool. (consume-once) Selection changed by the user (click or arrow keys).",
+  "source": "Natives/WidgetNatives.pas",
+  "line": 964,
+  "gui": true
+ },
+ {
+  "name": "comboItemCount",
+  "arity": 1,
+  "signature": "comboItemCount(id)",
+  "doc": "Returns number.",
+  "source": "Natives/WidgetNatives.pas",
+  "line": 942,
+  "gui": true
+ },
+ {
+  "name": "cos",
+  "arity": 1,
+  "signature": "cos(radians)",
+  "doc": "Returns the cosine of an angle in radians. See `degToRad`.",
+  "source": "Natives/MathNatives.pas",
+  "line": 179,
+  "gui": false
+ },
+ {
+  "name": "createAnimation",
+  "arity": -1,
+  "signature": "createAnimation(frames, fps [, mode])",
+  "doc": "frames is an array of Images or a SpriteSheet (all its frames); mode \"loop\" (default), \"once\" or \"pingpong\". createAnimation(sheet, fps, mode, first, last): frames first..last of a sheet (inclusive; last < first plays them backwards).",
+  "source": "Graphics/GfxNatives.pas",
+  "line": 2280,
+  "gui": true
+ },
+ {
+  "name": "createButton",
+  "arity": -1,
+  "signature": "createButton(x, y, w, h, caption [, onClick])",
+  "doc": "Returns number (widget id) Adds a Delphi-styled push button at the given LOGICAL canvas coordinates. Returns an integer id used by every other native in this module. The optional onClick function is attached as the button's click handler (see setButtonOnClick).",
+  "source": "Natives/WidgetNatives.pas",
+  "line": 308,
+  "gui": true
+ },
+ {
+  "name": "createCombo",
+  "arity": 4,
+  "signature": "createCombo(x, y, w, h)",
+  "doc": "Returns number (widget id) Adds a drop-down combo (pick-from-list, no free text). Click toggles the dropdown; it overlays other widgets and swallows the pointer while open (click outside folds it). Up/down step the selection when closed and the highlight when open; Enter commits, Escape folds. Populate with addComboItem.",
+  "source": "Natives/WidgetNatives.pas",
+  "line": 915,
+  "gui": true
+ },
+ {
+  "name": "createDir",
+  "arity": 1,
+  "signature": "createDir(path)",
+  "doc": "Returns bool Creates a directory, including any missing parent directories. Returns true if the directory exists afterwards (already existing counts as success). Returns false if creation failed.",
+  "source": "Natives/FileNatives.pas",
+  "line": 775,
+  "gui": false
+ },
+ {
+  "name": "createEdit",
+  "arity": -1,
+  "signature": "createEdit(x, y, w, h [, text])",
+  "doc": "Returns number (widget id) Adds a classic single-line edit box. Click focuses it and places the caret; typing/backspace autorepeat like a real TEdit; left/right/home/end/delete navigate (edge-triggered). Enter fires the submitted edge.",
+  "source": "Natives/WidgetNatives.pas",
+  "line": 691,
+  "gui": true
+ },
+ {
+  "name": "createFont",
+  "arity": -1,
+  "signature": "createFont(image, glyphW, glyphH, chars [, options])",
+  "doc": "options are spacing (1), proportional (false), spaceWidth (glyphW / 2), lineHeight (glyphH + 2) and colored (false).",
+  "source": "Graphics/GfxNatives.pas",
+  "line": 2872,
+  "gui": true
+ },
+ {
+  "name": "createImage",
+  "arity": -1,
+  "signature": "createImage(w, h)",
+  "doc": "transparent image (also a target) createImage(w, h, pixels)             '.' transparent, others pen colour createImage(w, h, pixels, palette)    palette: dict of 1-char string -> colour",
+  "source": "Graphics/GfxNatives.pas",
+  "line": 1041,
+  "gui": true
+ },
+ {
+  "name": "createRadioGroup",
+  "arity": 5,
+  "signature": "createRadioGroup(x, y, w, h, caption)",
+  "doc": "Returns number (widget id) Adds a radio-button group — ONE widget for the whole group (TRadioGroup-style), so mutual exclusivity is just its item index. Click an item to select; up/down move the selection while focused. Items that don't fit the height are hidden (size the group to its items).",
+  "source": "Natives/WidgetNatives.pas",
+  "line": 981,
+  "gui": true
+ },
+ {
+  "name": "createSpriteSheet",
+  "arity": -1,
+  "signature": "createSpriteSheet(image, frameW, frameH [, margin [, spacing]])",
+  "doc": "frames left to right, top to bottom. margin is the border around the grid, spacing the gap between frames.",
+  "source": "Graphics/GfxNatives.pas",
+  "line": 2123,
+  "gui": true
+ },
+ {
+  "name": "createTilemap",
+  "arity": 4,
+  "signature": "createTilemap(cols, rows, tileW, tileH)",
+  "doc": "every cell empty (nil).",
+  "source": "Graphics/GfxNatives.pas",
+  "line": 1798,
+  "gui": true
+ },
+ {
+  "name": "dateAddDays",
+  "arity": 2,
+  "signature": "dateAddDays(d, days)",
+  "doc": "Returns number.",
+  "source": "Natives/DateTimeNatives.pas",
+  "line": 172,
+  "gui": false
+ },
+ {
+  "name": "dateAddSeconds",
+  "arity": 2,
+  "signature": "dateAddSeconds(d, secs)",
+  "doc": "Returns number.",
+  "source": "Natives/DateTimeNatives.pas",
+  "line": 138,
+  "gui": false
+ },
+ {
+  "name": "dateDiffDays",
+  "arity": 2,
+  "signature": "dateDiffDays(a, b)",
+  "doc": "Returns number. fractional days.",
+  "source": "Natives/DateTimeNatives.pas",
+  "line": 215,
+  "gui": false
+ },
+ {
+  "name": "dateDiffSeconds",
+  "arity": 2,
+  "signature": "dateDiffSeconds(a, b)",
+  "doc": "Returns number. rounded to whole seconds.",
+  "source": "Natives/DateTimeNatives.pas",
+  "line": 195,
+  "gui": false
+ },
+ {
+  "name": "dateFormat",
+  "arity": 2,
+  "signature": "dateFormat(d, fmt)",
+  "doc": "Returns string. Delphi FormatDateTime picture.",
+  "source": "Natives/DateTimeNatives.pas",
+  "line": 111,
+  "gui": false
+ },
+ {
+  "name": "dateParse",
+  "arity": 1,
+  "signature": "dateParse(s)",
+  "doc": "Returns number|nil parses ISO-8601 or common SQL Server output; nil on fail.",
+  "source": "Natives/DateTimeNatives.pas",
+  "line": 89,
+  "gui": false
+ },
+ {
+  "name": "degToRad",
+  "arity": 1,
+  "signature": "degToRad(deg)",
+  "doc": "Returns radians.\n\nHalf of every rotation demo does this inline; drawSpriteRotated takes degrees but sin/cos take radians.",
+  "source": "Natives/MathNatives.pas",
+  "line": 668,
+  "gui": false
+ },
+ {
+  "name": "dictDelete",
+  "arity": 2,
+  "signature": "dictDelete(dict, key)",
+  "doc": "Removes `key` from `dict`, the same as `dict.Delete(key)`.",
+  "source": "Natives/DictNatives.pas",
+  "line": 97,
+  "gui": false
+ },
+ {
+  "name": "dictGet",
+  "arity": 2,
+  "signature": "dictGet(dict, key)",
+  "doc": "Returns the value stored under `key`, the same as `dict[key]` or `dict.Get(key)`.",
+  "source": "Natives/DictNatives.pas",
+  "line": 49,
+  "gui": false
+ },
+ {
+  "name": "dictHas",
+  "arity": 2,
+  "signature": "dictHas(dict, key)",
+  "doc": "Returns `true` if `dict` has `key`, the same as `dict.Has(key)`.",
+  "source": "Natives/DictNatives.pas",
+  "line": 76,
+  "gui": false
+ },
+ {
+  "name": "dictKeys",
+  "arity": 1,
+  "signature": "dictKeys(dict)",
+  "doc": "Returns an array of the keys of `dict`, the same as `dict.Keys()`.",
+  "source": "Natives/DictNatives.pas",
+  "line": 117,
+  "gui": false
+ },
+ {
+  "name": "dictNew",
+  "arity": 0,
+  "signature": "dictNew()",
+  "doc": "Returns a new empty dictionary (the same as `[:]`).",
+  "source": "Natives/DictNatives.pas",
+  "line": 14,
+  "gui": false
+ },
+ {
+  "name": "dictSet",
+  "arity": 3,
+  "signature": "dictSet(dict, key, value)",
+  "doc": "Stores `value` under `key`, the same as `dict[key] = value` or `dict.Set(key, value)`.",
+  "source": "Natives/DictNatives.pas",
+  "line": 28,
+  "gui": false
+ },
+ {
+  "name": "dictSize",
+  "arity": 1,
+  "signature": "dictSize(dict)",
+  "doc": "Returns the number of keys in `dict`, the same as `dict.Size()`.",
+  "source": "Natives/DictNatives.pas",
+  "line": 160,
+  "gui": false
+ },
+ {
+  "name": "dictValues",
+  "arity": 1,
+  "signature": "dictValues(dict)",
+  "doc": "Returns an array of the values of `dict`, the same as `dict.Values()`.",
+  "source": "Natives/DictNatives.pas",
+  "line": 180,
+  "gui": false
+ },
+ {
+  "name": "directoryExists",
+  "arity": 1,
+  "signature": "directoryExists(path)",
+  "doc": "Returns bool Returns true if the directory exists on disk.",
+  "source": "Natives/FileNatives.pas",
+  "line": 158,
+  "gui": false
+ },
+ {
+  "name": "displayRefreshHz",
+  "arity": 0,
+  "signature": null,
+  "doc": "Diagnostic native: reports the refresh rate the engine's dt-snapping logic believes it's running at, i.e. exactly what DisplayRefreshTicks/qpcRefreshPeriod resolves to for the monitor the game window is currently on. Useful to sanity-check against Windows Display Settings when testing on a multi-monitor setup with mixed refresh rates — see the fix note on DisplayRefreshTicks above for the bug this used to have (hwnd=NULL silently ignored which monitor the window was actually on).",
+  "source": "Natives/EventNatives.pas",
+  "line": 416,
+  "gui": true
+ },
+ {
+  "name": "dist",
+  "arity": 4,
+  "signature": "dist(x1, y1, x2, y2)",
+  "doc": "Returns number.\n\nEuclidean distance. Wraps sqrt(dx*dx+dy*dy) so game code stops spelling out the Pythagorean expansion (galaga.lox#L399, 1942.lox#L1235).",
+  "source": "Natives/MathNatives.pas",
+  "line": 412,
+  "gui": false
+ },
+ {
+  "name": "distSquared",
+  "arity": 4,
+  "signature": "distSquared(x1, y1, x2, y2)",
+  "doc": "Returns number.\n\nSquared Euclidean distance. Provided separately from dist() so proximity checks against a fixed radius can compare against r*r and skip the sqrt - boids.lox's O(n^2) inner loop does exactly this ~625 times per frame at FLOCK_SIZE=25.",
+  "source": "Natives/MathNatives.pas",
+  "line": 386,
+  "gui": false
+ },
+ {
+  "name": "dot",
+  "arity": 4,
+  "signature": "dot(ax, ay, bx, by)",
+  "doc": "Returns number 2D dot product ax*bx + ay*by. Sign tells you which side of a facing vector a point falls on; magnitude tells you how far.",
+  "source": "Natives/MathNatives.pas",
+  "line": 649,
+  "gui": false
+ },
+ {
+  "name": "drawCircle",
+  "arity": -1,
+  "signature": null,
+  "doc": "",
+  "source": "Graphics/GfxNatives.pas",
+  "line": 876,
+  "gui": true
+ },
+ {
+  "name": "drawImage",
+  "arity": 3,
+  "signature": "drawImage(img, x, y)",
+  "doc": "",
+  "source": "Graphics/GfxNatives.pas",
+  "line": 1233,
+  "gui": true
+ },
+ {
+  "name": "drawImageEx",
+  "arity": -1,
+  "signature": null,
+  "doc": "",
+  "source": "Graphics/GfxNatives.pas",
+  "line": 1495,
+  "gui": true
+ },
+ {
+  "name": "drawImageRotated",
+  "arity": 5,
+  "signature": "drawImageRotated(img, x, y, scale, angle)",
+  "doc": "(x, y) is the centre; angle in degrees, clockwise; edges 2x2 supersampled.",
+  "source": "Graphics/GfxNatives.pas",
+  "line": 1270,
+  "gui": true
+ },
+ {
+  "name": "drawImageScaled",
+  "arity": 4,
+  "signature": "drawImageScaled(img, x, y, scale)",
+  "doc": "nearest-neighbour, integer scale >= 1.",
+  "source": "Graphics/GfxNatives.pas",
+  "line": 1247,
+  "gui": true
+ },
+ {
+  "name": "drawLine",
+  "arity": -1,
+  "signature": null,
+  "doc": "",
+  "source": "Graphics/GfxNatives.pas",
+  "line": 856,
+  "gui": true
+ },
+ {
+  "name": "drawLineAA",
+  "arity": -1,
+  "signature": null,
+  "doc": "",
+  "source": "Graphics/GfxNatives.pas",
+  "line": 866,
+  "gui": true
+ },
+ {
+  "name": "drawNineSlice",
+  "arity": 9,
+  "signature": null,
+  "doc": "Corners are drawn 1:1, edges stretched along one axis and the centre in both. When (w, h) is smaller than the two borders, the borders shrink in proportion and the centre vanishes.",
+  "source": "Graphics/GfxNatives.pas",
+  "line": 1516,
+  "gui": true
+ },
+ {
+  "name": "drawPixel",
+  "arity": -1,
+  "signature": null,
+  "doc": "",
+  "source": "Graphics/GfxNatives.pas",
+  "line": 926,
+  "gui": true
+ },
+ {
+  "name": "drawPixels",
+  "arity": -1,
+  "signature": "drawPixels(xs, ys [, colorOrColors])",
+  "doc": "plot many pixels in one call. The optional third argument is one colour for all, or an array with a colour per pixel. Mismatched lengths use the shortest; entries that aren't numbers are skipped.",
+  "source": "Graphics/GfxNatives.pas",
+  "line": 940,
+  "gui": true
+ },
+ {
+  "name": "drawRect",
+  "arity": -1,
+  "signature": null,
+  "doc": "",
+  "source": "Graphics/GfxNatives.pas",
+  "line": 846,
+  "gui": true
+ },
+ {
+  "name": "drawText",
+  "arity": -1,
+  "signature": "drawText(x, y, text [, scale [, color]])",
+  "doc": "the current font (built-in 5x7 unless setFont() chose one). Newlines start a new line.",
+  "source": "Graphics/GfxNatives.pas",
+  "line": 2749,
+  "gui": true
+ },
+ {
+  "name": "drawTextCentered",
+  "arity": -1,
+  "signature": "drawTextCentered(y, text [, scale [, color]])",
+  "doc": "each line centred horizontally on the current target.",
+  "source": "Graphics/GfxNatives.pas",
+  "line": 2847,
+  "gui": true
+ },
+ {
+  "name": "drawTextEx",
+  "arity": -1,
+  "signature": "drawTextEx(x, y, text [, options])",
+  "doc": "",
+  "source": "Graphics/GfxNatives.pas",
+  "line": 2770,
+  "gui": true
+ },
+ {
+  "name": "drawTilemap",
+  "arity": 3,
+  "signature": "drawTilemap(map, scrollX, scrollY)",
+  "doc": "world pixel (scrollX + camera X, scrollY + camera Y) lands at the target's top-left. Tiles whose image is not the tile size are stretched to fit.",
+  "source": "Graphics/GfxNatives.pas",
+  "line": 1944,
+  "gui": true
+ },
+ {
+  "name": "drawTriangle",
+  "arity": -1,
+  "signature": null,
+  "doc": "",
+  "source": "Graphics/GfxNatives.pas",
+  "line": 896,
+  "gui": true
+ },
+ {
+  "name": "drawTriangleAA",
+  "arity": -1,
+  "signature": null,
+  "doc": "",
+  "source": "Graphics/GfxNatives.pas",
+  "line": 906,
+  "gui": true
+ },
+ {
+  "name": "drawWidgets",
+  "arity": 0,
+  "signature": "drawWidgets()",
+  "doc": "Returns nil Render every visible widget over the current canvas back buffer. Call between your world draw and present().",
+  "source": "Natives/WidgetNatives.pas",
+  "line": 603,
+  "gui": true
+ },
+ {
+  "name": "dwmFramesDropped",
+  "arity": 0,
+  "signature": null,
+  "doc": "",
+  "source": "Natives/EventNatives.pas",
+  "line": 384,
+  "gui": true
+ },
+ {
+  "name": "dwmFramesLate",
+  "arity": 0,
+  "signature": null,
+  "doc": "",
+  "source": "Natives/EventNatives.pas",
+  "line": 400,
+  "gui": true
+ },
+ {
+  "name": "dwmFramesMissed",
+  "arity": 0,
+  "signature": null,
+  "doc": "",
+  "source": "Natives/EventNatives.pas",
+  "line": 392,
+  "gui": true
+ },
+ {
+  "name": "editChanged",
+  "arity": 1,
+  "signature": "editChanged(id)",
+  "doc": "Returns bool. (consume-once).",
+  "source": "Natives/WidgetNatives.pas",
+  "line": 776,
+  "gui": true
+ },
+ {
+  "name": "editSubmitted",
+  "arity": 1,
+  "signature": "editSubmitted(id)",
+  "doc": "Returns bool. (consume-once) Polling counterparts of onChange / onSubmit.",
+  "source": "Natives/WidgetNatives.pas",
+  "line": 784,
+  "gui": true
+ },
+ {
+  "name": "env",
+  "arity": 1,
+  "signature": "env(name)",
+  "doc": "Returns string | nil Reads an environment variable. Returns nil if the variable does not exist. Returns \"\" (empty string) if the variable exists but is empty.",
+  "source": "Natives/SystemNatives.pas",
+  "line": 298,
+  "gui": false
+ },
+ {
+  "name": "error",
+  "arity": 1,
+  "signature": "error(message)",
+  "doc": "— raises a runtime error with exactly this message, which tryCatch/pcall catch like any other (the line is added as usual). A non-string message is written the way str() writes it. Unlike abort(), which halts the run and can't be caught.",
+  "source": "Natives/TryCatchNatives.pas",
+  "line": 218,
+  "gui": false
+ },
+ {
+  "name": "exec",
+  "arity": 1,
+  "signature": "exec(commandLine)",
+  "doc": "Returns output string, or nil on failure.",
+  "source": "Natives/ProcessNatives.pas",
+  "line": 13,
+  "gui": false
+ },
+ {
+  "name": "execLive",
+  "arity": 1,
+  "signature": "execLive(commandLine)",
+  "doc": "Returns exitCode as number.\n\nStreams process output through OnPrint as it is produced, with no time limit.",
+  "source": "Natives/ProcessNatives.pas",
+  "line": 182,
+  "gui": false
+ },
+ {
+  "name": "execLiveTimeout",
+  "arity": 2,
+  "signature": "execLiveTimeout(commandLine, seconds)",
+  "doc": "Returns exitCode as number.\n\nLike execLive, but the process and every child it started are terminated if it is still running after `seconds` (a whole number > 0). A killed run returns 1223 (ERROR_CANCELLED).",
+  "source": "Natives/ProcessNatives.pas",
+  "line": 200,
+  "gui": false
+ },
+ {
+  "name": "execResult",
+  "arity": 1,
+  "signature": "execResult(commandLine)",
+  "doc": "Returns dict { \"output\": string, \"exitCode\": number, \"success\": bool }.\n\nNon-zero exit is NOT a runtime error — caller decides what to do",
+  "source": "Natives/ProcessNatives.pas",
+  "line": 40,
+  "gui": false
+ },
+ {
+  "name": "fiberIsDone",
+  "arity": 1,
+  "signature": "fiberIsDone(f)",
+  "doc": "Returns bool. Loop-scheduler convenience:\n\n```suto\nwhile (!fiberIsDone(f)) fiberResume(f);\n```",
+  "source": "Natives/FiberNatives.pas",
+  "line": 156,
+  "gui": false
+ },
+ {
+  "name": "fiberResume",
+  "arity": -1,
+  "signature": "fiberResume(f [, v])",
+  "doc": "Returns value yielded/returned by f.",
+  "source": "Natives/FiberNatives.pas",
+  "line": 63,
+  "gui": false
+ },
+ {
+  "name": "fiberStatus",
+  "arity": 1,
+  "signature": "fiberStatus(f)",
+  "doc": "Returns \"new\" | \"suspended\" | \"running\" | \"blocked\" | \"done\".",
+  "source": "Natives/FiberNatives.pas",
+  "line": 137,
+  "gui": false
+ },
+ {
+  "name": "fiberYield",
+  "arity": -1,
+  "signature": "fiberYield([v])",
+  "doc": "Returns value passed to the next fiberResume of this fiber.",
+  "source": "Natives/FiberNatives.pas",
+  "line": 105,
+  "gui": false
+ },
+ {
+  "name": "fileExists",
+  "arity": 1,
+  "signature": "fileExists(path)",
+  "doc": "Returns bool Returns true if the file exists on disk.",
+  "source": "Natives/FileNatives.pas",
+  "line": 140,
+  "gui": false
+ },
+ {
+  "name": "fileModified",
+  "arity": 1,
+  "signature": "fileModified(path)",
+  "doc": "Returns number Last-write time as a TDateTime number (feeds the date* natives, e.g. dateFormat(fileModified(p), \"yyyy-mm-dd\")). Runtime error if not found.",
+  "source": "Natives/FileNatives.pas",
+  "line": 810,
+  "gui": false
+ },
+ {
+  "name": "fileSize",
+  "arity": 1,
+  "signature": "fileSize(path)",
+  "doc": "Returns number File size in bytes. Runtime error if not found.",
+  "source": "Natives/FileNatives.pas",
+  "line": 746,
+  "gui": false
+ },
+ {
+  "name": "fillCircle",
+  "arity": -1,
+  "signature": null,
+  "doc": "",
+  "source": "Graphics/GfxNatives.pas",
+  "line": 886,
+  "gui": true
+ },
+ {
+  "name": "fillRect",
+  "arity": -1,
+  "signature": null,
+  "doc": "",
+  "source": "Graphics/GfxNatives.pas",
+  "line": 836,
+  "gui": true
+ },
+ {
+  "name": "fillTriangle",
+  "arity": -1,
+  "signature": null,
+  "doc": "",
+  "source": "Graphics/GfxNatives.pas",
+  "line": 916,
+  "gui": true
+ },
+ {
+  "name": "floor",
+  "arity": 1,
+  "signature": "floor(x)",
+  "doc": "Returns the largest whole number <= `x`.",
+  "source": "Natives/MathNatives.pas",
+  "line": 31,
+  "gui": false
+ },
+ {
+  "name": "fmod",
+  "arity": 2,
+  "signature": "fmod(a, b)",
+  "doc": "Returns number.\n\nFloored floating-point modulo, a - floor(a/b) * b. Matches the crystal_caverns.lox#L32 definition exactly. Errors on b == 0 like integer % would, rather than returning NaN silently.",
+  "source": "Natives/MathNatives.pas",
+  "line": 577,
+  "gui": false
+ },
+ {
+  "name": "focusedWidget",
+  "arity": 0,
+  "signature": "focusedWidget()",
+  "doc": "Returns number (0 = none) Keyboard focus. Only the focused widget receives typed keys; a click on empty canvas or a non-focusable widget clears focus. Scripts mixing gameplay keys with widgets should gate their keyPressed()/keyHeld() polling on focusedWidget() == 0 — the engine does not steal keys from script polling.",
+  "source": "Natives/WidgetNatives.pas",
+  "line": 1070,
+  "gui": true
+ },
+ {
+  "name": "focusWidget",
+  "arity": 1,
+  "signature": "focusWidget(idOrNil)",
+  "doc": "Returns nil.",
+  "source": "Natives/WidgetNatives.pas",
+  "line": 1051,
+  "gui": true
+ },
+ {
+  "name": "freeButton",
+  "arity": 1,
+  "signature": null,
+  "doc": "",
+  "source": "Natives/WidgetNatives.pas",
+  "line": 492,
+  "gui": true
+ },
+ {
+  "name": "freeWidget",
+  "arity": 1,
+  "signature": "freeWidget(id)",
+  "doc": "Returns nil.",
+  "source": "Natives/WidgetNatives.pas",
+  "line": 492,
+  "gui": true
+ },
+ {
+  "name": "gcCollectionCount",
+  "arity": 0,
+  "signature": "gcCollectionCount()",
+  "doc": "Returns number Total number of GC cycles that have run this session.",
+  "source": "Natives/SystemNatives.pas",
+  "line": 251,
+  "gui": false
+ },
+ {
+  "name": "gcNextThreshold",
+  "arity": 0,
+  "signature": "gcNextThreshold()",
+  "doc": "Returns number Byte threshold at which the next GC cycle will trigger.",
+  "source": "Natives/SystemNatives.pas",
+  "line": 246,
+  "gui": false
+ },
+ {
+  "name": "getClipboard",
+  "arity": 0,
+  "signature": "getClipboard()",
+  "doc": "Returns string The clipboard's text, or \"\" if it holds none.",
+  "source": "Natives/SystemNatives.pas",
+  "line": 477,
+  "gui": false
+ },
+ {
+  "name": "getComboIndex",
+  "arity": 1,
+  "signature": "getComboIndex(id)",
+  "doc": "/ setComboIndex(id, i) -> number / nil",
+  "source": "Natives/WidgetNatives.pas",
+  "line": 948,
+  "gui": true
+ },
+ {
+  "name": "getComboText",
+  "arity": 1,
+  "signature": "getComboText(id)",
+  "doc": "Returns string ('' if none) Item-list accessors; 0-based indices, -1 = no selection. setComboIndex does NOT fire the changed edge (same contract as setEditText). Wrong-kind ids raise a runtime error; stale ids are silently ignored.",
+  "source": "Natives/WidgetNatives.pas",
+  "line": 959,
+  "gui": true
+ },
+ {
+  "name": "getCwd",
+  "arity": 0,
+  "signature": "getCwd()",
+  "doc": "Returns current working directory as string.",
+  "source": "Natives/SystemNatives.pas",
+  "line": 428,
+  "gui": false
+ },
+ {
+  "name": "getEditText",
+  "arity": 1,
+  "signature": "getEditText(id)",
+  "doc": "Returns string.",
+  "source": "Natives/WidgetNatives.pas",
+  "line": 719,
+  "gui": true
+ },
+ {
+  "name": "getPixel",
+  "arity": 2,
+  "signature": "getPixel(x, y)",
+  "doc": "Returns the target's visible colour 0xRRGGBB (alpha dropped), or -1 outside it. Target pixels, no camera.",
+  "source": "Graphics/GfxNatives.pas",
+  "line": 722,
+  "gui": true
+ },
+ {
+  "name": "getRadioIndex",
+  "arity": 1,
+  "signature": null,
+  "doc": "",
+  "source": "Natives/WidgetNatives.pas",
+  "line": 1021,
+  "gui": true
+ },
+ {
+  "name": "getRadioText",
+  "arity": 1,
+  "signature": null,
+  "doc": "",
+  "source": "Natives/WidgetNatives.pas",
+  "line": 1032,
+  "gui": true
+ },
+ {
+  "name": "hideProgress",
+  "arity": 0,
+  "signature": "hideProgress()",
+  "doc": "-- hide the dialog",
+  "source": "Natives/ProgressNatives.pas",
+  "line": 645,
+  "gui": true
+ },
+ {
+  "name": "httpRequest",
+  "arity": 1,
+  "signature": "httpRequest(options)",
+  "doc": "Returns response. Blocks until the response arrives.",
+  "source": "Natives/HttpNatives.pas",
+  "line": 444,
+  "gui": false
+ },
+ {
+  "name": "httpStart",
+  "arity": 1,
+  "signature": "httpStart(options)",
+  "doc": "Returns handle.\n\nStarts the same request as httpRequest(options) and returns at once. Collect the response with ioPoll(handle): nil while the request runs, then the response dictionary. A request that gets no response (bad host, refused connection, timeout, TLS failure) gives [\"ok\": false, \"status\": 0, \"error\": message] instead of raising. Wrong options still raise straight away. lib/scheduler.lox's await(handle) and lib/http.lox's getAsync(url) build on this.",
+  "source": "Natives/HttpNatives.pas",
+  "line": 486,
+  "gui": false
+ },
+ {
+  "name": "includeTrailingBackslash",
+  "arity": 1,
+  "signature": "includeTrailingBackslash(path)",
+  "doc": "Returns `path` with a `\\` on the end, adding one only if it is missing.",
+  "source": "Natives/StringNatives.pas",
+  "line": 489,
+  "gui": false
+ },
+ {
+  "name": "indexOf",
+  "arity": -1,
+  "signature": "indexOf(haystack, needle [, from])",
+  "doc": "Returns byte index of the first match at or after `from` (default 0), or -1. An empty needle matches at `from`.",
+  "source": "Natives/StringNatives.pas",
+  "line": 92,
+  "gui": false
+ },
+ {
+  "name": "internTableStats",
+  "arity": 0,
+  "signature": "internTableStats()",
+  "doc": "Returns dictionary Returns { \"liveStrings\": n, \"slots\": n, \"tombstones\": n } describing the string interning table's state.",
+  "source": "Natives/SystemNatives.pas",
+  "line": 256,
+  "gui": false
+ },
+ {
+  "name": "invoke",
+  "arity": -1,
+  "signature": "invoke(fn, ...)",
+  "doc": "— invokes fn with the remaining arguments. Variadic: first arg is the closure, rest are passed through.",
+  "source": "Natives/CallbackNatives.pas",
+  "line": 48,
+  "gui": false
+ },
+ {
+  "name": "ioCancel",
+  "arity": 1,
+  "signature": "ioCancel(handle)",
+  "doc": "Returns nil.",
+  "source": "Natives/IoNatives.pas",
+  "line": 235,
+  "gui": false
+ },
+ {
+  "name": "ioPending",
+  "arity": 0,
+  "signature": "ioPending()",
+  "doc": "Returns number.",
+  "source": "Natives/IoNatives.pas",
+  "line": 249,
+  "gui": false
+ },
+ {
+  "name": "ioPoll",
+  "arity": 1,
+  "signature": "ioPoll(handle)",
+  "doc": "Returns nil | result.",
+  "source": "Natives/IoNatives.pas",
+  "line": 151,
+  "gui": false
+ },
+ {
+  "name": "ioWait",
+  "arity": 2,
+  "signature": "ioWait(handles, ms)",
+  "doc": "Returns true if one is done, false on timeout.",
+  "source": "Natives/IoNatives.pas",
+  "line": 170,
+  "gui": false
+ },
+ {
+  "name": "keyHeld",
+  "arity": 1,
+  "signature": null,
+  "doc": "",
+  "source": "Graphics/LoxCanvas.pas",
+  "line": 1047,
+  "gui": true
+ },
+ {
+  "name": "keyPressed",
+  "arity": 1,
+  "signature": null,
+  "doc": "",
+  "source": "Graphics/LoxCanvas.pas",
+  "line": 1069,
+  "gui": true
+ },
+ {
+  "name": "lastCallbackMs",
+  "arity": 0,
+  "signature": null,
+  "doc": "Diagnostic native: last-measured total onFrame callback time in ms (see FLastCallbackMs above) — the whole script callback including its own drawing work AND present(). Subtract presentGdiMs()+presentFlushMs() to approximate the script's own per-frame cost (drawText/setColor/string concatenation/VM dispatch) in isolation.",
+  "source": "Natives/EventNatives.pas",
+  "line": 445,
+  "gui": true
+ },
+ {
+  "name": "length",
+  "arity": 2,
+  "signature": "length(x, y)",
+  "doc": "Returns number.\n\nVector magnitude from origin. Twin of dist() but for (dx, dy) tuples rather than point pairs - reads as intent when the input is a *vector* (velocity, aim delta) not a point pair.",
+  "source": "Natives/MathNatives.pas",
+  "line": 615,
+  "gui": false
+ },
+ {
+  "name": "lengthSquared",
+  "arity": 2,
+  "signature": "lengthSquared(x, y)",
+  "doc": "Returns number.\n\nSkip the sqrt. Twin of distSquared for vectors - used for proximity checks that compare against r*r.",
+  "source": "Natives/MathNatives.pas",
+  "line": 632,
+  "gui": false
+ },
+ {
+  "name": "lerp",
+  "arity": 3,
+  "signature": "lerp(a, b, t)",
+  "doc": "Returns number.\n\nStandard linear interpolation, a + (b - a) * t. t is NOT clamped - callers who need clamping compose with clamp(t, 0, 1). Matches the GLSL/shader convention and the exact shape used in the smooth-follow camera at crystal_caverns.lox#L594.",
+  "source": "Natives/MathNatives.pas",
+  "line": 312,
+  "gui": false
+ },
+ {
+  "name": "listFiles",
+  "arity": -1,
+  "signature": "listFiles(dir, pattern [, recursive])",
+  "doc": "Returns array of full paths. recursive (default false) also searches every subfolder, e.g. IIS's LogFiles\\W3SVC<n>\\ per-site folders.",
+  "source": "Natives/FileNatives.pas",
+  "line": 575,
+  "gui": false
+ },
+ {
+  "name": "loadEnv",
+  "arity": -1,
+  "signature": "loadEnv([path])",
+  "doc": "Returns nil Loads a .env file (KEY=VALUE lines) into the process environment. Existing variables are overwritten. Defaults to \".env\" next to the executable if no path given.",
+  "source": "Natives/SystemNatives.pas",
+  "line": 334,
+  "gui": false
+ },
+ {
+  "name": "loadImage",
+  "arity": -1,
+  "signature": "loadImage(path [, x, y, w, h])",
+  "doc": "a PNG, or a region of it. Relative paths resolve against the script's folder.",
+  "source": "Graphics/GfxNatives.pas",
+  "line": 1196,
+  "gui": true
+ },
+ {
+  "name": "loopOverheadMs",
+  "arity": 0,
+  "signature": null,
+  "doc": "Diagnostic native: last-measured game-loop-overhead time in ms (see FLastLoopOverheadMs above) — the loop's own per-iteration cost, distinct from and additional to present()'s presentGdiMs()/presentFlushMs().",
+  "source": "Natives/EventNatives.pas",
+  "line": 434,
+  "gui": true
+ },
+ {
+  "name": "lower",
+  "arity": 1,
+  "signature": "lower(s)",
+  "doc": "Returns `s` in lower case (Unicode-aware).",
+  "source": "Natives/StringNatives.pas",
+  "line": 312,
+  "gui": false
+ },
+ {
+  "name": "loxClasses",
+  "arity": 0,
+  "signature": null,
+  "doc": "",
+  "source": "Natives/IntrospectionNatives.pas",
+  "line": 122,
+  "gui": false
+ },
+ {
+  "name": "loxClassInfo",
+  "arity": 1,
+  "signature": null,
+  "doc": "",
+  "source": "Natives/IntrospectionNatives.pas",
+  "line": 161,
+  "gui": false
+ },
+ {
+  "name": "loxObjectInfo",
+  "arity": 1,
+  "signature": null,
+  "doc": "",
+  "source": "Natives/IntrospectionNatives.pas",
+  "line": 323,
+  "gui": false
+ },
+ {
+  "name": "loxObjects",
+  "arity": 0,
+  "signature": null,
+  "doc": "",
+  "source": "Natives/IntrospectionNatives.pas",
+  "line": 288,
+  "gui": false
+ },
+ {
+  "name": "makeOperator",
+  "arity": -1,
+  "signature": null,
+  "doc": "makeOperator(ratio, detune, level, attackMs, decayMs, releaseMs, sustainLevel): builds one custom FM operator description for use with makePatch() -- the same 7 parameters as the engine's internal TFmOperator (see MakeFmOperator/BuildFactoryPatch), exposed so scripts can hand-craft their own patches instead of being limited to the named factory patches. ratio is the frequency multiplier relative to the note's fundamental (1.0 = unison, non-integer = inharmonic/bell- like); detune is a Hz offset applied after ratio scaling; level is 0..1 (a carrier's audible output level, or a modulator's depth -- see FM_MOD_INDEX_SCALE); attackMs/decayMs/releaseMs/sustainLevel are this operator's own ADSR shape (each operator has its own envelope, not one shared per voice -- see TFmOperator's comment).\n\nPhase 6 optional trailing args: kind (0 = sine [default], 1 = noise), pitchEnvSemis (initial pitch offset in semitones decaying to the base pitch -- the kick/tom \"drop\"), and pitchEnvDecayMs (how long that decay takes). Omit them for a plain Phase 3 sine operator.",
+  "source": "Audio/LoxSound.pas",
+  "line": 2248,
+  "gui": true
+ },
+ {
+  "name": "makePatch",
+  "arity": 6,
+  "signature": "makePatch(algorithm, feedback, op0, op1, op2, op3)",
+  "doc": "builds a custom patch dict from 4 operator dicts (each from makeOperator()) plus an algorithm id (0=2-op chain Op0->Op1, 1=parallel additive all 4 ops, 2=4-op serial chain Op0->Op1->Op2->Op3 -- see RenderAlgorithm0/1/2) and a feedback amount (0..1, operator-1/Op0 self-modulation depth). The result is passed straight to synthSetPatch(channel, patch), same as a synthPatch(name) handle -- synthSetPatch() tells the two apart by which keys are present (\"patchid\" vs \"operators\").",
+  "source": "Audio/LoxSound.pas",
+  "line": 2345,
+  "gui": true
+ },
+ {
+  "name": "max",
+  "arity": 2,
+  "signature": "max(a, b)",
+  "doc": "Returns the larger of two numbers.",
+  "source": "Natives/MathNatives.pas",
+  "line": 102,
+  "gui": false
+ },
+ {
+  "name": "md5",
+  "arity": 1,
+  "signature": "md5(text)",
+  "doc": "the hash as lower-case hex. For checksums, not for security.",
+  "source": "Natives/HashNatives.pas",
+  "line": 57,
+  "gui": false
+ },
+ {
+  "name": "measureText",
+  "arity": -1,
+  "signature": "measureText(text [, scale or options])",
+  "doc": "Returns width of the widest line.",
+  "source": "Graphics/GfxNatives.pas",
+  "line": 2804,
+  "gui": true
+ },
+ {
+  "name": "min",
+  "arity": 2,
+  "signature": "min(a, b)",
+  "doc": "Returns the smaller of two numbers.",
+  "source": "Natives/MathNatives.pas",
+  "line": 82,
+  "gui": false
+ },
+ {
+  "name": "mouseClicked",
+  "arity": 1,
+  "signature": null,
+  "doc": "",
+  "source": "Graphics/LoxCanvas.pas",
+  "line": 1134,
+  "gui": true
+ },
+ {
+  "name": "mouseDown",
+  "arity": 1,
+  "signature": null,
+  "doc": "",
+  "source": "Graphics/LoxCanvas.pas",
+  "line": 1111,
+  "gui": true
+ },
+ {
+  "name": "mouseX",
+  "arity": 0,
+  "signature": null,
+  "doc": "",
+  "source": "Graphics/LoxCanvas.pas",
+  "line": 1091,
+  "gui": true
+ },
+ {
+  "name": "mouseY",
+  "arity": 0,
+  "signature": null,
+  "doc": "",
+  "source": "Graphics/LoxCanvas.pas",
+  "line": 1101,
+  "gui": true
+ },
+ {
+  "name": "newArray",
+  "arity": 0,
+  "signature": "newArray()",
+  "doc": "Returns a new empty array (the same as `[]`).",
+  "source": "Natives/ArrayNatives.pas",
+  "line": 14,
+  "gui": false
+ },
+ {
+  "name": "newArrayOfSize",
+  "arity": 2,
+  "signature": "newArrayOfSize(count, value)",
+  "doc": "Returns array.\n\nCreates a fresh array of length `count` with every slot initialised to `value`. Same shape as newArray() + arrayPush x N but one native call. Standard pool-init pattern in every retro demo:\n\n```suto\nvar bulletActive = newArrayOfSize(maxBullets, false);\n```\n\nInstead of a 4-line while loop pushing false onto a newArray() per iteration.\n\nImplementation: we know `count` up front, so we bypass EnsureArrayCapacity's doubling machinery (which is designed for unknown push counts and can overshoot by up to 2x) and Allocate exactly the memory we need in one call. GC-safe: `args[1]` sits on the arg stack (already a GC root); the fresh array is pushed onto the VM stack before Allocate() so a GC triggered by the allocation can't collect it.",
+  "source": "Natives/ArrayNatives.pas",
+  "line": 291,
+  "gui": false
+ },
+ {
+  "name": "newFiber",
+  "arity": 1,
+  "signature": "newFiber(fn)",
+  "doc": "Returns fiber.\n\nThe function's arity is checked here, once, so every resume can install the entry frame without re-validating.",
+  "source": "Natives/FiberNatives.pas",
+  "line": 42,
+  "gui": false
+ },
+ {
+  "name": "note",
+  "arity": 2,
+  "signature": "note(freq, durationMs)",
+  "doc": "Returns [freq, durationMs, WAVE_PULSE].\n\nDefault-waveform note. WAVE_PULSE is the demos' de-facto default for melody lines (bgNote in 1942.lox uses PULSE, jNote/puNote hardcode PULSE) so making it the default keeps existing call sites intact.",
+  "source": "Natives/SoundConstructorNatives.pas",
+  "line": 52,
+  "gui": true
+ },
+ {
+  "name": "noteW",
+  "arity": 3,
+  "signature": "noteW(freq, durationMs, waveType)",
+  "doc": "Returns [freq, durationMs, waveType].\n\nExplicit-waveform note. waveType is passed through unchanged; playSequence itself coerces out-of-range values to 0, so we don't re-validate here.",
+  "source": "Natives/SoundConstructorNatives.pas",
+  "line": 69,
+  "gui": true
+ },
+ {
+  "name": "now",
+  "arity": 0,
+  "signature": "now()",
+  "doc": "Returns number. current local datetime.",
+  "source": "Natives/DateTimeNatives.pas",
+  "line": 69,
+  "gui": false
+ },
+ {
+  "name": "num",
+  "arity": 1,
+  "signature": "num(value)",
+  "doc": "Returns `value` as a number: numbers unchanged, `true`/`false` as 1/0, a string parsed exactly. Returns `nil` for a string that is not a number and for any other type.",
+  "source": "Natives/ConversionNatives.pas",
+  "line": 34,
+  "gui": false
+ },
+ {
+  "name": "numToString",
+  "arity": 1,
+  "signature": "numToString(x)",
+  "doc": "Returns the shortest text that reads back as exactly x.\n\n(0.30000000000000004, 9007199254740992). str() keeps its shorter 15-digit form for display. Both use '.' whatever the machine's locale.",
+  "source": "Natives/ConversionNatives.pas",
+  "line": 24,
+  "gui": false
+ },
+ {
+  "name": "objectsAllocated",
+  "arity": 0,
+  "signature": "objectsAllocated()",
+  "doc": "Returns number Count of live heap objects (walks the object linked list).",
+  "source": "Natives/SystemNatives.pas",
+  "line": 191,
+  "gui": false
+ },
+ {
+  "name": "onClick",
+  "arity": 2,
+  "signature": "onClick(\"btnSave\", fun() { ... })",
+  "doc": "",
+  "source": "Natives/EventNatives.pas",
+  "line": 157,
+  "gui": true
+ },
+ {
+  "name": "onFrame",
+  "arity": 1,
+  "signature": null,
+  "doc": "",
+  "source": "Natives/EventNatives.pas",
+  "line": 226,
+  "gui": true
+ },
+ {
+  "name": "onKeyHeld",
+  "arity": 1,
+  "signature": null,
+  "doc": "",
+  "source": "Natives/EventNatives.pas",
+  "line": 111,
+  "gui": true
+ },
+ {
+  "name": "onKeyPressed",
+  "arity": -1,
+  "signature": null,
+  "doc": "",
+  "source": "Natives/EventNatives.pas",
+  "line": 91,
+  "gui": true
+ },
+ {
+  "name": "onKeyReleased",
+  "arity": -1,
+  "signature": null,
+  "doc": "",
+  "source": "Natives/EventNatives.pas",
+  "line": 101,
+  "gui": true
+ },
+ {
+  "name": "onMouseDown",
+  "arity": -1,
+  "signature": "onMouseDown(fun(btn,x,y) { ... })",
+  "doc": "-- canvas/form default",
+  "source": "Natives/EventNatives.pas",
+  "line": 127,
+  "gui": true
+ },
+ {
+  "name": "onMouseMove",
+  "arity": -1,
+  "signature": null,
+  "doc": "",
+  "source": "Natives/EventNatives.pas",
+  "line": 147,
+  "gui": true
+ },
+ {
+  "name": "onMouseUp",
+  "arity": -1,
+  "signature": "onMouseUp(at the last mouse position)",
+  "doc": ", and the poll state releases",
+  "source": "Natives/EventNatives.pas",
+  "line": 137,
+  "gui": true
+ },
+ {
+  "name": "openTail",
+  "arity": 1,
+  "signature": "openTail(path)",
+  "doc": "Returns number | nil.",
+  "source": "Natives/FileNatives.pas",
+  "line": 834,
+  "gui": false
+ },
+ {
+  "name": "pcall",
+  "arity": 1,
+  "signature": "pcall(body)",
+  "doc": "— protected call returning a result dictionary:\n\n```suto\nsuccess: { \"ok\": true,  \"value\": <body's return value> }\nerror:   { \"ok\": false, \"error\": <same payload dict as tryCatch> }\n```",
+  "source": "Natives/TryCatchNatives.pas",
+  "line": 171,
+  "gui": false
+ },
+ {
+  "name": "pick",
+  "arity": 1,
+  "signature": "pick(array)",
+  "doc": "Returns value.\n\nUniform-random element. Errors on empty array - that's a caller bug, not a defensible sane bound (unlike randomInt's zero-width range which just returns lo).",
+  "source": "Natives/MathNatives.pas",
+  "line": 795,
+  "gui": false
+ },
+ {
+  "name": "playNoise",
+  "arity": -1,
+  "signature": null,
+  "doc": "",
+  "source": "Audio/LoxSound.pas",
+  "line": 1785,
+  "gui": true
+ },
+ {
+  "name": "playSequence",
+  "arity": -1,
+  "signature": null,
+  "doc": "playSequence (each has a different arg count, so the volume's index",
+  "source": "Audio/LoxSound.pas",
+  "line": 1822,
+  "gui": true
+ },
+ {
+  "name": "playSweep",
+  "arity": -1,
+  "signature": null,
+  "doc": "",
+  "source": "Audio/LoxSound.pas",
+  "line": 1739,
+  "gui": true
+ },
+ {
+  "name": "playTone",
+  "arity": -1,
+  "signature": null,
+  "doc": "",
+  "source": "Audio/LoxSound.pas",
+  "line": 1696,
+  "gui": true
+ },
+ {
+  "name": "pointInCircle",
+  "arity": 5,
+  "signature": "pointInCircle(px, py, cx, cy, r)",
+  "doc": "Returns bool.\n\nStrict less-than against r*r - a point exactly on the circle boundary is NOT considered inside, matching rectsOverlap's \"edges don't count\" convention.",
+  "source": "Natives/MathNatives.pas",
+  "line": 468,
+  "gui": false
+ },
+ {
+  "name": "pointInRect",
+  "arity": 6,
+  "signature": "pointInRect(px, py, rx, ry, rw, rh)",
+  "doc": "Returns bool.\n\nHalf-open rectangle test: point is inside iff its coordinates are within [rx, rx+rw) x [ry, ry+rh). Matches the standard \"left/top edge counts, right/bottom edge doesn't\" convention used for pixel coverage and hit-testing.",
+  "source": "Natives/MathNatives.pas",
+  "line": 439,
+  "gui": false
+ },
+ {
+  "name": "pow",
+  "arity": 2,
+  "signature": "pow(base, exponent)",
+  "doc": "Returns `base` raised to `exponent`.",
+  "source": "Natives/MathNatives.pas",
+  "line": 145,
+  "gui": false
+ },
+ {
+  "name": "present",
+  "arity": 0,
+  "signature": "present()",
+  "doc": "actually blits, even while an off-screen surface is bound",
+  "source": "Graphics/LoxCanvas.pas",
+  "line": 1250,
+  "gui": true
+ },
+ {
+  "name": "presentComposeDelta",
+  "arity": 0,
+  "signature": "presentComposeDelta()",
+  "doc": "DWM composition passes since the previous present() (see FLastComposeDelta). -1 = unavailable.",
+  "source": "Graphics/LoxCanvas.pas",
+  "line": 1422,
+  "gui": true
+ },
+ {
+  "name": "presentFlushFailed",
+  "arity": 0,
+  "signature": "presentFlushFailed()",
+  "doc": "), leaving the loop to run completely",
+  "source": "Graphics/LoxCanvas.pas",
+  "line": 1390,
+  "gui": true
+ },
+ {
+  "name": "presentFlushMs",
+  "arity": 0,
+  "signature": "presentFlushMs()",
+  "doc": "split in two: the GdiFlush retry loop, and the",
+  "source": "Graphics/LoxCanvas.pas",
+  "line": 1364,
+  "gui": true
+ },
+ {
+  "name": "presentFlushResult",
+  "arity": 0,
+  "signature": null,
+  "doc": "TEMPORARY diagnostic natives: presentFlushResult() returns the raw HRESULT DwmFlush returned on the last present() call (0 = S_OK = success); presentFlushFailed() is the convenience boolean (True when the result was NOT S_OK, i.e. DwmFlush did not report a successful wait for that frame).",
+  "source": "Graphics/LoxCanvas.pas",
+  "line": 1385,
+  "gui": true
+ },
+ {
+  "name": "presentGdiFlushFailed",
+  "arity": 0,
+  "signature": null,
+  "doc": "TEMPORARY diagnostic native: True when the last present() call's GdiFlush returned False, i.e. the thread's GDI batch was NOT fully flushed before DwmFlush waited — per the comment at GdiFlush's call site, this is a documented mechanism for DwmFlush sampling a stale/partial frame.",
+  "source": "Graphics/LoxCanvas.pas",
+  "line": 1400,
+  "gui": true
+ },
+ {
+  "name": "presentGdiFlushMs",
+  "arity": 0,
+  "signature": null,
+  "doc": "The two parts of presentFlushMs(): GdiFlush, then the display wait.",
+  "source": "Graphics/LoxCanvas.pas",
+  "line": 1370,
+  "gui": true
+ },
+ {
+  "name": "presentGdiMs",
+  "arity": 0,
+  "signature": null,
+  "doc": "TEMPORARY diagnostic natives — return the last present() call's two phase timings in milliseconds: presentGdiMs() is InvalidateRect+UpdateWindow (synchronous WM_PAINT delivery), presentFlushMs() is GdiFlush+DwmFlush (the vsync wait).",
+  "source": "Graphics/LoxCanvas.pas",
+  "line": 1359,
+  "gui": true
+ },
+ {
+  "name": "presentVBlankDelta",
+  "arity": 0,
+  "signature": null,
+  "doc": "Diagnostic natives for the vblank sample taken after each present()'s DwmFlush (see FLastVBlankDelta). presentVBlankDelta(): whole refreshes since the previous present (1 = clean, 0 = dropped frame, 2+ = repeated frame, -1 = unavailable). presentVBlankPhaseMs(): ms from that vblank to DwmFlush returning.",
+  "source": "Graphics/LoxCanvas.pas",
+  "line": 1410,
+  "gui": true
+ },
+ {
+  "name": "presentVBlankPhaseMs",
+  "arity": 0,
+  "signature": null,
+  "doc": "",
+  "source": "Graphics/LoxCanvas.pas",
+  "line": 1415,
+  "gui": true
+ },
+ {
+  "name": "presentWaitMode",
+  "arity": 0,
+  "signature": "presentWaitMode()",
+  "doc": "— \"dwm\", \"vblank\", or \"vblank-unavailable\" when",
+  "source": "Graphics/LoxCanvas.pas",
+  "line": 1450,
+  "gui": true
+ },
+ {
+  "name": "presentWaitMs",
+  "arity": 0,
+  "signature": null,
+  "doc": "",
+  "source": "Graphics/LoxCanvas.pas",
+  "line": 1375,
+  "gui": true
+ },
+ {
+  "name": "processEvents",
+  "arity": 0,
+  "signature": null,
+  "doc": "",
+  "source": "Natives/EventNatives.pas",
+  "line": 174,
+  "gui": true
+ },
+ {
+  "name": "processMemoryBytes",
+  "arity": 0,
+  "signature": null,
+  "doc": "Returns 0 if the psapi call fails rather than raising -- a meter script polling every frame shouldn't die because one sample missed.",
+  "source": "Natives/SystemNatives.pas",
+  "line": 179,
+  "gui": false
+ },
+ {
+  "name": "processMessages",
+  "arity": 0,
+  "signature": "processMessages()",
+  "doc": "calls.",
+  "source": "Game/fmGame.pas",
+  "line": 87,
+  "gui": true
+ },
+ {
+  "name": "radioChanged",
+  "arity": 1,
+  "signature": "radioChanged(id)",
+  "doc": "Returns (consume-once) Radio counterparts of the combo item accessors, identical contracts (0-based, -1 = none, programmatic set fires no edge). setWidgetCaption changes the group's frame caption.",
+  "source": "Natives/WidgetNatives.pas",
+  "line": 1037,
+  "gui": true
+ },
+ {
+  "name": "radioItemCount",
+  "arity": 1,
+  "signature": null,
+  "doc": "",
+  "source": "Natives/WidgetNatives.pas",
+  "line": 1015,
+  "gui": true
+ },
+ {
+  "name": "radToDeg",
+  "arity": 1,
+  "signature": "radToDeg(rad)",
+  "doc": "Returns degrees.\n\nTwin of degToRad.",
+  "source": "Natives/MathNatives.pas",
+  "line": 680,
+  "gui": false
+ },
+ {
+  "name": "random",
+  "arity": 0,
+  "signature": "random()",
+  "doc": "Returns a random number in [0, 1). See also `randomInt`, `randomFloat`, `chance`, `pick`.",
+  "source": "Natives/MathNatives.pas",
+  "line": 196,
+  "gui": false
+ },
+ {
+  "name": "randomFloat",
+  "arity": 2,
+  "signature": "randomFloat(lo, hi)",
+  "doc": "Returns number.\n\nUniform float in [lo, hi). Matches the demos' `lo + random() * (hi - lo)` idiom. Returns lo if hi <= lo.",
+  "source": "Natives/MathNatives.pas",
+  "line": 756,
+  "gui": false
+ },
+ {
+  "name": "randomInt",
+  "arity": 2,
+  "signature": "randomInt(lo, hi)",
+  "doc": "Returns integer.\n\nUniform integer in [Trunc(lo), Trunc(hi)). Matches the demos' `floor(random() * n)` idiom (which is `randomInt(0, n)`). Returns Trunc(lo) if hi <= lo (defined-but-degenerate for callers with a zero-width range).",
+  "source": "Natives/MathNatives.pas",
+  "line": 717,
+  "gui": false
+ },
+ {
+  "name": "rawDtMs",
+  "arity": 0,
+  "signature": null,
+  "doc": "",
+  "source": "Natives/EventNatives.pas",
+  "line": 450,
+  "gui": true
+ },
+ {
+  "name": "readCsv",
+  "arity": 1,
+  "signature": "readCsv(path)",
+  "doc": "Returns array of dictionaries Reads an RFC 4180 CSV. The first line is the header; each later line becomes a dictionary keyed by those headers. Handles quoted fields containing commas, newlines and doubled (\"\") quotes, and both CRLF and LF line endings. Blank lines are skipped. An empty cell reads back as nil, mirroring writeCsv's nil -> empty cell, so writeCsv/readCsv round-trip. Short rows leave the trailing keys nil; cells beyond the header count are ignored. Returns an empty array for an empty or header-only file. Runtime error if the file is not found.",
+  "source": "Natives/FileNatives.pas",
+  "line": 491,
+  "gui": false
+ },
+ {
+  "name": "readFile",
+  "arity": 1,
+  "signature": "readFile(path)",
+  "doc": "Returns string Reads entire file contents as a string. Runtime error if not found.",
+  "source": "Natives/FileNatives.pas",
+  "line": 175,
+  "gui": false
+ },
+ {
+  "name": "readFileFrom",
+  "arity": -1,
+  "signature": "readFileFrom(path, offset [, maxBytes])",
+  "doc": "Returns string | nil.\n\nReads a file from byte `offset` to its end (or at most maxBytes), for following a file that another process is still writing, like a live IIS log. Opened with full sharing, so the writer is never blocked. The bytes come back unconverted, one byte per string character, so the caller advances with `offset = offset + strlen(chunk)`. The chunk can end part-way through a line; keep the tail until the next read completes it. Returns \"\" when nothing new has been written, and nil when offset is past the end of the file, meaning the file was truncated or replaced: start again from 0.",
+  "source": "Natives/FileNatives.pas",
+  "line": 631,
+  "gui": false
+ },
+ {
+  "name": "readLines",
+  "arity": 1,
+  "signature": "readLines(path)",
+  "doc": "Returns array of string Reads a file as an array of lines (CRLF/LF split, no terminators). Runtime error if not found.",
+  "source": "Natives/FileNatives.pas",
+  "line": 700,
+  "gui": false
+ },
+ {
+  "name": "readTail",
+  "arity": -1,
+  "signature": "readTail(handle, offset [, maxBytes])",
+  "doc": "Returns string | nil.",
+  "source": "Natives/FileNatives.pas",
+  "line": 856,
+  "gui": false
+ },
+ {
+  "name": "rectsOverlap",
+  "arity": 8,
+  "signature": "rectsOverlap(ax, ay, aw, ah, bx, by, bw, bh)",
+  "doc": "Returns bool.\n\nAxis-aligned bounding-box overlap test. Ported from the identical hand-written Lox helper used by every game demo's collision detection (e.g. an arcade game's rectsOverlap) - called many times per frame in tight nested loops (every bullet against every enemy, every enemy against the player, etc.), so moving it to a native cuts out a Lox function-call + 4 comparisons' worth of VM dispatch per check. Same edge case as the original: touching-but-not-crossing edges (e.g. ax+aw = bx) do NOT count as overlapping.",
+  "source": "Natives/MathNatives.pas",
+  "line": 216,
+  "gui": false
+ },
+ {
+  "name": "require",
+  "arity": 1,
+  "signature": "require(path)",
+  "doc": "Returns dict Loads, compiles, executes, and caches the named .lox file (or a registered native module) and returns its exported names as a dict. - Everything defined at a module's top level (var / fun / record) is exported. - Re-requiring the same canonical path returns the same dict object. - Cycles are legal: a re-entrant require of a module that is still loading returns its (partially populated) dict immediately. - Paths resolve relative to the importing file's directory (or the host-set script dir / CWD for the top-level script). '.lox' is appended only when the request has no extension at all. - A module whose load fails is marked Failed and is re-attempted on the next require (failures don't poison the cache).",
+  "source": "Natives/ImportNatives.pas",
+  "line": 203,
+  "gui": false
+ },
+ {
+  "name": "resetDrawState",
+  "arity": 0,
+  "signature": null,
+  "doc": "",
+  "source": "Graphics/GfxNatives.pas",
+  "line": 669,
+  "gui": true
+ },
+ {
+  "name": "rest",
+  "arity": 1,
+  "signature": "rest(durationMs)",
+  "doc": "Returns [0, durationMs] playSequence treats freq <= 0 as a rest (regardless of waveType), so a 2-element note works identically to [0, ms, anything]. Returns 2-element for stylistic parity with the demos' inline `[0, 60]` rest entries.",
+  "source": "Natives/SoundConstructorNatives.pas",
+  "line": 87,
+  "gui": true
+ },
+ {
+  "name": "rgb",
+  "arity": 3,
+  "signature": "rgb(r, g, b)",
+  "doc": "Returns 0xRRGGBB.",
+  "source": "Graphics/GfxNatives.pas",
+  "line": 600,
+  "gui": true
+ },
+ {
+  "name": "rgba",
+  "arity": 4,
+  "signature": "rgba(r, g, b, a)",
+  "doc": "Returns 0xAARRGGBB; alpha 0 gives -1 (fully transparent).",
+  "source": "Graphics/GfxNatives.pas",
+  "line": 611,
+  "gui": true
+ },
+ {
+  "name": "round",
+  "arity": 1,
+  "signature": "round(x)",
+  "doc": "Returns `x` rounded to the nearest whole number. Halves go to the even neighbour: `round(2.5)` is 2, `round(3.5)` is 4.",
+  "source": "Natives/MathNatives.pas",
+  "line": 65,
+  "gui": false
+ },
+ {
+  "name": "runGameLoop",
+  "arity": -1,
+  "signature": "runGameLoop([targetFps])",
+  "doc": "Returns nil.",
+  "source": "Natives/EventNatives.pas",
+  "line": 455,
+  "gui": true
+ },
+ {
+  "name": "saveCanvasPNG",
+  "arity": 1,
+  "signature": "saveCanvasPNG(path)",
+  "doc": "the target as an opaque PNG (screenshots). Call before present(). Relative paths resolve against the script's folder.",
+  "source": "Graphics/GfxNatives.pas",
+  "line": 817,
+  "gui": true
+ },
+ {
+  "name": "scriptDir",
+  "arity": 0,
+  "signature": null,
+  "doc": "---- scriptDir() ----------------------------------------------------------- Exposes the host-set base directory (the folder holding the top-level .lox script) to Lox. Scripts pair readFile()/writeFile()/sqlExec() with scriptDir() to open sibling data files without depending on CWD.",
+  "source": "Natives/ImportNatives.pas",
+  "line": 340,
+  "gui": false
+ },
+ {
+  "name": "setAlpha",
+  "arity": 1,
+  "signature": null,
+  "doc": "",
+  "source": "Graphics/GfxNatives.pas",
+  "line": 624,
+  "gui": true
+ },
+ {
+  "name": "setBlendMode",
+  "arity": 1,
+  "signature": null,
+  "doc": "",
+  "source": "Graphics/GfxNatives.pas",
+  "line": 639,
+  "gui": true
+ },
+ {
+  "name": "setButtonBounds",
+  "arity": 5,
+  "signature": null,
+  "doc": "",
+  "source": "Natives/WidgetNatives.pas",
+  "line": 444,
+  "gui": true
+ },
+ {
+  "name": "setButtonCaption",
+  "arity": 2,
+  "signature": null,
+  "doc": "",
+  "source": "Natives/WidgetNatives.pas",
+  "line": 423,
+  "gui": true
+ },
+ {
+  "name": "setButtonEnabled",
+  "arity": 2,
+  "signature": null,
+  "doc": "",
+  "source": "Natives/WidgetNatives.pas",
+  "line": 462,
+  "gui": true
+ },
+ {
+  "name": "setButtonOnClick",
+  "arity": 2,
+  "signature": "setButtonOnClick(id, fn)",
+  "doc": "Returns nil.",
+  "source": "Natives/WidgetNatives.pas",
+  "line": 405,
+  "gui": true
+ },
+ {
+  "name": "setButtonVisible",
+  "arity": 2,
+  "signature": null,
+  "doc": "",
+  "source": "Natives/WidgetNatives.pas",
+  "line": 478,
+  "gui": true
+ },
+ {
+  "name": "setCamera",
+  "arity": 2,
+  "signature": null,
+  "doc": "",
+  "source": "Graphics/GfxNatives.pas",
+  "line": 675,
+  "gui": true
+ },
+ {
+  "name": "setCanvasSize",
+  "arity": 2,
+  "signature": "setCanvasSize(w, h)",
+  "doc": "- change the logical drawing surface dimensions. Sizes are clamped to [32..4096] in each axis. Safe to call between frames; the back buffer is resized on the next EnsureBackBuffer pass and the front buffer is resized lazily on the next present(). All existing sprites, surfaces, and tilemaps are preserved unchanged. Typical use: call once at the top of a script before reading canvasWidth()/canvasHeight().",
+  "source": "Graphics/LoxCanvas.pas",
+  "line": 792,
+  "gui": true
+ },
+ {
+  "name": "setClipboard",
+  "arity": 1,
+  "signature": "setClipboard(text)",
+  "doc": "Returns bool Puts text on the Windows clipboard. False if the clipboard is busy.",
+  "source": "Natives/SystemNatives.pas",
+  "line": 461,
+  "gui": false
+ },
+ {
+  "name": "setClipRect",
+  "arity": 4,
+  "signature": "setClipRect(x, y, w, h)",
+  "doc": "target pixels (no camera), clamped to the target. Reset by clearClipRect(), setTarget() and setCanvasSize().",
+  "source": "Graphics/GfxNatives.pas",
+  "line": 686,
+  "gui": true
+ },
+ {
+  "name": "setColor",
+  "arity": -1,
+  "signature": "setColor(color)",
+  "doc": "| setColor(r, g, b) | setColor(r, g, b, a)",
+  "source": "Graphics/GfxNatives.pas",
+  "line": 577,
+  "gui": true
+ },
+ {
+  "name": "setComboIndex",
+  "arity": 2,
+  "signature": null,
+  "doc": "",
+  "source": "Natives/WidgetNatives.pas",
+  "line": 954,
+  "gui": true
+ },
+ {
+  "name": "setComboOnChange",
+  "arity": 2,
+  "signature": "setComboOnChange(id, fn)",
+  "doc": "Returns nil.",
+  "source": "Natives/WidgetNatives.pas",
+  "line": 973,
+  "gui": true
+ },
+ {
+  "name": "setEditMaxLength",
+  "arity": 2,
+  "signature": "setEditMaxLength(id, n)",
+  "doc": "Returns nil. (0 = unlimited) Text accessors. setEditText moves the caret to the end and does NOT fire the changed edge (scripts shouldn't observe their own set). Using an existing non-edit widget id raises a runtime error; stale ids are silently ignored ('' for the getter).",
+  "source": "Natives/WidgetNatives.pas",
+  "line": 760,
+  "gui": true
+ },
+ {
+  "name": "setEditOnChange",
+  "arity": 2,
+  "signature": "setEditOnChange(id, fn)",
+  "doc": "Returns nil.",
+  "source": "Natives/WidgetNatives.pas",
+  "line": 411,
+  "gui": true
+ },
+ {
+  "name": "setEditOnSubmit",
+  "arity": 2,
+  "signature": "setEditOnSubmit(id, fn)",
+  "doc": "Returns nil.",
+  "source": "Natives/WidgetNatives.pas",
+  "line": 417,
+  "gui": true
+ },
+ {
+  "name": "setEditText",
+  "arity": 2,
+  "signature": "setEditText(id, text)",
+  "doc": "Returns nil.",
+  "source": "Natives/WidgetNatives.pas",
+  "line": 740,
+  "gui": true
+ },
+ {
+  "name": "setFont",
+  "arity": 1,
+  "signature": "setFont(font | nil)",
+  "doc": "the font drawText, drawTextEx and the measures use by default. nil is the built-in 5x7 font.",
+  "source": "Graphics/GfxNatives.pas",
+  "line": 3023,
+  "gui": true
+ },
+ {
+  "name": "setPresentWait",
+  "arity": 1,
+  "signature": "setPresentWait(\"dwm\" | \"vblank\")",
+  "doc": "— EXPERIMENT, see FPresentWaitVBlank. presentWaitMode() — \"dwm\", \"vblank\", or \"vblank-unavailable\" when vblank was asked for but no DXGI output was found for the window (in which case present() is using DwmFlush).",
+  "source": "Graphics/LoxCanvas.pas",
+  "line": 1431,
+  "gui": true
+ },
+ {
+  "name": "setProgress",
+  "arity": -1,
+  "signature": null,
+  "doc": "--- Natives ---",
+  "source": "Natives/ProgressNatives.pas",
+  "line": 619,
+  "gui": true
+ },
+ {
+  "name": "setRadioIndex",
+  "arity": 2,
+  "signature": null,
+  "doc": "",
+  "source": "Natives/WidgetNatives.pas",
+  "line": 1027,
+  "gui": true
+ },
+ {
+  "name": "setRadioOnChange",
+  "arity": 2,
+  "signature": "setRadioOnChange(id, fn)",
+  "doc": "Returns nil Attach or replace a handler for one of the widget's edges; pass nil to detach. Handlers fire from inside updateWidgets() when their edge completes, and may declare zero parameters (fun() {...}) or one (fun(id) {...}) — the id is passed when declared, the Delphi Sender analogue, so one handler can serve several widgets. A widget with a handler has that edge CONSUMED by the dispatch, so the matching polling native (buttonClicked / editChanged / editSubmitted) will not also report it; widgets without a handler keep the polling behaviour unchanged.",
+  "source": "Natives/WidgetNatives.pas",
+  "line": 1043,
+  "gui": true
+ },
+ {
+  "name": "setTarget",
+  "arity": 1,
+  "signature": "setTarget(img)",
+  "doc": "draws into an image from now on; setTarget(nil) returns to the canvas. Either resets the clip rectangle.",
+  "source": "Graphics/GfxNatives.pas",
+  "line": 1585,
+  "gui": true
+ },
+ {
+  "name": "setTint",
+  "arity": -1,
+  "signature": null,
+  "doc": "",
+  "source": "Graphics/GfxNatives.pas",
+  "line": 657,
+  "gui": true
+ },
+ {
+  "name": "setWidgetBounds",
+  "arity": 5,
+  "signature": "setWidgetBounds(id, x, y, w, h)",
+  "doc": "Returns nil.",
+  "source": "Natives/WidgetNatives.pas",
+  "line": 444,
+  "gui": true
+ },
+ {
+  "name": "setWidgetCaption",
+  "arity": 2,
+  "signature": "setWidgetCaption(id, caption)",
+  "doc": "Returns nil.",
+  "source": "Natives/WidgetNatives.pas",
+  "line": 423,
+  "gui": true
+ },
+ {
+  "name": "setWidgetEnabled",
+  "arity": 2,
+  "signature": "setWidgetEnabled(id, enabled)",
+  "doc": "Returns nil.",
+  "source": "Natives/WidgetNatives.pas",
+  "line": 462,
+  "gui": true
+ },
+ {
+  "name": "setWidgetVisible",
+  "arity": 2,
+  "signature": "setWidgetVisible(id, visible)",
+  "doc": "Returns nil.",
+  "source": "Natives/WidgetNatives.pas",
+  "line": 478,
+  "gui": true
+ },
+ {
+  "name": "sign",
+  "arity": 1,
+  "signature": "sign(x)",
+  "doc": "Returns -1, 0, or 1.\n\nRemoves the \"facing = 0 if both keys released\" bug the two-branch direction pick creates when the author forgets the else-if guard.",
+  "source": "Natives/MathNatives.pas",
+  "line": 282,
+  "gui": false
+ },
+ {
+  "name": "simulateChars",
+  "arity": 1,
+  "signature": "simulateChars(text)",
+  "doc": "— inject text into the frame's WM_CHAR stream (what edit boxes read). Canvas-side only: there is no per-character event callback to queue. Use simulateKeyDown for keys that must also fire callbacks/nav edges; its char (if any) is synthesized automatically, so don't ALSO simulateChars the same keystroke.",
+  "source": "Natives/EventNatives.pas",
+  "line": 712,
+  "gui": true
+ },
+ {
+  "name": "simulateFocusLost",
+  "arity": 0,
+  "signature": "simulateFocusLost()",
+  "doc": "— what the game canvas losing focus does: every held key gets an onKeyReleased and every held mouse button an onMouseUp (at the last mouse position), and the poll state releases them at the next frame edge.",
+  "source": "Natives/EventNatives.pas",
+  "line": 727,
+  "gui": true
+ },
+ {
+  "name": "simulateKeyDown",
+  "arity": 1,
+  "signature": null,
+  "doc": "",
+  "source": "Natives/EventNatives.pas",
+  "line": 627,
+  "gui": true
+ },
+ {
+  "name": "simulateKeyUp",
+  "arity": 1,
+  "signature": null,
+  "doc": "",
+  "source": "Natives/EventNatives.pas",
+  "line": 642,
+  "gui": true
+ },
+ {
+  "name": "simulateMouseDown",
+  "arity": 3,
+  "signature": null,
+  "doc": "",
+  "source": "Natives/EventNatives.pas",
+  "line": 657,
+  "gui": true
+ },
+ {
+  "name": "simulateMouseMove",
+  "arity": 2,
+  "signature": null,
+  "doc": "",
+  "source": "Natives/EventNatives.pas",
+  "line": 691,
+  "gui": true
+ },
+ {
+  "name": "simulateMouseUp",
+  "arity": 3,
+  "signature": null,
+  "doc": "",
+  "source": "Natives/EventNatives.pas",
+  "line": 674,
+  "gui": true
+ },
+ {
+  "name": "sin",
+  "arity": 1,
+  "signature": "sin(radians)",
+  "doc": "Returns the sine of an angle in radians. See `degToRad`.",
+  "source": "Natives/MathNatives.pas",
+  "line": 162,
+  "gui": false
+ },
+ {
+  "name": "sleepMs",
+  "arity": 1,
+  "signature": "sleepMs(ms)",
+  "doc": "Returns nil.\n\nBlocks the script's thread for ms milliseconds (0..10000; 0 just gives up the time slice). For console scripts that wait on a timer, such as lib/scheduler.lox's run(). In a game window it also stops the window repainting, so games should not call it.",
+  "source": "Natives/SystemNatives.pas",
+  "line": 127,
+  "gui": false
+ },
+ {
+  "name": "soundStats",
+  "arity": 0,
+  "signature": null,
+  "doc": "Diagnostic native (task 1.10/1.11): active voice count, cumulative voices-stolen/buffer-underrun/dropped-command counters, current command-queue depth, cumulative buffers-mixed count, and a rough audio-thread CPU% (cumulative render time / cumulative wall time). Active-voice count is a racy diagnostic-only cross-thread read of FVoices/FSeqVoices (same accepted tradeoff as the Phase 0 spike's heartbeat display) -- fine for debugging, never correctness-critical.",
+  "source": "Audio/LoxSound.pas",
+  "line": 2516,
+  "gui": true
+ },
+ {
+  "name": "split",
+  "arity": 2,
+  "signature": "split(s, separator)",
+  "doc": "Returns an array of the pieces of `s` between each `separator`. An empty separator splits into single bytes; an empty `s` gives `[\"\"]`.",
+  "source": "Natives/StringNatives.pas",
+  "line": 349,
+  "gui": false
+ },
+ {
+  "name": "sqlClose",
+  "arity": 1,
+  "signature": "sqlClose(connection)",
+  "doc": "Closes a connection from `sqlConnect`.",
+  "source": "Natives/SqlNatives.pas",
+  "line": 200,
+  "gui": false
+ },
+ {
+  "name": "sqlConnect",
+  "arity": 1,
+  "signature": "sqlConnect(config)",
+  "doc": "Opens a SQL Server connection and returns it. `config` is a dictionary: `server`, `database`, and optionally `auth` (`\"windows\"`, the default, or `\"sql\"`) with `user` and `password` for SQL authentication. Close it with `sqlClose`.",
+  "source": "Natives/SqlNatives.pas",
+  "line": 171,
+  "gui": false
+ },
+ {
+  "name": "sqlEach",
+  "arity": 3,
+  "signature": null,
+  "doc": "==== sqlEach: streaming query with managed connection ====\n\nsqlEach(config, sql, callback) — opens a connection from the config dict, runs the SELECT, invokes callback(row) once per row, then closes and frees the connection in a finally block. The callback receives a fresh dictionary per row (same shape as sqlQuery).\n\nError contract (two modes only):\n\n```suto\n* Success OR user cancel → returns dict { cancelled, rowsProcessed, elapsedMs }\n* Everything else (SQL error, network drop, OOM, callback runtime error)\n  → raises a Lox runtime error after the connection has been cleaned up.\n```\n\nThe dict is never a channel for real failures — those are always raised, symmetric with runtime errors inside the callback.",
+  "source": "Natives/SqlNatives.pas",
+  "line": 673,
+  "gui": false
+ },
+ {
+  "name": "sqlExec",
+  "arity": 2,
+  "signature": "sqlExec(connection, sql)",
+  "doc": "Runs a statement that returns no rows (INSERT, UPDATE, DDL, ...). Returns a dictionary: `error` (`nil` or the message), `cancelled`, `rowsAffected`, `elapsedMs`.",
+  "source": "Natives/SqlNatives.pas",
+  "line": 534,
+  "gui": false
+ },
+ {
+  "name": "sqlQuery",
+  "arity": 2,
+  "signature": "sqlQuery(connection, sql)",
+  "doc": "Runs a query and returns its rows as an array of dictionaries keyed by column name. NULL becomes `nil`; numeric columns become numbers, bit columns booleans, everything else strings. The SQL is sent as written, so a `:` in it is not read as a parameter. Raises an error if the query fails.",
+  "source": "Natives/SqlNatives.pas",
+  "line": 232,
+  "gui": false
+ },
+ {
+  "name": "sqlQueryParams",
+  "arity": 3,
+  "signature": "sqlQueryParams(connection, sql, params)",
+  "doc": "Like `sqlQuery`, with parameters: write `:p0`, `:p1`, ... in `sql` and pass their values in the `params` array, in order. Use this for any value that comes from outside the script.",
+  "source": "Natives/SqlNatives.pas",
+  "line": 371,
+  "gui": false
+ },
+ {
+  "name": "sqrt",
+  "arity": 1,
+  "signature": "sqrt(x)",
+  "doc": "Returns the square root of `x`. Raises an error if `x` is negative.",
+  "source": "Natives/MathNatives.pas",
+  "line": 122,
+  "gui": false
+ },
+ {
+  "name": "stopGameLoop",
+  "arity": 0,
+  "signature": null,
+  "doc": "",
+  "source": "Natives/EventNatives.pas",
+  "line": 235,
+  "gui": true
+ },
+ {
+  "name": "stopSequence",
+  "arity": -1,
+  "signature": null,
+  "doc": "0-1 args, self-validates",
+  "source": "Audio/LoxSound.pas",
+  "line": 1934,
+  "gui": true
+ },
+ {
+  "name": "str",
+  "arity": 1,
+  "signature": "str(value)",
+  "doc": "Returns `value` as a string. Strings come back unchanged; numbers use the shortest form that reads back exactly (`numToString`).",
+  "source": "Natives/ConversionNatives.pas",
+  "line": 14,
+  "gui": false
+ },
+ {
+  "name": "strCompare",
+  "arity": 2,
+  "signature": "strCompare(a, b)",
+  "doc": "Returns -1, 0 or 1, comparing bytes. For UTF-8 this is the same order as comparing code points.",
+  "source": "Natives/StringNatives.pas",
+  "line": 194,
+  "gui": false
+ },
+ {
+  "name": "strContains",
+  "arity": 2,
+  "signature": "strContains(s, sub)",
+  "doc": "/ s.Contains(sub)",
+  "source": "Natives/StringNatives.pas",
+  "line": 541,
+  "gui": false
+ },
+ {
+  "name": "strEndsWith",
+  "arity": 2,
+  "signature": "strEndsWith(s, suffix)",
+  "doc": "/ s.EndsWith(suffix)",
+  "source": "Natives/StringNatives.pas",
+  "line": 557,
+  "gui": false
+ },
+ {
+  "name": "StringList",
+  "arity": 0,
+  "signature": null,
+  "doc": "",
+  "source": "Natives/IntrospectionNatives.pas",
+  "line": 94,
+  "gui": false
+ },
+ {
+  "name": "strlen",
+  "arity": 1,
+  "signature": "strlen(s)",
+  "doc": "Returns the length of `s` in bytes. Strings are UTF-8, so a character outside ASCII counts 2 to 4. `table.width(s)` in lib/table.lox counts characters.",
+  "source": "Natives/StringNatives.pas",
+  "line": 45,
+  "gui": false
+ },
+ {
+  "name": "strRepeat",
+  "arity": 2,
+  "signature": "strRepeat(s, n)",
+  "doc": "/ s.Repeat(n): s written n times (n >= 0).",
+  "source": "Natives/StringNatives.pas",
+  "line": 600,
+  "gui": false
+ },
+ {
+  "name": "strReplace",
+  "arity": 3,
+  "signature": "strReplace(s, old, new)",
+  "doc": "/ s.Replace(old, new): every occurrence of old, left to right and not overlapping. old must not be empty.",
+  "source": "Natives/StringNatives.pas",
+  "line": 567,
+  "gui": false
+ },
+ {
+  "name": "strStartsWith",
+  "arity": 2,
+  "signature": "strStartsWith(s, prefix)",
+  "doc": "/ s.StartsWith(prefix)",
+  "source": "Natives/StringNatives.pas",
+  "line": 549,
+  "gui": false
+ },
+ {
+  "name": "substr",
+  "arity": 3,
+  "signature": "substr(s, start, length)",
+  "doc": "Returns `length` bytes of `s` from byte index `start` (0-based). A length past the end is cut to what is left. Raises an error if `start` is outside `0 .. strlen(s) - 1` (so `substr(s, strlen(s), 0)` raises too) or `length` is negative.",
+  "source": "Natives/StringNatives.pas",
+  "line": 56,
+  "gui": false
+ },
+ {
+  "name": "synthChannelFreq",
+  "arity": 1,
+  "signature": "synthChannelFreq(channel)",
+  "doc": "diagnostic read-back of the ACTUAL frequency (Hz) the channel's first carrier operator (per FM_ALGORITHM_CARRIERS -- the operator that actually determines pitch for algorithm 0's \"sine\" patch, and a meaningful reference point for any other patch) is currently running at. Lets a script verify FM pitch math directly -- e.g. does synthNoteOn(ch, 69, ...) with the \"sine\" patch actually produce 440.0? -- instead of trusting it by ear alone. Returns 0 if the channel has no active voice. Racy cross- thread read of audio-thread-owned state, same accepted diagnostic- only tradeoff as soundStats()'s activeVoices.",
+  "source": "Audio/LoxSound.pas",
+  "line": 2476,
+  "gui": true
+ },
+ {
+  "name": "synthNoteOff",
+  "arity": 1,
+  "signature": "synthNoteOff(channel)",
+  "doc": "releases whatever note is currently sustaining on this channel (a no-op if the channel is already idle/releasing).",
+  "source": "Audio/LoxSound.pas",
+  "line": 2030,
+  "gui": true
+ },
+ {
+  "name": "synthNoteOn",
+  "arity": 3,
+  "signature": "synthNoteOn(channel, note, velocity)",
+  "doc": "channel is an explicit index (0..NUM_SYNTH_CHANNELS-1), not a returned handle -- matching the channel-index design already used for playSequence/stopSequence (simpler for a scripting engine than inventing voice handles/IDs). note is a MIDI note number (0-127, 69=A4=440Hz); velocity is 0.0-1.0, matching this codebase's existing normalized-volume convention rather than raw 0-127 MIDI velocity. Monophonic per channel: calling this again on the same channel replaces whatever was already sounding.",
+  "source": "Audio/LoxSound.pas",
+  "line": 1987,
+  "gui": true
+ },
+ {
+  "name": "synthPatch",
+  "arity": 1,
+  "signature": "synthPatch(name)",
+  "doc": "factory lookup returning an opaque patch handle (a dict with a \"patchid\" key) for one of the real multi-operator FM factory patches (task 3.8) -- see BuildFactoryPatch for the actual operator/algorithm parameters. synthSetPatch() reads \"patchid\" back out and rebuilds the full patch via BuildFactoryPatch when installing it on a channel. For a hand-crafted patch instead, see makeOperator()/ makePatch().",
+  "source": "Audio/LoxSound.pas",
+  "line": 2412,
+  "gui": true
+ },
+ {
+  "name": "synthSetPatch",
+  "arity": 2,
+  "signature": "synthSetPatch(channel, patch)",
+  "doc": "patch is either an opaque handle",
+  "source": "Audio/LoxSound.pas",
+  "line": 2153,
+  "gui": true
+ },
+ {
+  "name": "systemFont",
+  "arity": -1,
+  "signature": "systemFont(face, sizePx [, options])",
+  "doc": "an installed Windows font (\"Segoe UI\", \"Consolas\") rendered anti-aliased at sizePx pixels high, as a Font for setFont / drawTextEx. Options: bold (false). Runtime error if the font isn't installed. Printable ASCII only.",
+  "source": "Graphics/GfxNatives.pas",
+  "line": 2966,
+  "gui": true
+ },
+ {
+  "name": "tailSize",
+  "arity": 1,
+  "signature": "tailSize(handle)",
+  "doc": "Returns the file's current size in bytes, or nil if it can't be read. Unlike fileSize, doesn't reopen the file.",
+  "source": "Natives/FileNatives.pas",
+  "line": 935,
+  "gui": false
+ },
+ {
+  "name": "testHttpServerStart",
+  "arity": 0,
+  "signature": "testHttpServerStart()",
+  "doc": "Returns port.",
+  "source": "Natives/HttpTestServerNatives.pas",
+  "line": 213,
+  "gui": false
+ },
+ {
+  "name": "textSize",
+  "arity": -1,
+  "signature": "textSize(text [, scale or options])",
+  "doc": "Returns [\"width\": w, \"height\": h,.\n\n\"lines\": n], after wrapping.",
+  "source": "Graphics/GfxNatives.pas",
+  "line": 2826,
+  "gui": true
+ },
+ {
+  "name": "today",
+  "arity": 0,
+  "signature": "today()",
+  "doc": "Returns number. current date, time 00:00:00.",
+  "source": "Natives/DateTimeNatives.pas",
+  "line": 79,
+  "gui": false
+ },
+ {
+  "name": "trim",
+  "arity": 1,
+  "signature": "trim(s)",
+  "doc": "drops leading and trailing bytes <= ' ' (spaces, tabs, line breaks, other control characters). UTF-8 multi-byte characters are all >= $80, so they are never cut.",
+  "source": "Natives/StringNatives.pas",
+  "line": 326,
+  "gui": false
+ },
+ {
+  "name": "tryCatch",
+  "arity": 2,
+  "signature": "tryCatch(body, handler)",
+  "doc": "— one protected call. Body's return value on success; handler(errDict)'s return value on error. Handler errors propagate as a normal fatal runtime error (or an enclosing tryCatch's problem) — no retry, no swallowing.",
+  "source": "Natives/TryCatchNatives.pas",
+  "line": 120,
+  "gui": false
+ },
+ {
+  "name": "type",
+  "arity": 1,
+  "signature": "type(value)",
+  "doc": "Returns the type name: `\"nil\"`, `\"boolean\"`, `\"number\"`, `\"string\"`, `\"array\"`, `\"dictionary\"`, `\"function\"`, `\"record\"`, `\"record_type\"` or `\"native_object\"`.",
+  "source": "Natives/ConversionNatives.pas",
+  "line": 75,
+  "gui": false
+ },
+ {
+  "name": "updateWidgets",
+  "arity": 0,
+  "signature": "updateWidgets()",
+  "doc": "Returns nil Refresh hover/pressed/click state for every widget from the latest mouse position + button state. Call once per frame, AFTER the message pump has run (runGameLoop pumps before every onFrame call; in a manual loop that means after processMessages()) and BEFORE any polling of buttonClicked / hover / etc.",
+  "source": "Natives/WidgetNatives.pas",
+  "line": 569,
+  "gui": true
+ },
+ {
+  "name": "upper",
+  "arity": 1,
+  "signature": "upper(s)",
+  "doc": "Returns `s` in upper case (Unicode-aware).",
+  "source": "Natives/StringNatives.pas",
+  "line": 301,
+  "gui": false
+ },
+ {
+  "name": "utcNow",
+  "arity": 0,
+  "signature": "utcNow()",
+  "doc": "Returns number. current UTC datetime (IIS logs are in UTC: the difference from now() is the local offset).",
+  "source": "Natives/DateTimeNatives.pas",
+  "line": 234,
+  "gui": false
+ },
+ {
+  "name": "vmCallDepth",
+  "arity": 0,
+  "signature": "vmCallDepth()",
+  "doc": "Returns number Current call frame depth (how deep the call stack is).",
+  "source": "Natives/SystemNatives.pas",
+  "line": 216,
+  "gui": false
+ },
+ {
+  "name": "vmFramesMax",
+  "arity": 0,
+  "signature": "vmFramesMax()",
+  "doc": "Returns number Maximum call frame depth before stack overflow.",
+  "source": "Natives/SystemNatives.pas",
+  "line": 236,
+  "gui": false
+ },
+ {
+  "name": "vmOpenUpvalues",
+  "arity": 0,
+  "signature": "vmOpenUpvalues()",
+  "doc": "Returns number Count of currently open (not yet closed) upvalues.",
+  "source": "Natives/SystemNatives.pas",
+  "line": 221,
+  "gui": false
+ },
+ {
+  "name": "vmStackCapacity",
+  "arity": 0,
+  "signature": "vmStackCapacity()",
+  "doc": "Returns number Total allocated stack slots (not bytes).",
+  "source": "Natives/SystemNatives.pas",
+  "line": 211,
+  "gui": false
+ },
+ {
+  "name": "vmStackDepth",
+  "arity": 0,
+  "signature": "vmStackDepth()",
+  "doc": "Returns number Current value stack depth (number of slots in use).",
+  "source": "Natives/SystemNatives.pas",
+  "line": 206,
+  "gui": false
+ },
+ {
+  "name": "vmStackMax",
+  "arity": 0,
+  "signature": "vmStackMax()",
+  "doc": "Returns number Maximum value stack slots (compile-time constant).",
+  "source": "Natives/SystemNatives.pas",
+  "line": 241,
+  "gui": false
+ },
+ {
+  "name": "vsInstallPath",
+  "arity": 0,
+  "signature": "vsInstallPath()",
+  "doc": "Returns string path or nil.",
+  "source": "Natives/ProcessNatives.pas",
+  "line": 91,
+  "gui": false
+ },
+ {
+  "name": "widgetCount",
+  "arity": 0,
+  "signature": "widgetCount()",
+  "doc": "Returns number.",
+  "source": "Natives/WidgetNatives.pas",
+  "line": 514,
+  "gui": true
+ },
+ {
+  "name": "widgetEnabled",
+  "arity": 1,
+  "signature": "widgetEnabled(id)",
+  "doc": "Returns bool.",
+  "source": "Natives/WidgetNatives.pas",
+  "line": 679,
+  "gui": true
+ },
+ {
+  "name": "widgetExists",
+  "arity": 1,
+  "signature": "widgetExists(id)",
+  "doc": "Returns bool.",
+  "source": "Natives/WidgetNatives.pas",
+  "line": 519,
+  "gui": true
+ },
+ {
+  "name": "widgetVisible",
+  "arity": 1,
+  "signature": "widgetVisible(id)",
+  "doc": "Returns bool.",
+  "source": "Natives/WidgetNatives.pas",
+  "line": 684,
+  "gui": true
+ },
+ {
+  "name": "wrap",
+  "arity": 2,
+  "signature": "wrap(v, lim)",
+  "doc": "Returns number.\n\nAsteroids-style wrap-around: returns v mapped into [0, lim). Uses the floored-modulo formula (v - floor(v/lim) * lim) so it handles arbitrarily large negative or positive v, unlike the one-step boids.lox#L38 version which assumes |delta| < lim. Non-positive lim returns v unchanged (no meaningful wrap range).",
+  "source": "Natives/MathNatives.pas",
+  "line": 547,
+  "gui": false
+ },
+ {
+  "name": "writeCsv",
+  "arity": -1,
+  "signature": "writeCsv(path, rows [, columns])",
+  "doc": "Returns nil Writes an array of dictionaries to a CSV file. Column headers are taken from `columns` (an array of key names) when supplied, which fixes both the ORDER and the SET of columns written. Without it, headers come from the keys of the first row -- in hash order, which is arbitrary, and any key absent from row 0 is dropped. Pass `columns` whenever column order matters or rows may differ. Values are stringified; nil renders as an empty cell. Strings containing commas, quotes, or newlines are quoted per RFC 4180. With `columns`, an empty `rows` still writes the header line.",
+  "source": "Natives/FileNatives.pas",
+  "line": 236,
+  "gui": false
+ },
+ {
+  "name": "writeFile",
+  "arity": 2,
+  "signature": "writeFile(path, content)",
+  "doc": "Returns nil Writes a string to a file (overwrites if exists, creates if not).",
+  "source": "Natives/FileNatives.pas",
+  "line": 198,
+  "gui": false
+ }
+]

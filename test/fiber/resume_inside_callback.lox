@@ -1,0 +1,16 @@
+// Resuming a fiber from inside a native-invoked callback is LEGAL and is
+// the main engine pattern: onFrame(fun(dt) { ...fiberResume(e)... }).
+// The fiber runs and yields entirely within the nested Run invocation.
+
+fun script() {
+  fiberYield("first");
+  fiberYield("second");
+  return "third";
+}
+
+var f = newFiber(script);
+
+print invoke(fun() { return fiberResume(f); });   // expect: first
+print invoke(fun() { return fiberResume(f); });   // expect: second
+print invoke(fun() { return fiberResume(f); });   // expect: third
+print fiberIsDone(f);                             // expect: true

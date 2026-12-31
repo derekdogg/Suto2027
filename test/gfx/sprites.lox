@@ -1,0 +1,48 @@
+// Palette for createImage(): one-character string -> colour.
+var spritePal = [:];
+// Golden-image test: images (transparent pixels), scaling, flipping,
+// rotation, palette sprites and edge clipping.
+clearCanvas(30, 30, 30);
+setColor(255, 128, 0);
+var s = createImage(8, 8,
+  "..####.." +
+  ".######." +
+  "##.##.##" +
+  "########" +
+  "#.####.#" +
+  "##....##" +
+  ".######." +
+  "..#..#..");
+drawImage(s, 10, 10);
+drawImage(s, -3, 100);
+drawImage(s, 316, 236);
+drawImageScaled(s, 40, 10, 3);
+drawImageScaled(s, 300, 200, 4);
+print s.width(); // expect: 8
+print s.height(); // expect: 8
+print canvasHash(); // expect: 3481345524
+
+clearCanvas();
+spritePal["r"] = rgb(255, 0, 0);
+spritePal["g"] = rgb(0, 255, 0);
+spritePal["b"] = rgb(0, 0, 255);
+var p = createImage(4, 3, "rgb." + ".bgr" + "r..b", spritePal);
+drawImageScaled(p, 10, 10, 5);
+var f = createImage(4, 3, "rgb." + ".bgr" + "r..b", spritePal);
+f.flipped("h");
+drawImageScaled(f, 40, 10, 5);
+var v = createImage(4, 3, "rgb." + ".bgr" + "r..b", spritePal);
+v.flipped("v");
+drawImageScaled(v, 70, 10, 5);
+print canvasHash(); // expect: 767280581
+
+clearCanvas();
+drawImageRotated(s, 60, 60, 1, 0);
+drawImageRotated(s, 120, 60, 2, 45);
+drawImageRotated(s, 180, 60, 2, 90);
+drawImageRotated(s, 240, 60, 3, 200);
+drawImageRotated(s, 318, 238, 4, 30);
+print canvasHash(); // expect: 857167640
+var reused = createImage(2, 2, "####");
+drawImage(reused, 0, 0);
+print getPixel(0, 0); // expect: 16744448

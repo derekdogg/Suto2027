@@ -1,0 +1,39 @@
+// Adversarial: bounce a fresh transfer value through two fibers with GC
+// forced before AND after every switch. Any GC-root gap in the switch
+// path (native args -> VM.PendingTransfer -> resumed fiber's stack slot)
+// leaves the value dangling. Complements transfer_survives_gc.lox with
+// the multi-hop case where the value passes through two independent
+// PendingTransfer cycles.
+
+fun relayA() {
+  var got = fiberYield();
+  return got + "-A";
+}
+fun relayB() {
+  var got = fiberYield();
+  return got + "-B";
+}
+
+var rA = newFiber(relayA);
+var rB = newFiber(relayB);
+
+// Land each fiber on its first yield.
+fiberResume(rA);
+collectGarbage(); collectGarbage();
+fiberResume(rB);
+collectGarbage(); collectGarbage();
+
+// Fresh heap concatenation: no compile-time literal reference.
+var v = fiberResume(rA, "hop-" + str(7));
+// v is now "hop-7-A" -- held only in this local slot.
+
+collectGarbage(); collectGarbage(); collectGarbage();
+
+v = fiberResume(rB, v);
+// v is now "hop-7-A-B" -- held only in this local slot.
+
+collectGarbage(); collectGarbage(); collectGarbage();
+
+print v;                     // expect: hop-7-A-B
+print fiberIsDone(rA);       // expect: true
+print fiberIsDone(rB);       // expect: true

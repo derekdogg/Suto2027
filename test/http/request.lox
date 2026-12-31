@@ -1,0 +1,76 @@
+// httpRequest() against the local test server (testHttpServerStart, linked
+// by the headless runners), so nothing here touches the network.
+var JSON = require("json");
+var base = "http://127.0.0.1:" + str(testHttpServerStart());
+
+// GET: status, ok, headers, text body.
+var r = httpRequest(["url": base + "/echo?x=1&y=two"]);
+print r["status"];                         // expect: 200
+print r["statusText"];                     // expect: OK
+print r["ok"];                             // expect: true
+print r["bodyIsText"];                     // expect: true
+print indexOf(r["headers"]["content-type"], "application/json") == 0; // expect: true
+var echo = JSON.parse(r["body"]);
+print echo["method"];                      // expect: GET
+print echo["path"];                        // expect: /echo
+print echo["query"];                       // expect: x=1&y=two
+print echo["headers"]["user-agent"];       // expect: Suto
+
+// POST with a body and our own headers; the body's bytes arrive as sent.
+r = httpRequest(["url": base + "/echo", "method": "post", "body": "name=Zo" + chr(235),
+                 "headers": ["Content-Type": "text/plain; charset=utf-8", "X-Trace": "abc 123"]]);
+echo = JSON.parse(r["body"]);
+print echo["method"];                      // expect: POST
+print echo["bodyLength"];                  // expect: 9
+print echo["body"] == "name=Zo" + chr(235); // expect: true
+print echo["headers"]["x-trace"];          // expect: abc 123
+print echo["headers"]["content-type"];     // expect: text/plain; charset=utf-8
+
+// Other methods.
+print JSON.parse(httpRequest(["url": base + "/echo", "method": "PUT", "body": "{}"])["body"])["method"]; // expect: PUT
+print JSON.parse(httpRequest(["url": base + "/echo", "method": "DELETE"])["body"])["method"]; // expect: DELETE
+
+// Error statuses are normal responses.
+r = httpRequest(["url": base + "/status/404"]);
+print r["status"];                         // expect: 404
+print r["ok"];                             // expect: false
+print r["body"];                           // expect: status 404
+print httpRequest(["url": base + "/status/500"])["status"]; // expect: 500
+print httpRequest(["url": base + "/status/201"])["ok"];     // expect: true
+r = httpRequest(["url": base + "/status/204"]);
+print r["status"];                         // expect: 204
+print strlen(r["body"]);                   // expect: 0
+print httpRequest(["url": base + "/nowhere"])["status"];    // expect: 404
+
+// Redirects: followed by default, or returned as they are.
+r = httpRequest(["url": base + "/redirect/3"]);
+print r["status"];                         // expect: 200
+print JSON.parse(r["body"])["path"];       // expect: /echo
+r = httpRequest(["url": base + "/redirect/1", "followRedirects": false]);
+print r["status"];                         // expect: 302
+print r["headers"]["location"];            // expect: /redirect/0
+
+// Response headers: lowercase names, repeats joined with ", ".
+r = httpRequest(["url": base + "/headers-out"]);
+print r["headers"]["x-test"];              // expect: one
+print r["headers"]["x-multi"];             // expect: a, b
+
+// Binary bodies are the raw bytes.
+r = httpRequest(["url": base + "/bytes/300"]);
+print r["bodyIsText"];                     // expect: false
+print strlen(r["body"]);                   // expect: 300
+var bytesOk = true;
+for (var i = 0; i < 300; i = i + 1) {
+  if (charCode(r["body"], i) != i % 256) { bytesOk = false; }
+}
+print bytesOk;                             // expect: true
+
+// Text in another charset arrives as UTF-8; UTF-8 text passes through.
+print httpRequest(["url": base + "/latin1"])["body"] == "caf" + chr(233); // expect: true
+print httpRequest(["url": base + "/utf8"])["body"] == chr(233) + chr(28450) + chr(128512); // expect: true
+
+// A JSON reply.
+var data = JSON.parse(httpRequest(["url": base + "/json"])["body"]);
+print data["name"];                        // expect: Suto
+print data["list"][2];                     // expect: 3
+print data["text"] == "caf" + chr(233);    // expect: true

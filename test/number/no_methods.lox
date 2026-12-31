@@ -1,0 +1,2 @@
+var n = 5;
+n.Floor(); // expect runtime error: Only arrays, strings, dictionaries and native objects have methods.

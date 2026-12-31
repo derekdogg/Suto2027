@@ -1,0 +1,3 @@
+// a region cannot be a draw target
+var img = createImage(8, 8);
+setTarget(img.region(0, 0, 4, 4)); // expect runtime error: setTarget() needs a whole image, not a region (draw into its parent).

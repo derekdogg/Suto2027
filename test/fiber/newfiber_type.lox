@@ -1,0 +1,1 @@
+newFiber(42);  // expect runtime error: newFiber() argument must be a function.

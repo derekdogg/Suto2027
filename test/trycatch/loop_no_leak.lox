@@ -1,0 +1,9 @@
+// Matrix #10: 100k caught errors in a loop. Any per-catch value-stack or
+// frame leak hits the hard caps (65536 slots / 8192 frames) long before the
+// loop finishes, so plain completion proves the restore is depth-flat.
+
+var count = 0;
+for (var i = 0; i < 100000; i = i + 1) {
+  tryCatch(fun() { var x = 1 / "x"; }, fun(e) { count = count + 1; });
+}
+print count; // expect: 100000

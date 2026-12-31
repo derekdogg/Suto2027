@@ -1,0 +1,65 @@
+// lib/scheduler.lox review fixes: waitFor and waitUntil don't spin under
+// run(), a task can't wait for itself, cancel(self) stops at once, every()
+// keeps its rate, count() skips finished tasks, and tick() carries on after
+// a task's error was caught.
+var sched = require("scheduler");
+
+// waitFor sleeps until the other task finishes, and gets its result.
+var log = [];
+var a = sched.spawn(fun() { sched.sleep(0.1); log.Push("a done"); return 42; });
+sched.spawn(fun() { log.Push("b got " + str(sched.waitFor(a))); });
+sched.run();
+print log.Join(", "); // expect: a done, b got 42
+
+// waitUntil is checked every 10 ms under run(), not thousands of times.
+var checks = 0;
+var start = sched.time();
+sched.spawn(fun() { sched.waitUntil(fun() { checks = checks + 1; return sched.time() - start > 0.2; }); });
+sched.run();
+print checks < 60; // expect: true
+print checks > 5; // expect: true
+
+// A task can't wait for itself.
+var selfTask = nil;
+selfTask = sched.spawn(fun() {
+  var r = nil;
+  // pcall can't wrap a wait, but this error is raised before the wait.
+  r = pcall(fun() { sched.waitFor(selfTask); });
+  print r["error"]["message"];
+});
+sched.run(); // expect: waitFor() can't wait for the task that calls it.
+
+// A task that cancels itself stops there.
+var after = "not reached";
+var c = sched.spawn(fun() { sched.cancel(c); after = "reached"; });
+sched.run();
+print after; // expect: not reached
+print sched.isDone(c); // expect: true
+
+// every() keeps to its rate when fn() takes time: 5 calls 50 ms apart, each
+// taking 30 ms, end after about 250 ms, not 400.
+var calls = 0;
+var t0 = sched.time();
+sched.every(0.05, fun() { calls = calls + 1; sched.sleep(0.03); return calls < 5; });
+sched.run();
+var took = sched.time() - t0;
+print calls; // expect: 5
+print took < 0.34; // expect: true
+
+// count() during a tick leaves out tasks that finished in it.
+var seen = -1;
+sched.spawn(fun() { return 1; });
+sched.spawn(fun() { seen = sched.count(); });
+sched.tick();
+print seen; // expect: 1
+print sched.count(); // expect: 0
+
+// A task's error caught around tick(): that task is over, the rest carry on.
+var rest = [];
+sched.spawn(fun() { error("task failed"); });
+sched.spawn(fun() { sched.yield(); rest.Push("still running"); });
+print pcall(fun() { return sched.tick(); })["error"]["message"]; // expect: task failed
+// The error ended that tick before the second task's turn: it runs now.
+print sched.tick(); // expect: 1
+print sched.tick(); // expect: 0
+print rest.Join(""); // expect: still running

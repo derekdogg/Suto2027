@@ -1,0 +1,27 @@
+// arrayCountTrue returns how many elements are truthy
+
+// All false -> 0
+var a = newArrayOfSize(5, false);
+print arrayCountTrue(a); // expect: 0
+
+a[0] = true;
+a[3] = true;
+print arrayCountTrue(a); // expect: 2
+
+// All true
+var b = newArrayOfSize(4, true);
+print arrayCountTrue(b); // expect: 4
+
+// Empty
+print arrayCountTrue([]); // expect: 0
+
+// Lox truthiness -- 0, "", empty containers all TRUTHY
+var mixed = [nil, false, 0, "", true, 42, "hi"];
+print arrayCountTrue(mixed); // expect: 5
+
+// Complements arrayFindFalse/arrayFindTrue for "pool state" queries.
+// After firing 2 shots from a 5-slot pool: count = 2 alive, 3 free.
+var pool = newArrayOfSize(5, false);
+pool[0] = true;
+pool[2] = true;
+print arrayCountTrue(pool); // expect: 2

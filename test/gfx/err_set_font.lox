@@ -1,0 +1,2 @@
+// setFont takes a Font or nil
+setFont(createImage(4, 4)); // expect runtime error: setFont() argument must be a Font or nil.

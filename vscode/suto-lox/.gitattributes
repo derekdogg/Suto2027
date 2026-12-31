@@ -1,0 +1,2 @@
+# The grammar snapshot must match the sample byte for byte: no line-ending conversion.
+test/** -text

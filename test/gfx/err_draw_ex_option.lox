@@ -1,0 +1,3 @@
+// drawImageEx rejects unknown options (catches typos)
+var img = createImage(4, 4);
+drawImageEx(img, 0, 0, ["scael": 2]); // expect runtime error: drawImageEx() unknown option "scael" (scale, scaleX, scaleY, angle, origin, originX, originY, flipX, flipY, alpha, tint, blend).

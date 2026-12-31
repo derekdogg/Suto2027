@@ -1,0 +1,22 @@
+// approach(current, target, step) moves current toward target by step, never past
+
+// Approaching from below
+print approach(0, 10, 3); // expect: 3
+print approach(0, 10, 15); // expect: 10
+print approach(9, 10, 5); // expect: 10
+
+// Approaching from above (e.g. cooldown timer to 0)
+print approach(10, 0, 3); // expect: 7
+print approach(5, 0, 10); // expect: 0
+print approach(0.5, 0, 0.1); // expect: 0.4
+
+// Already at target
+print approach(5, 5, 3); // expect: 5
+
+// Step 0 or negative: no-op
+print approach(5, 10, 0); // expect: 5
+print approach(5, 10, -3); // expect: 5
+
+// Negative target
+print approach(0, -10, 3); // expect: -3
+print approach(-5, -10, 15); // expect: -10

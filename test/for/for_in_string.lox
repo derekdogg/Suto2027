@@ -1,0 +1,39 @@
+// for-in over a string visits one character at a time.
+for (c in "abc") print c;
+// expect: a
+// expect: b
+// expect: c
+
+// Multi-byte UTF-8 characters come out whole.
+var out = "";
+for (c in "café") out = out + "[" + c + "]";
+print out; // expect: [c][a][f][é]
+
+// An empty string runs the body zero times.
+var n = 0;
+for (c in "") n = n + 1;
+print n; // expect: 0
+
+// A variable holding the string, and a block body.
+var s = "hello world";
+var vowels = 0;
+for (c in s) {
+  if (c == "e" or c == "o") vowels = vowels + 1;
+}
+print vowels; // expect: 3
+
+// Returning from inside the loop.
+fun firstSpace(text) {
+  var at = 0;
+  for (c in text) {
+    if (c == " ") return at;
+    at = at + 1;
+  }
+  return -1;
+}
+print firstSpace(s); // expect: 5
+
+// Characters are strings, so string methods work on them.
+var up = "";
+for (c in "suto") up = up + c.Upper();
+print up; // expect: SUTO

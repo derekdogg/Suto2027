@@ -1,0 +1,34 @@
+// readFileFrom(path, offset [, maxBytes]) follows a growing file, and
+// listFiles(dir, pattern, true) searches subfolders. Files are written
+// into the current directory (run tests from a scratch folder).
+var path = "rff_tail.log";
+writeFile(path, "");
+var start = fileSize(path);       // writeFile may add a UTF-8 BOM; skip it
+
+print readFileFrom(path, start) == "";         // expect: true
+
+appendFile(path, "line one\nline tw");
+var chunk = readFileFrom(path, start);
+// The second line is still partial: the chunk ends mid-line.
+print chunk == "line one\nline tw";           // expect: true
+var offset = start + strlen(chunk);
+print offset == fileSize(path);                // expect: true
+
+appendFile(path, "o\n");
+print readFileFrom(path, offset) == "o\n";     // expect: true
+
+// maxBytes caps the read.
+print readFileFrom(path, start, 4);            // expect: line
+
+// An offset past the end means the file was truncated or replaced.
+writeFile(path, "");
+print readFileFrom(path, offset) == nil;       // expect: true
+
+// Recursive listing.
+createDir("rff_tree");
+createDir("rff_tree\\W3SVC1");
+createDir("rff_tree\\W3SVC2");
+writeFile("rff_tree\\W3SVC1\\u_ex1.log", "a");
+writeFile("rff_tree\\W3SVC2\\u_ex2.log", "b");
+print arrayLen(listFiles("rff_tree", "*.log"));        // expect: 0
+print arrayLen(listFiles("rff_tree", "*.log", true));  // expect: 2

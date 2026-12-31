@@ -1,0 +1,107 @@
+// http.lox -- HTTP helpers for Suto, on top of the httpRequest() native
+// and lib/json.lox.
+//
+//   var http = require("http");
+//   var r = http.get("https://example.com/");          // response dictionary
+//   print r["status"]; print r["body"];
+//   var r2 = http.post(url, "a=1", "application/x-www-form-urlencoded");
+//   var data = http.getJson("https://api.example.com/items");   // parsed JSON
+//   var made = http.postJson(url, ["name": "Ada"]);             // parsed reply
+//   var upd = http.sendJson("PUT", url, value);                 // any method
+//   var raw = http.request(["url": url, "method": "DELETE",
+//                           "headers": ["Authorization": "Bearer ..."],
+//                           "timeoutMs": 5000]);
+//
+// get/post/request return the response as httpRequest() does (status,
+// statusText, ok, headers, body, bodyIsText) whatever the status.
+// getJson/postJson/sendJson raise an error unless the status is 2xx, e.g.
+//   "HTTP: GET https://api.example.com/items returned 404 Not Found"
+// and return the parsed body (nil for an empty body, such as a 204).
+// A request that gets no response raises httpRequest()'s error.
+//
+// Non-blocking forms, for tasks in lib/scheduler.lox:
+//
+//   var sched = require("scheduler");
+//   for (url in urls) sched.spawn(fun() {
+//     var r = http.getAsync(url);       // only this task waits
+//     print "${url}: ${r["status"]}";
+//   });
+//   sched.run();                         // all the requests at once
+//
+//   requestAsync(options), getAsync(url), postAsync(url, body, contentType)
+//
+// They return the same response dictionary, but never raise for a request
+// that gets no response: they return ["ok": false, "status": 0,
+// "error": message] instead (a task can't pcall() around a wait). Outside a
+// task they still work, and simply wait for the response.
+
+var JSON = require("json");
+var sched = require("scheduler");
+
+var _httpRequest = httpRequest;
+var _httpStart = httpStart;
+var _ioPoll = ioPoll;
+var _ioWait = ioWait;
+var _error = error;
+var _str = str;
+var _strlen = strlen;
+var _substr = substr;
+var _type = type;
+
+fun request(options) { return _httpRequest(options); }
+
+fun get(url) { return _httpRequest(["url": url]); }
+
+fun post(url, body, contentType) {
+  return _httpRequest(["url": url, "method": "POST", "body": body,
+                       "headers": ["Content-Type": contentType]]);
+}
+
+// Up to 200 bytes of the body, for error messages.
+fun _bodyHint(r) {
+  var body = r["body"];
+  if (!r["bodyIsText"] or _strlen(body) == 0) { return ""; }
+  if (_strlen(body) > 200) { body = _substr(body, 0, 200) + "..."; }
+  return ": " + body;
+}
+
+fun _jsonReply(method, url, r) {
+  if (!r["ok"]) {
+    _error("HTTP: " + method + " " + url + " returned " + _str(r["status"]) + " " +
+           r["statusText"] + _bodyHint(r));
+  }
+  if (_strlen(r["body"]) == 0) { return nil; }
+  return JSON.parse(r["body"]);
+}
+
+fun getJson(url) {
+  var r = _httpRequest(["url": url, "headers": ["Accept": "application/json"]]);
+  return _jsonReply("GET", url, r);
+}
+
+fun sendJson(method, url, value) {
+  var r = _httpRequest(["url": url, "method": method, "body": JSON.stringify(value),
+                        "headers": ["Content-Type": "application/json; charset=utf-8",
+                                    "Accept": "application/json"]]);
+  return _jsonReply(method, url, r);
+}
+
+fun postJson(url, value) { return sendJson("POST", url, value); }
+
+fun requestAsync(options) {
+  var handle = _httpStart(options);
+  if (sched.inTask()) return sched.await(handle);
+  var r = _ioPoll(handle);
+  while (r == nil) {
+    _ioWait(handle, 50);
+    r = _ioPoll(handle);
+  }
+  return r;
+}
+
+fun getAsync(url) { return requestAsync(["url": url]); }
+
+fun postAsync(url, body, contentType) {
+  return requestAsync(["url": url, "method": "POST", "body": body,
+                       "headers": ["Content-Type": contentType]]);
+}

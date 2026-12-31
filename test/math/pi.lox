@@ -1,0 +1,10 @@
+// pi global constant
+
+print pi > 3.14; // expect: true
+print pi < 3.15; // expect: true
+
+// Standard identities. sin(pi) is not exactly 0 due to float precision;
+// use a small-epsilon check to keep the test deterministic.
+print sin(pi) < 0.0001; // expect: true
+print cos(pi); // expect: -1
+print sin(pi / 2); // expect: 1

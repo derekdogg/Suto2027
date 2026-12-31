@@ -1,0 +1,40 @@
+// TORTURE: nested native re-entry across frame-array growth boundaries.
+// Every InvokeCallback level (callWith/tryCatch/...) nests a Run() whose
+// caller caches a raw pCallFrame; growFiberFrames' ReallocMem moves the
+// array. REGRESSION: before the rebase fix in RunLoop's external-call arms,
+// cwNest(5) silently returned 3 and depth >= 10 access-violated.
+
+fun cwNest(n) {
+  if (n <= 0) return 0;
+  return callWith(fun(m) { return cwNest(m - 1) + 1; }, n);
+}
+// Sweep depths so the re-entry lands on both sides of every growth
+// boundary (frame capacity 8 -> 16 -> 32 -> 64 -> 128).
+print cwNest(5);  // expect: 5
+print cwNest(9);  // expect: 9
+print cwNest(17); // expect: 17
+print cwNest(33); // expect: 33
+print cwNest(60); // expect: 60
+
+// Same sweep through tryCatch: error ignites at the very bottom, the
+// innermost protector (n = 1) catches, everything above returns cleanly
+// through the regrown frames array.
+fun tcNest(n) {
+  if (n <= 0) {
+    return 1 / "boom";
+  }
+  return tryCatch(fun() { return tcNest(n - 1); }, fun(e) { return n; });
+}
+print tcNest(5);  // expect: 1
+print tcNest(20); // expect: 1
+print tcNest(30); // expect: 1
+
+// Interleave the two flavours in one tower.
+fun mixNest(n) {
+  if (n <= 0) return 1 / "spark";
+  if (n % 2 == 0) {
+    return callWith(fun(m) { return mixNest(m - 1); }, n);
+  }
+  return tryCatch(fun() { return mixNest(n - 1); }, fun(e) { return n; });
+}
+print mixNest(24); // expect: 1

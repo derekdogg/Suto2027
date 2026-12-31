@@ -1,0 +1,2 @@
+// Cannot multiply booleans
+print true * false; // expect runtime error: Operands must be numbers.

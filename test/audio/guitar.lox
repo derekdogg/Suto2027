@@ -1,0 +1,48 @@
+// Plucked strings and drive, rendered offline, and their mistakes.
+fun r0(x) { return round(x); }
+fun err(f) { var r = pcall(f); if (r["ok"]) { return "no error"; } return r["error"]["message"]; }
+fun rms(a, b) { return auAnalyze(a, b)["rmsDb"]; }
+auOffline();
+
+// A string rings by itself and dies away: 60 dB in 2 s at 110 Hz.
+var str = auInstrument(["type": "pluck", "gain": -6, "string": ["decay": 2, "damping": 0]]);
+auPlay(str, "A2", 3, 1, 0);
+auRender(1.5);
+print r0(rms(0.2, 0.3) - rms(1.2, 1.3));      // expect: 30
+// Held, it still frees its voice once silent.
+var short = auInstrument(["type": "pluck", "string": ["decay": 0.3]]);
+auNoteOn(short, "E3", 1, 2);
+auRender(3);
+print auStats()["voices"];                    // expect: 0
+
+// Drive: silence stays silence; a loud signal clips but keeps its level.
+var amp = auBus(["effects": [auEffect("drive", ["drive": 30, "type": "tube", "cabinet": true])]]);
+var lead = auInstrument(["type": "pluck", "gain": -12, "bus": amp, "string": ["decay": 3, "brightness": 0.8]]);
+var t = 5;
+auRender(t - auNow());
+print auAnalyze(t - 0.5, t)["peak"];          // expect: 0
+auPlay(lead, "E4", 1, 1, t);
+auRender(1.5);
+var p = auAnalyze(t, t + 1)["peakDb"];
+print p < -1 and p > -24;                     // expect: true
+print auStats()["badSamples"];                // expect: 0
+
+// Mistakes.
+print err(() => auInstrument(["type": "pluck", "string": ["decay": 0]]));
+// expect: auInstrument(): string "decay" must be between 0.05 and 60 (got 0).
+print err(() => auInstrument(["type": "pluck", "string": ["tone": 1]]));
+// expect: auInstrument(): unknown setting "tone" in "string"; its settings are decay, damping, pick, brightness.
+print err(() => auInstrument(["string": ["decay": 2]]));
+// expect: auInstrument(): "string" is for plucked strings; add "type": "pluck".
+print err(() => auInstrument(["type": "pluck", "wave": "saw"]));
+// expect: auInstrument(): "wave" is for subtractive instruments, not "type": "pluck".
+print err(() => auInstrument(["type": "pluck", "operators": []]));
+// expect: auInstrument(): "operators" is for FM instruments; add "type": "fm".
+print err(() => auInstrument(["type": "guitar"]));
+// expect: auInstrument(): unknown type "guitar"; use subtractive, fm or pluck.
+print err(() => auEffect("drive", ["drive": 70]));
+// expect: auEffect(): "drive" must be between 0 and 60 (got 70).
+print err(() => auEffect("drive", ["type": "fuzz"]));
+// expect: auEffect(): unknown type "fuzz"; use soft, hard or tube.
+print err(() => auEffect("drive", ["cabinet": 1]));
+// expect: auEffect(): "cabinet" must be true or false.

@@ -1,0 +1,3 @@
+// nine-slice borders must fit the image
+var img = createImage(6, 6);
+drawNineSlice(img, 0, 0, 20, 20, 4, 1, 4, 1); // expect runtime error: drawNineSlice() borders must be >= 0 and fit inside the image.

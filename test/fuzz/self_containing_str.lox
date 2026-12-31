@@ -1,0 +1,34 @@
+// Fuzzer chaos snippets: an array, dictionary or record that contains itself
+// made str(), print and Join() recurse until the native stack overflowed
+// (str() raised EStackOverflow). They now print the repeat as [...], {...}
+// or Name(...). Very deep nesting stops at 1000 levels the same way.
+var a = [1];
+a.Push(a);
+print a; // expect: [1, [...]]
+print str(a).Length(); // expect: 10
+print a.Join(","); // expect: 1,[1, [...]]
+
+var d = ["k": 1];
+d["self"] = d;
+print d.Size(); // expect: 2
+print str(d).Contains("{...}"); // expect: true
+
+record Node(value, next);
+var n = Node(1, nil);
+n.next = n;
+print n; // expect: Node(value: 1, next: Node(...))
+
+// The same array twice, but not inside itself, prints in full.
+var shared = [7];
+print [shared, shared]; // expect: [[7], [7]]
+
+// Two arrays that hold each other.
+var p = [1];
+var q = [2, p];
+p.Push(q);
+print p; // expect: [1, [2, [...]]]
+
+var deep = [];
+for (i in 0...5000) deep = [deep];
+print str(deep).Contains("[...]"); // expect: true
+print str(deep).Length() < 3000; // expect: true

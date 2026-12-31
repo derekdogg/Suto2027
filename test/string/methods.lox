@@ -1,0 +1,17 @@
+// Methods on strings: s.Upper() is upper(s), and so on.
+var s = "  Hello World  ";
+print s.Trim(); // expect: Hello World
+print s.Trim().Upper(); // expect: HELLO WORLD
+print s.Trim().Lower().Split(" "); // expect: [hello, world]
+print "hello".Length(); // expect: 5
+print "hello".Substr(1, 3); // expect: ell
+print "hello".IndexOf("l"); // expect: 2
+print "hello".IndexOf("l", 3); // expect: 3
+print "hello".CharAt(1); // expect: e
+print "A".CharCode(0); // expect: 65
+print "a".Compare("b"); // expect: -1
+
+var name = "ada";
+print "${name.Upper()} has ${name.Length()} letters"; // expect: ADA has 3 letters
+fun shout(x) { return x.Upper() + "!"; }
+print shout("hi"); // expect: HI!

@@ -1,0 +1,9 @@
+// lengthSquared(x, y) = x*x + y*y (no sqrt)
+
+print lengthSquared(3, 4); // expect: 25
+print lengthSquared(0, 0); // expect: 0
+print lengthSquared(5, 0); // expect: 25
+print lengthSquared(-3, -4); // expect: 25
+
+// Matches distSquared() from origin
+print lengthSquared(6, 8) == distSquared(0, 0, 6, 8); // expect: true

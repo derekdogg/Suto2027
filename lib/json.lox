@@ -1,0 +1,513 @@
+// json.lox -- JSON for Suto, written in Suto.
+//
+//   var JSON = require("json");
+//   var v = JSON.parse(text);             // text -> value
+//   var s = JSON.stringify(v);            // value -> compact text
+//   var p = JSON.pretty(v);               // value -> indented text (2 spaces)
+//   var t = JSON.stringifyWith(v, ["indent": 4, "sortKeys": false]);
+//
+// Values: objects <-> dictionaries, arrays <-> arrays, strings <-> strings
+// (UTF-8), numbers <-> numbers, true/false <-> booleans, null <-> nil.
+//
+// parse follows RFC 8259 strictly: no comments, no trailing commas, no
+// single quotes, no leading zeros, nothing after the value. Errors are
+// raised with error(), so pcall/tryCatch catch them:
+//   "JSON: expected ',' or '}' after an object member at line 3, column 14"
+// Columns count bytes. A repeated key keeps its last value. Nesting deeper
+// than maxDepth (512) is an error rather than a crash.
+//
+// stringify writes numbers exactly (numToString), so parse(stringify(x))
+// gives back x. Keys are sorted (byte order) unless sortKeys is false:
+// Suto dictionaries don't keep insertion order, so sorting is what makes
+// the output the same on every run. It raises an error for nan/inf,
+// functions, records, non-string keys other than numbers, and values that
+// contain themselves.
+
+// The natives this module uses, captured now: a script that reassigns a
+// builtin (var str = ...) would otherwise change them under us.
+var _charCode = charCode;
+var _substr = substr;
+var _strlen = strlen;
+var _indexOf = indexOf;
+var _num = num;
+var _chr = chr;
+var _type = type;
+var _arrayPush = arrayPush;
+var _arrayLen = arrayLen;
+var _arrayJoin = arrayJoin;
+var _dictNew = dictNew;
+var _numToString = numToString;
+var _strCompare = strCompare;
+var _error = error;
+var _str = str;
+var _floor = floor;
+var _arrayPop = arrayPop;
+
+var maxDepth = 512;
+
+// ---------------------------------------------------------------- parse --
+
+var _s = "";      // text being parsed
+var _i = 0;       // byte position
+var _n = 0;       // byte length
+var _depth = 0;
+
+fun _hexDigit(c) {
+  if (c >= 48 and c <= 57) { return c - 48; }
+  if (c >= 97 and c <= 102) { return c - 87; }
+  if (c >= 65 and c <= 70) { return c - 55; }
+  return -1;
+}
+
+// What the byte at _i looks like in an error message.
+fun _describeHere() {
+  if (_i >= _n) { return "end of input"; }
+  var c = _charCode(_s, _i);
+  if (c >= 33 and c <= 126) { return "'" + _chr(c) + "'"; }
+  if (c == 32) { return "a space"; }
+  var hex = "0123456789ABCDEF";
+  return "byte 0x" + _substr(hex, _floor(c / 16), 1) + _substr(hex, c % 16, 1);
+}
+
+fun _fail(msg) {
+  var line = 1;
+  var lineStart = 0;
+  var k = 0;
+  var stop = _i;
+  if (stop > _n) { stop = _n; }
+  while (k < stop) {
+    if (_charCode(_s, k) == 10) { line = line + 1; lineStart = k + 1; }
+    k = k + 1;
+  }
+  _error("JSON: " + msg + " at line " + _str(line) + ", column " + _str(stop - lineStart + 1));
+}
+
+fun _skipWs() {
+  var going = true;
+  while (going and _i < _n) {
+    var c = _charCode(_s, _i);
+    if (c == 32 or c == 10 or c == 13 or c == 9) { _i = _i + 1; } else { going = false; }
+  }
+}
+
+fun _literal(word, value) {
+  var len = _strlen(word);
+  if (_i + len > _n or _substr(_s, _i, len) != word) {
+    _fail("unexpected " + _describeHere());
+  }
+  _i = _i + len;
+  return value;
+}
+
+fun _digits() {
+  var start = _i;
+  var going = true;
+  while (going and _i < _n) {
+    var c = _charCode(_s, _i);
+    if (c >= 48 and c <= 57) { _i = _i + 1; } else { going = false; }
+  }
+  return _i - start;
+}
+
+fun _number() {
+  var start = _i;
+  if (_charCode(_s, _i) == 45) { _i = _i + 1; }                 // -
+  if (_i >= _n) { _fail("expected a digit after '-' but found end of input"); }
+  var c = _charCode(_s, _i);
+  if (c == 48) {                                                // 0
+    _i = _i + 1;
+    if (_i < _n) {
+      c = _charCode(_s, _i);
+      if (c >= 48 and c <= 57) { _fail("numbers can't have leading zeros"); }
+    }
+  } else if (c >= 49 and c <= 57) {
+    _digits();
+  } else {
+    _fail("expected a digit but found " + _describeHere());
+  }
+  if (_i < _n and _charCode(_s, _i) == 46) {                    // .
+    _i = _i + 1;
+    if (_digits() == 0) { _fail("expected a digit after '.' but found " + _describeHere()); }
+  }
+  if (_i < _n) {
+    c = _charCode(_s, _i);
+    if (c == 101 or c == 69) {                                  // e E
+      _i = _i + 1;
+      if (_i < _n) {
+        c = _charCode(_s, _i);
+        if (c == 43 or c == 45) { _i = _i + 1; }                // + -
+      }
+      if (_digits() == 0) { _fail("expected a digit in the exponent but found " + _describeHere()); }
+    }
+  }
+  var v = _num(_substr(_s, start, _i - start));
+  if (v == nil) {
+    _i = start;
+    _fail("number out of range");
+  }
+  return v;
+}
+
+// Four hex digits after \u, as a number.
+fun _hex4() {
+  if (_i + 4 > _n) { _i = _n; _fail("expected 4 hex digits after \\u but found end of input"); }
+  var v = 0;
+  for (var k = 0; k < 4; k = k + 1) {
+    var d = _hexDigit(_charCode(_s, _i));
+    if (d < 0) { _fail("expected a hex digit in \\u escape but found " + _describeHere()); }
+    v = v * 16 + d;
+    _i = _i + 1;
+  }
+  return v;
+}
+
+// A string starting at the opening quote at _i. Runs without escapes are
+// copied with one substr; escapes are decoded into parts.
+fun _string() {
+  _i = _i + 1;
+  var segStart = _i;
+  var parts = nil;
+  while (true) {
+    if (_i >= _n) { _fail("unterminated string"); }
+    var c = _charCode(_s, _i);
+    if (c == 34) {                                              // closing "
+      var tail = "";
+      if (_i > segStart) { tail = _substr(_s, segStart, _i - segStart); }
+      _i = _i + 1;
+      if (parts == nil) { return tail; }
+      _arrayPush(parts, tail);
+      return _arrayJoin(parts, "");
+    }
+    if (c < 32) {
+      _fail("control character " + _describeHere() + " in a string (escape it)");
+    }
+    if (c == 92) {                                              // backslash
+      if (parts == nil) { parts = []; }
+      if (_i > segStart) { _arrayPush(parts, _substr(_s, segStart, _i - segStart)); }
+      _i = _i + 1;
+      if (_i >= _n) { _fail("unterminated string"); }
+      var e = _charCode(_s, _i);
+      _i = _i + 1;
+      if (e == 34) { _arrayPush(parts, "\""); }
+      else if (e == 92) { _arrayPush(parts, "\\"); }
+      else if (e == 47) { _arrayPush(parts, "/"); }
+      else if (e == 98) { _arrayPush(parts, _chr(8)); }
+      else if (e == 102) { _arrayPush(parts, _chr(12)); }
+      else if (e == 110) { _arrayPush(parts, "\n"); }
+      else if (e == 114) { _arrayPush(parts, "\r"); }
+      else if (e == 116) { _arrayPush(parts, "\t"); }
+      else if (e == 117) {                                      // \uXXXX
+        var cp = _hex4();
+        if (cp >= 55296 and cp <= 56319) {                      // high surrogate
+          var paired = false;
+          if (_i + 6 <= _n and _charCode(_s, _i) == 92 and _charCode(_s, _i + 1) == 117) {
+            var save = _i;
+            _i = _i + 2;
+            var lo = _hex4();
+            if (lo >= 56320 and lo <= 57343) {
+              cp = 65536 + (cp - 55296) * 1024 + (lo - 56320);
+              paired = true;
+            } else {
+              _i = save;                                        // not a pair: reread it
+            }
+          }
+          if (!paired) { cp = 65533; }                          // lone surrogate -> U+FFFD
+        } else if (cp >= 56320 and cp <= 57343) {
+          cp = 65533;                                           // lone low surrogate
+        }
+        _arrayPush(parts, _chr(cp));
+      } else {
+        _i = _i - 1;
+        _fail("unknown escape \\" + _chr(e) + " in a string");
+      }
+      segStart = _i;
+    } else {
+      _i = _i + 1;
+    }
+  }
+}
+
+fun _enter() {
+  _depth = _depth + 1;
+  if (_depth > maxDepth) { _fail("nested deeper than " + _str(maxDepth) + " levels"); }
+}
+
+fun _array() {
+  _enter();
+  _i = _i + 1;
+  var arr = [];
+  _skipWs();
+  if (_i < _n and _charCode(_s, _i) == 93) {
+    _i = _i + 1;
+    _depth = _depth - 1;
+    return arr;
+  }
+  while (true) {
+    _arrayPush(arr, _value());
+    _skipWs();
+    if (_i >= _n) { _fail("expected ',' or ']' after an array element but found end of input"); }
+    var c = _charCode(_s, _i);
+    _i = _i + 1;
+    if (c == 93) {
+      _depth = _depth - 1;
+      return arr;
+    }
+    if (c != 44) {
+      _i = _i - 1;
+      _fail("expected ',' or ']' after an array element but found " + _describeHere());
+    }
+  }
+}
+
+fun _object() {
+  _enter();
+  _i = _i + 1;
+  var obj = _dictNew();
+  _skipWs();
+  if (_i < _n and _charCode(_s, _i) == 125) {
+    _i = _i + 1;
+    _depth = _depth - 1;
+    return obj;
+  }
+  while (true) {
+    _skipWs();
+    if (_i >= _n or _charCode(_s, _i) != 34) {
+      _fail("expected a string key but found " + _describeHere());
+    }
+    var key = _string();
+    _skipWs();
+    if (_i >= _n or _charCode(_s, _i) != 58) {
+      _fail("expected ':' after an object key but found " + _describeHere());
+    }
+    _i = _i + 1;
+    obj[key] = _value();
+    _skipWs();
+    if (_i >= _n) { _fail("expected ',' or '}' after an object member but found end of input"); }
+    var c = _charCode(_s, _i);
+    _i = _i + 1;
+    if (c == 125) {
+      _depth = _depth - 1;
+      return obj;
+    }
+    if (c != 44) {
+      _i = _i - 1;
+      _fail("expected ',' or '}' after an object member but found " + _describeHere());
+    }
+  }
+}
+
+fun _value() {
+  _skipWs();
+  if (_i >= _n) { _fail("expected a value but found end of input"); }
+  var c = _charCode(_s, _i);
+  if (c == 123) { return _object(); }
+  if (c == 91) { return _array(); }
+  if (c == 34) { return _string(); }
+  if (c == 116) { return _literal("true", true); }
+  if (c == 102) { return _literal("false", false); }
+  if (c == 110) { return _literal("null", nil); }
+  if (c == 45 or (c >= 48 and c <= 57)) { return _number(); }
+  _fail("expected a value but found " + _describeHere());
+}
+
+fun parse(text) {
+  if (_type(text) != "string") { _error("JSON: parse() needs a string, got " + _type(text)); }
+  _s = text;
+  _i = 0;
+  _n = _strlen(text);
+  _depth = 0;
+  var v = _value();
+  _skipWs();
+  if (_i < _n) { _fail("unexpected " + _describeHere() + " after the value"); }
+  _s = "";    // don't keep a large document alive
+  return v;
+}
+
+// ------------------------------------------------------------ stringify --
+
+var _HEX = "0123456789abcdef";
+
+// Escaped forms for bytes 0-31, '"' and '\'; nil for bytes written as-is.
+var _ESC = [];
+for (var _k = 0; _k < 128; _k = _k + 1) {
+  if (_k < 32) {
+    _arrayPush(_ESC, "\\u00" + _substr(_HEX, _floor(_k / 16), 1) + _substr(_HEX, _k % 16, 1));
+  } else {
+    _arrayPush(_ESC, nil);
+  }
+}
+_ESC[8] = "\\b";
+_ESC[9] = "\\t";
+_ESC[10] = "\\n";
+_ESC[12] = "\\f";
+_ESC[13] = "\\r";
+_ESC[34] = "\\\"";
+_ESC[92] = "\\\\";
+
+fun _writeString(out, s) {
+  var n = _strlen(s);
+  var segStart = 0;
+  var k = 0;
+  _arrayPush(out, "\"");
+  while (k < n) {
+    var c = _charCode(s, k);
+    if (c < 128 and _ESC[c] != nil) {
+      if (k > segStart) { _arrayPush(out, _substr(s, segStart, k - segStart)); }
+      _arrayPush(out, _ESC[c]);
+      segStart = k + 1;
+    }
+    k = k + 1;
+  }
+  if (segStart == 0) {
+    _arrayPush(out, s);
+  } else if (n > segStart) {
+    _arrayPush(out, _substr(s, segStart, n - segStart));
+  }
+  _arrayPush(out, "\"");
+}
+
+// Merge sort of strings by byte order.
+fun _sortStrings(a) {
+  var n = _arrayLen(a);
+  if (n < 2) { return a; }
+  var half = _floor(n / 2);
+  var left = [];
+  var right = [];
+  for (var k = 0; k < n; k = k + 1) {
+    if (k < half) { _arrayPush(left, a[k]); } else { _arrayPush(right, a[k]); }
+  }
+  left = _sortStrings(left);
+  right = _sortStrings(right);
+  var merged = [];
+  var li = 0;
+  var ri = 0;
+  var ln = _arrayLen(left);
+  var rn = _arrayLen(right);
+  while (li < ln and ri < rn) {
+    if (_strCompare(left[li], right[ri]) <= 0) {
+      _arrayPush(merged, left[li]); li = li + 1;
+    } else {
+      _arrayPush(merged, right[ri]); ri = ri + 1;
+    }
+  }
+  while (li < ln) { _arrayPush(merged, left[li]); li = li + 1; }
+  while (ri < rn) { _arrayPush(merged, right[ri]); ri = ri + 1; }
+  return merged;
+}
+
+var _open = [];        // containers being written, to catch self-reference
+var _indent = "";      // one level of indentation; "" means compact
+var _sortKeys = true;
+
+fun _newline(out, level) {
+  if (_indent != "") {
+    _arrayPush(out, "\n");
+    for (var k = 0; k < level; k = k + 1) { _arrayPush(out, _indent); }
+  }
+}
+
+fun _enterValue(v) {
+  var count = _arrayLen(_open);
+  for (var k = 0; k < count; k = k + 1) {
+    if (_open[k] == v) { _error("JSON: cannot write a value that contains itself"); }
+  }
+  if (count >= maxDepth) { _error("JSON: value nested deeper than " + _str(maxDepth) + " levels"); }
+  _arrayPush(_open, v);
+}
+
+fun _write(out, v, level) {
+  var t = _type(v);
+  if (t == "string") { _writeString(out, v); return; }
+  if (t == "number") {
+    var text = _numToString(v);
+    if (text == "nan" or text == "inf" or text == "-inf") {
+      _error("JSON: cannot write " + text + " (JSON has no NaN or Infinity)");
+    }
+    _arrayPush(out, text);
+    return;
+  }
+  if (t == "boolean") {
+    if (v) { _arrayPush(out, "true"); } else { _arrayPush(out, "false"); }
+    return;
+  }
+  if (t == "nil") { _arrayPush(out, "null"); return; }
+  if (t == "array") {
+    var n = _arrayLen(v);
+    if (n == 0) { _arrayPush(out, "[]"); return; }
+    _enterValue(v);
+    _arrayPush(out, "[");
+    for (var k = 0; k < n; k = k + 1) {
+      if (k > 0) { _arrayPush(out, ","); }
+      _newline(out, level + 1);
+      _write(out, v[k], level + 1);
+    }
+    _newline(out, level);
+    _arrayPush(out, "]");
+    _arrayPop(_open);
+    return;
+  }
+  if (t == "dictionary") {
+    var keys = v.Keys();
+    var count = _arrayLen(keys);
+    if (count == 0) { _arrayPush(out, "{}"); return; }
+    _enterValue(v);
+    // Keys must be strings; number keys are written as their text.
+    var names = [];
+    var byName = _dictNew();
+    for (var k = 0; k < count; k = k + 1) {
+      var key = keys[k];
+      var kt = _type(key);
+      var name = key;
+      if (kt == "number") { name = _numToString(key); }
+      else if (kt != "string") { _error("JSON: cannot write a dictionary key of type " + kt); }
+      _arrayPush(names, name);
+      byName[name] = key;
+    }
+    if (_sortKeys) { names = _sortStrings(names); }
+    _arrayPush(out, "{");
+    for (var k = 0; k < count; k = k + 1) {
+      if (k > 0) { _arrayPush(out, ","); }
+      _newline(out, level + 1);
+      _writeString(out, names[k]);
+      if (_indent != "") { _arrayPush(out, ": "); } else { _arrayPush(out, ":"); }
+      _write(out, v[byName[names[k]]], level + 1);
+    }
+    _newline(out, level);
+    _arrayPush(out, "}");
+    _arrayPop(_open);
+    return;
+  }
+  _error("JSON: cannot write a value of type " + t);
+}
+
+fun _run(v, indent, sortKeys) {
+  _indent = indent;
+  _sortKeys = sortKeys;
+  _open = [];
+  var out = [];
+  _write(out, v, 0);
+  return _arrayJoin(out, "");
+}
+
+fun stringify(v) { return _run(v, "", true); }
+
+fun pretty(v) { return _run(v, "  ", true); }
+
+// options: "indent" (number of spaces, 0 = compact; default 0) and
+// "sortKeys" (default true).
+fun stringifyWith(v, options) {
+  var indent = "";
+  var sortKeys = true;
+  if (options != nil) {
+    if (_type(options) != "dictionary") { _error("JSON: stringifyWith() options must be a dictionary"); }
+    if (options.Has("indent")) {
+      var spaces = options["indent"];
+      if (_type(spaces) != "number" or spaces < 0 or spaces > 16 or _floor(spaces) != spaces) {
+        _error("JSON: indent must be a whole number from 0 to 16");
+      }
+      for (var k = 0; k < spaces; k = k + 1) { indent = indent + " "; }
+    }
+    if (options.Has("sortKeys")) { sortKeys = options["sortKeys"] == true; }
+  }
+  return _run(v, indent, sortKeys);
+}

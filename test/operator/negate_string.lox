@@ -1,0 +1,2 @@
+// Cannot negate a string
+print -"hello"; // expect runtime error: Operand must be a number.

@@ -1,0 +1,38 @@
+// Test: losing focus releases held keys and mouse buttons in the POLL
+// state too (keyHeld/mouseDown), and the
+// event engine gets the matching onKeyReleased/onMouseUp. Like other
+// simulated input, it becomes visible on the frame after the call.
+var frame = 0;
+var log = "";
+
+onKeyReleased(fun(key) { log = log + "kr:" + key + " "; });
+onMouseUp(fun(btn, x, y) { log = log + "mu:" + str(btn) + "@" + str(x) + "," + str(y) + " "; });
+
+onFrame(fun(dt) {
+  frame = frame + 1;
+
+  if (frame == 1) {
+    simulateKeyDown("right");
+    simulateMouseDown(0, 12, 34);
+  }
+  if (frame == 2) {
+    if (keyHeld("right")) print "key held";          // expect: key held
+    if (mouseDown(0)) print "button held";           // expect: button held
+    simulateFocusLost();
+  }
+  if (frame == 3) {
+    if (!keyHeld("right")) print "key released";     // expect: key released
+    if (!mouseDown(0)) print "button released";      // expect: button released
+    print log + "|";                                       // expect: kr:right mu:0@12,34 |
+  }
+  if (frame == 4) {
+    simulateKeyDown("right");
+  }
+  if (frame == 5) {
+    if (keyPressed("right")) print "pressed again";  // expect: pressed again
+    stopGameLoop();
+  }
+});
+
+runGameLoop(0);
+print "done";                                        // expect: done

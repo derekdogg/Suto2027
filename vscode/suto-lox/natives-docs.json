@@ -1,0 +1,51 @@
+{
+  "$comment": "Hand-written docs for natives whose Pascal source has no doc comment. These win over the source comment. Each value is {signature, doc}; doc is Markdown. After editing run: npm run natives",
+
+  "strlen": { "signature": "strlen(s)", "doc": "Returns the length of `s` in bytes. Strings are UTF-8, so a character outside ASCII counts 2 to 4. `table.width(s)` in lib/table.lox counts characters." },
+  "substr": { "signature": "substr(s, start, length)", "doc": "Returns `length` bytes of `s` from byte index `start` (0-based). A length past the end is cut to what is left. Raises an error if `start` is outside `0 .. strlen(s) - 1` (so `substr(s, strlen(s), 0)` raises too) or `length` is negative." },
+  "split": { "signature": "split(s, separator)", "doc": "Returns an array of the pieces of `s` between each `separator`. An empty separator splits into single bytes; an empty `s` gives `[\"\"]`." },
+  "upper": { "signature": "upper(s)", "doc": "Returns `s` in upper case (Unicode-aware)." },
+  "lower": { "signature": "lower(s)", "doc": "Returns `s` in lower case (Unicode-aware)." },
+  "includeTrailingBackslash": { "signature": "includeTrailingBackslash(path)", "doc": "Returns `path` with a `\\` on the end, adding one only if it is missing." },
+
+  "str": { "signature": "str(value)", "doc": "Returns `value` as a string. Strings come back unchanged; numbers use the shortest form that reads back exactly (`numToString`)." },
+  "num": { "signature": "num(value)", "doc": "Returns `value` as a number: numbers unchanged, `true`/`false` as 1/0, a string parsed exactly. Returns `nil` for a string that is not a number and for any other type." },
+  "bool": { "signature": "bool(value)", "doc": "Returns `false` for `nil` and `false`, `true` for everything else (including 0 and \"\")." },
+  "type": { "signature": "type(value)", "doc": "Returns the type name: `\"nil\"`, `\"boolean\"`, `\"number\"`, `\"string\"`, `\"array\"`, `\"dictionary\"`, `\"function\"`, `\"record\"`, `\"record_type\"` or `\"native_object\"`." },
+
+  "abs": { "signature": "abs(x)", "doc": "Returns the absolute value of `x`." },
+  "floor": { "signature": "floor(x)", "doc": "Returns the largest whole number <= `x`." },
+  "ceil": { "signature": "ceil(x)", "doc": "Returns the smallest whole number >= `x`." },
+  "round": { "signature": "round(x)", "doc": "Returns `x` rounded to the nearest whole number. Halves go to the even neighbour: `round(2.5)` is 2, `round(3.5)` is 4." },
+  "min": { "signature": "min(a, b)", "doc": "Returns the smaller of two numbers." },
+  "max": { "signature": "max(a, b)", "doc": "Returns the larger of two numbers." },
+  "sqrt": { "signature": "sqrt(x)", "doc": "Returns the square root of `x`. Raises an error if `x` is negative." },
+  "pow": { "signature": "pow(base, exponent)", "doc": "Returns `base` raised to `exponent`." },
+  "sin": { "signature": "sin(radians)", "doc": "Returns the sine of an angle in radians. See `degToRad`." },
+  "cos": { "signature": "cos(radians)", "doc": "Returns the cosine of an angle in radians. See `degToRad`." },
+  "random": { "signature": "random()", "doc": "Returns a random number in [0, 1). See also `randomInt`, `randomFloat`, `chance`, `pick`." },
+
+  "newArray": { "signature": "newArray()", "doc": "Returns a new empty array (the same as `[]`)." },
+  "arrayLen": { "signature": "arrayLen(array)", "doc": "Returns the number of elements in `array`." },
+  "arrayPush": { "signature": "arrayPush(array, value)", "doc": "Appends `value` to the end of `array`." },
+  "arrayPop": { "signature": "arrayPop(array)", "doc": "Removes the last element of `array` and returns it. Raises an error if the array is empty." },
+  "arrayGet": { "signature": "arrayGet(array, index)", "doc": "Returns the element at `index` (0-based), the same as `array[index]`." },
+  "arraySet": { "signature": "arraySet(array, index, value)", "doc": "Sets the element at `index` (0-based), the same as `array[index] = value`." },
+  "arrayRemove": { "signature": "arrayRemove(array, index)", "doc": "Removes the element at `index` and returns it; later elements move down by one. Raises an error if `index` is out of bounds." },
+
+  "dictNew": { "signature": "dictNew()", "doc": "Returns a new empty dictionary (the same as `[:]`)." },
+  "dictGet": { "signature": "dictGet(dict, key)", "doc": "Returns the value stored under `key`, the same as `dict[key]` or `dict.Get(key)`." },
+  "dictSet": { "signature": "dictSet(dict, key, value)", "doc": "Stores `value` under `key`, the same as `dict[key] = value` or `dict.Set(key, value)`." },
+  "dictHas": { "signature": "dictHas(dict, key)", "doc": "Returns `true` if `dict` has `key`, the same as `dict.Has(key)`." },
+  "dictDelete": { "signature": "dictDelete(dict, key)", "doc": "Removes `key` from `dict`, the same as `dict.Delete(key)`." },
+  "dictKeys": { "signature": "dictKeys(dict)", "doc": "Returns an array of the keys of `dict`, the same as `dict.Keys()`." },
+  "dictValues": { "signature": "dictValues(dict)", "doc": "Returns an array of the values of `dict`, the same as `dict.Values()`." },
+  "dictSize": { "signature": "dictSize(dict)", "doc": "Returns the number of keys in `dict`, the same as `dict.Size()`." },
+
+
+  "sqlConnect": { "signature": "sqlConnect(config)", "doc": "Opens a SQL Server connection and returns it. `config` is a dictionary: `server`, `database`, and optionally `auth` (`\"windows\"`, the default, or `\"sql\"`) with `user` and `password` for SQL authentication. Close it with `sqlClose`." },
+  "sqlClose": { "signature": "sqlClose(connection)", "doc": "Closes a connection from `sqlConnect`." },
+  "sqlQuery": { "signature": "sqlQuery(connection, sql)", "doc": "Runs a query and returns its rows as an array of dictionaries keyed by column name. NULL becomes `nil`; numeric columns become numbers, bit columns booleans, everything else strings. The SQL is sent as written, so a `:` in it is not read as a parameter. Raises an error if the query fails." },
+  "sqlQueryParams": { "signature": "sqlQueryParams(connection, sql, params)", "doc": "Like `sqlQuery`, with parameters: write `:p0`, `:p1`, ... in `sql` and pass their values in the `params` array, in order. Use this for any value that comes from outside the script." },
+  "sqlExec": { "signature": "sqlExec(connection, sql)", "doc": "Runs a statement that returns no rows (INSERT, UPDATE, DDL, ...). Returns a dictionary: `error` (`nil` or the message), `cancelled`, `rowsAffected`, `elapsedMs`." }
+}

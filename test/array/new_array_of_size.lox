@@ -1,0 +1,33 @@
+// newArrayOfSize(count, value) fills a fresh array with `count` copies of `value`
+
+var a = newArrayOfSize(5, 0);
+print arrayLen(a); // expect: 5
+print a[0]; // expect: 0
+print a[4]; // expect: 0
+
+// Boolean fill (the pool-init idiom)
+var b = newArrayOfSize(3, false);
+print b[0]; // expect: false
+print b[2]; // expect: false
+
+// String fill
+var s = newArrayOfSize(2, "x");
+print s[0]; // expect: x
+print s[1]; // expect: x
+
+// Zero count returns empty array
+var e = newArrayOfSize(0, 99);
+print arrayLen(e); // expect: 0
+
+// Independent arrays each call (no shared state)
+var p = newArrayOfSize(2, false);
+var q = newArrayOfSize(2, false);
+p[0] = true;
+print q[0]; // expect: false
+
+// Nil fill works
+var n = newArrayOfSize(2, nil);
+print n[0]; // expect: nil
+
+// arrayLen matches
+print arrayLen(newArrayOfSize(100, 7)); // expect: 100

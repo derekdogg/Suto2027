@@ -1,0 +1,19 @@
+// note(freq, ms) returns a 3-element [freq, ms, WAVE_PULSE] array
+
+var n = note(440, 200);
+print arrayLen(n); // expect: 3
+print n[0]; // expect: 440
+print n[1]; // expect: 200
+print n[2]; // expect: 0
+
+// Passing 0 freq is legal (rest); prefer rest() for readability though
+var r = note(0, 100);
+print r[0]; // expect: 0
+print r[1]; // expect: 100
+print r[2]; // expect: 0
+
+// Independent arrays each call
+var a = note(440, 100);
+var b = note(880, 100);
+a[0] = 1;
+print b[0]; // expect: 880

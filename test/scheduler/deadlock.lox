@@ -1,0 +1,8 @@
+// Two tasks waiting for each other can never finish: run() says so instead
+// of sleeping forever.
+var sched = require("scheduler");
+var a = nil;
+var b = nil;
+a = sched.spawn(fun() { sched.yield(); sched.waitFor(b); });
+b = sched.spawn(fun() { sched.yield(); sched.waitFor(a); });
+sched.run(); // expect runtime error: run(): every task is waiting for another task (waitFor), so none can finish.

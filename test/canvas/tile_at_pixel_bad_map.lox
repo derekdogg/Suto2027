@@ -1,0 +1,2 @@
+// drawTilemap rejects anything that isn't a Tilemap (old integer ids included)
+drawTilemap(999, 0, 0); // expect runtime error: drawTilemap() argument 1 must be a Tilemap.

@@ -1,0 +1,12 @@
+// dot(ax, ay, bx, by) = ax*bx + ay*by
+
+print dot(1, 0, 1, 0); // expect: 1
+print dot(1, 0, 0, 1); // expect: 0
+print dot(1, 0, -1, 0); // expect: -1
+print dot(3, 4, 2, 1); // expect: 10
+
+// Sign tells which half-plane relative to a facing vector.
+// facingRight = 1, facingUp = 0. Target in front -> positive.
+var facingRight = 1; var facingUp = 0;
+print dot(facingRight, facingUp, 5, 3) > 0; // expect: true
+print dot(facingRight, facingUp, -5, 3) > 0; // expect: false

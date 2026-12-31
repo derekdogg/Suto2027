@@ -1,0 +1,42 @@
+// Test: dispatch ordering within a single frame.
+// Key, mouse button, click and move events fire in the order they
+// happened; held keys fire after all of them. (They used to be grouped
+// by kind: keys, then buttons, then moves.)
+
+var log = "";
+
+onKeyPressed(fun(key) {
+  log = log + "kp:" + key + " ";
+});
+
+onKeyReleased(fun(key) {
+  log = log + "kr:" + key + " ";
+});
+
+onMouseDown(fun(btn, x, y) {
+  log = log + "md:" + str(btn) + " ";
+});
+
+onMouseUp(fun(btn, x, y) {
+  log = log + "mu:" + str(btn) + " ";
+});
+
+onMouseMove(fun(x, y) {
+  log = log + "mm:" + str(x) + "," + str(y) + " ";
+});
+
+onKeyHeld(fun(key) {
+  log = log + "kh:" + key + " ";
+});
+
+// Queue a mix of events
+simulateKeyDown("a");
+simulateMouseDown(0, 10, 20);
+simulateMouseMove(50, 60);
+simulateKeyDown("b");
+simulateMouseUp(0, 30, 40);
+processEvents();
+
+// Expected order: as queued, then held keys (a, b alphabetical since
+// the held list is sorted)
+print log + "|"; // expect: kp:a md:0 mm:50,60 kp:b mu:0 kh:a kh:b |

@@ -1,0 +1,17 @@
+// A runtime error inside a fiber that was resumed from a NESTED Run
+// (via invoke() -> InvokeCallback) must leave the outer VM state
+// consistent. If Run's finally didn't restore the entry context, VM.Stack
+// / VM.Frames / VM.CurrentFiber would still point at the failed fiber when
+// control returns to the outer RunLoop, and subsequent stack/frame ops
+// would corrupt state before the error could be reported cleanly.
+
+fun failingFiber() {
+  var bad = 1 / "x";   // "Operands must be numbers." while running as a fiber
+}
+
+fun cb() {
+  var f = newFiber(failingFiber);
+  fiberResume(f);      // fiber dies inside a nested Run; VM.* was left on it
+}
+
+invoke(cb);            // expect runtime error: Operands must be numbers.

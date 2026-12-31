@@ -1,0 +1,30 @@
+// Matrix #15: non-closure arguments and wrong closure arities are clean
+// runtime errors from tryCatch itself, flagged BEFORE the body runs — and
+// therefore catchable by an enclosing tryCatch like any other error.
+
+var m1 = tryCatch(fun() { tryCatch("not a function", fun(e) {}); },
+                  fun(e) { return e["message"]; });
+print m1; // expect: tryCatch() body must be a function.
+
+var m2 = tryCatch(fun() { tryCatch(fun() {}, "nope"); },
+                  fun(e) { return e["message"]; });
+print m2; // expect: tryCatch() handler must be a function.
+
+var m3 = tryCatch(fun() { tryCatch(fun(a) { return a; }, fun(e) {}); },
+                  fun(e) { return e["message"]; });
+print m3; // expect: tryCatch() body must take no arguments.
+
+var m4 = tryCatch(fun() { tryCatch(fun() {}, fun() {}); },
+                  fun(e) { return e["message"]; });
+print m4; // expect: tryCatch() handler must take exactly 1 argument (err).
+
+// Wrong argument count is the standard native arity error.
+var m5 = tryCatch(fun() { tryCatch(fun() {}); },
+                  fun(e) { return e["message"]; });
+print m5; // expect: tryCatch() takes exactly 2 arguments.
+
+// The body provably never ran when validation failed.
+var bodyRan = false;
+tryCatch(fun() { tryCatch(fun() { bodyRan = true; }, "bad handler"); },
+         fun(e) {});
+print bodyRan; // expect: false

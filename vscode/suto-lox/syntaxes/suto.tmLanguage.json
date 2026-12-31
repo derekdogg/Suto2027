@@ -1,0 +1,475 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "Suto",
+  "scopeName": "source.suto",
+  "fileTypes": [
+    "lox"
+  ],
+  "patterns": [
+    {
+      "include": "#comments"
+    },
+    {
+      "include": "#strings"
+    },
+    {
+      "include": "#numbers"
+    },
+    {
+      "include": "#for-in"
+    },
+    {
+      "include": "#range"
+    },
+    {
+      "include": "#function-declaration"
+    },
+    {
+      "include": "#record-declaration"
+    },
+    {
+      "include": "#variable-declaration"
+    },
+    {
+      "include": "#arrow-parameters"
+    },
+    {
+      "include": "#keywords"
+    },
+    {
+      "include": "#constants"
+    },
+    {
+      "include": "#member"
+    },
+    {
+      "include": "#builtins"
+    },
+    {
+      "include": "#function-call"
+    },
+    {
+      "include": "#operators"
+    },
+    {
+      "include": "#punctuation"
+    },
+    {
+      "include": "#identifier"
+    }
+  ],
+  "repository": {
+    "comments": {
+      "patterns": [
+        {
+          "name": "comment.block.suto",
+          "begin": "/\\*",
+          "end": "\\*/",
+          "beginCaptures": {
+            "0": {
+              "name": "punctuation.definition.comment.begin.suto"
+            }
+          },
+          "endCaptures": {
+            "0": {
+              "name": "punctuation.definition.comment.end.suto"
+            }
+          }
+        },
+        {
+          "name": "comment.line.double-slash.suto",
+          "begin": "//",
+          "end": "$",
+          "beginCaptures": {
+            "0": {
+              "name": "punctuation.definition.comment.suto"
+            }
+          }
+        }
+      ]
+    },
+    "strings": {
+      "name": "string.quoted.double.suto",
+      "begin": "\"",
+      "end": "\"(?!\")",
+      "beginCaptures": {
+        "0": {
+          "name": "punctuation.definition.string.begin.suto"
+        }
+      },
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.definition.string.end.suto"
+        }
+      },
+      "patterns": [
+        {
+          "name": "constant.character.escape.suto",
+          "match": "\"\""
+        },
+        {
+          "name": "constant.character.escape.suto",
+          "match": "\\\\[ntr\\\\\"0$]"
+        },
+        {
+          "name": "invalid.illegal.unknown-escape.suto",
+          "match": "\\\\."
+        },
+        {
+          "include": "#interpolation"
+        }
+      ]
+    },
+    "interpolation": {
+      "name": "meta.embedded.line.suto",
+      "begin": "\\$\\{",
+      "end": "\\}",
+      "beginCaptures": {
+        "0": {
+          "name": "punctuation.section.embedded.begin.suto"
+        }
+      },
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.section.embedded.end.suto"
+        }
+      },
+      "patterns": [
+        {
+          "include": "#interpolation-braces"
+        },
+        {
+          "include": "$self"
+        }
+      ]
+    },
+    "interpolation-braces": {
+      "begin": "\\{",
+      "end": "\\}",
+      "beginCaptures": {
+        "0": {
+          "name": "punctuation.section.block.begin.suto"
+        }
+      },
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.section.block.end.suto"
+        }
+      },
+      "patterns": [
+        {
+          "include": "#interpolation-braces"
+        },
+        {
+          "include": "$self"
+        }
+      ]
+    },
+    "numbers": {
+      "patterns": [
+        {
+          "name": "constant.numeric.hex.suto",
+          "match": "\\b0[xX][0-9a-fA-F]+\\b"
+        },
+        {
+          "name": "constant.numeric.decimal.suto",
+          "match": "\\b[0-9]+(?:\\.[0-9]+)?(?:[eE][+-]?[0-9]+)?\\b"
+        }
+      ]
+    },
+    "function-declaration": {
+      "comment": "fun name(a, b)  and anonymous  fun(a, b)",
+      "begin": "\\b(fun)\\b\\s*([A-Za-z_][A-Za-z0-9_]*)?\\s*(\\()",
+      "end": "\\)",
+      "beginCaptures": {
+        "1": {
+          "name": "storage.type.function.suto"
+        },
+        "2": {
+          "name": "entity.name.function.suto"
+        },
+        "3": {
+          "name": "punctuation.definition.parameters.begin.suto"
+        }
+      },
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.definition.parameters.end.suto"
+        }
+      },
+      "patterns": [
+        {
+          "include": "#comments"
+        },
+        {
+          "name": "variable.parameter.suto",
+          "match": "\\b[A-Za-z_][A-Za-z0-9_]*\\b"
+        },
+        {
+          "name": "punctuation.separator.parameter.suto",
+          "match": ","
+        }
+      ]
+    },
+    "record-declaration": {
+      "comment": "record Name(field, field);",
+      "begin": "\\b(record)\\b\\s*([A-Za-z_][A-Za-z0-9_]*)\\s*(\\()",
+      "end": "\\)",
+      "beginCaptures": {
+        "1": {
+          "name": "storage.type.record.suto"
+        },
+        "2": {
+          "name": "entity.name.type.record.suto"
+        },
+        "3": {
+          "name": "punctuation.definition.parameters.begin.suto"
+        }
+      },
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.definition.parameters.end.suto"
+        }
+      },
+      "patterns": [
+        {
+          "include": "#comments"
+        },
+        {
+          "name": "variable.other.property.suto",
+          "match": "\\b[A-Za-z_][A-Za-z0-9_]*\\b"
+        },
+        {
+          "name": "punctuation.separator.parameter.suto",
+          "match": ","
+        }
+      ]
+    },
+    "variable-declaration": {
+      "match": "\\b(var)\\b\\s*([A-Za-z_][A-Za-z0-9_]*)?",
+      "captures": {
+        "1": {
+          "name": "storage.type.var.suto"
+        },
+        "2": {
+          "name": "variable.other.declaration.suto"
+        }
+      }
+    },
+    "arrow-parameters": {
+      "patterns": [
+        {
+          "comment": "x => ...",
+          "match": "\\b([A-Za-z_][A-Za-z0-9_]*)\\s*(=>)",
+          "captures": {
+            "1": {
+              "name": "variable.parameter.suto"
+            },
+            "2": {
+              "name": "storage.type.function.arrow.suto"
+            }
+          }
+        },
+        {
+          "comment": "(a, b) => ...  and  () => ...",
+          "begin": "(\\()(?=\\s*(?:[A-Za-z_][A-Za-z0-9_]*\\s*(?:,\\s*[A-Za-z_][A-Za-z0-9_]*\\s*)*)?\\)\\s*=>)",
+          "end": "(\\))\\s*(=>)",
+          "beginCaptures": {
+            "1": {
+              "name": "punctuation.definition.parameters.begin.suto"
+            }
+          },
+          "endCaptures": {
+            "1": {
+              "name": "punctuation.definition.parameters.end.suto"
+            },
+            "2": {
+              "name": "storage.type.function.arrow.suto"
+            }
+          },
+          "patterns": [
+            {
+              "name": "variable.parameter.suto",
+              "match": "\\b[A-Za-z_][A-Za-z0-9_]*\\b"
+            },
+            {
+              "name": "punctuation.separator.parameter.suto",
+              "match": ","
+            }
+          ]
+        }
+      ]
+    },
+    "keywords": {
+      "patterns": [
+        {
+          "name": "keyword.control.conditional.suto",
+          "match": "\\b(if|else)\\b"
+        },
+        {
+          "name": "keyword.control.loop.suto",
+          "match": "\\b(while|for)\\b"
+        },
+        {
+          "name": "keyword.control.flow.suto",
+          "match": "\\breturn\\b"
+        },
+        {
+          "name": "keyword.operator.logical.suto",
+          "match": "\\b(and|or)\\b"
+        },
+        {
+          "name": "keyword.other.print.suto",
+          "match": "\\bprint\\b"
+        },
+        {
+          "name": "storage.type.function.suto",
+          "match": "\\bfun\\b"
+        },
+        {
+          "name": "storage.type.var.suto",
+          "match": "\\bvar\\b"
+        },
+        {
+          "name": "storage.type.record.suto",
+          "match": "\\brecord\\b"
+        },
+        {
+          "name": "storage.type.class.suto",
+          "match": "\\bclass\\b"
+        },
+        {
+          "name": "variable.language.suto",
+          "match": "\\b(this|super)\\b"
+        }
+      ]
+    },
+    "constants": {
+      "patterns": [
+        {
+          "name": "constant.language.boolean.suto",
+          "match": "\\b(true|false)\\b"
+        },
+        {
+          "name": "constant.language.null.suto",
+          "match": "\\bnil\\b"
+        }
+      ]
+    },
+    "member": {
+      "patterns": [
+        {
+          "comment": "d.Has(k), JSON.parse(s)",
+          "match": "(\\.)\\s*([A-Za-z_][A-Za-z0-9_]*)\\s*(?=\\()",
+          "captures": {
+            "1": {
+              "name": "punctuation.accessor.suto"
+            },
+            "2": {
+              "name": "entity.name.function.member.suto"
+            }
+          }
+        },
+        {
+          "comment": "p.x",
+          "match": "(\\.)\\s*([A-Za-z_][A-Za-z0-9_]*)",
+          "captures": {
+            "1": {
+              "name": "punctuation.accessor.suto"
+            },
+            "2": {
+              "name": "variable.other.property.suto"
+            }
+          }
+        }
+      ]
+    },
+    "builtins": {
+      "comment": "Generated from the defineNative calls by scripts/update-natives.js; do not edit by hand.",
+      "name": "support.function.builtin.suto",
+      "match": "\\b(?:abort|abs|addComboItem|addRadioItem|angleTo|appendFile|approach|arrayClear|arrayContains|arrayCountTrue|arrayFill|arrayFindFalse|arrayFindTrue|arrayGet|arrayIndexOf|arrayInsert|arrayJoin|arrayLen|arrayPop|arrayPush|arrayRemove|arrayReverse|arraySet|arraySort|assert|auAnalyze|auAt|auBeat|auBeatTime|auBus|auCancel|auEffect|auGainReduction|auHzToMidi|auInstrument|auMaster|auMeter|auMidiToHz|auNextBeat|auNote|auNoteOff|auNoteOn|auNow|auOffline|auOnBeat|auOnsets|auPattern|auPatternLength|auPlay|auPlayPattern|auPoll|auRender|auSaveWav|auSet|auSetBus|auSetEffect|auSetSend|auStart|auStats|auStop|auStopAll|auStopPattern|auTempo|auWait|bool|buttonClicked|buttonEnabled|buttonHover|buttonPressed|buttonVisible|bytesAllocated|callWith|canvasHash|canvasHeight|canvasWidth|ceil|chance|charAt|charCode|chdir|chr|circlesOverlap|clamp|clearCanvas|clearClipRect|clearComboItems|clearRadioItems|clearWidgets|clock|closeTail|collectGarbage|comboChanged|comboItemCount|cos|createAnimation|createButton|createCombo|createDir|createEdit|createFont|createImage|createRadioGroup|createSpriteSheet|createTilemap|dateAddDays|dateAddSeconds|dateDiffDays|dateDiffSeconds|dateFormat|dateParse|degToRad|dictDelete|dictGet|dictHas|dictKeys|dictNew|dictSet|dictSize|dictValues|directoryExists|displayRefreshHz|dist|distSquared|dot|drawCircle|drawImage|drawImageEx|drawImageRotated|drawImageScaled|drawLine|drawLineAA|drawNineSlice|drawPixel|drawPixels|drawRect|drawText|drawTextCentered|drawTextEx|drawTilemap|drawTriangle|drawTriangleAA|drawWidgets|dwmFramesDropped|dwmFramesLate|dwmFramesMissed|editChanged|editSubmitted|env|error|exec|execLive|execLiveTimeout|execResult|fiberIsDone|fiberResume|fiberStatus|fiberYield|fileExists|fileModified|fileSize|fillCircle|fillRect|fillTriangle|floor|fmod|focusedWidget|focusWidget|freeButton|freeWidget|gcCollectionCount|gcNextThreshold|getClipboard|getComboIndex|getComboText|getCwd|getEditText|getPixel|getRadioIndex|getRadioText|hideProgress|httpRequest|httpStart|includeTrailingBackslash|indexOf|internTableStats|invoke|ioCancel|ioPending|ioPoll|ioWait|keyHeld|keyPressed|lastCallbackMs|length|lengthSquared|lerp|listFiles|loadEnv|loadImage|loopOverheadMs|lower|loxClasses|loxClassInfo|loxObjectInfo|loxObjects|makeOperator|makePatch|max|md5|measureText|min|mouseClicked|mouseDown|mouseX|mouseY|newArray|newArrayOfSize|newFiber|note|noteW|now|num|numToString|objectsAllocated|onClick|onFrame|onKeyHeld|onKeyPressed|onKeyReleased|onMouseDown|onMouseMove|onMouseUp|openTail|pcall|pick|playNoise|playSequence|playSweep|playTone|pointInCircle|pointInRect|pow|present|presentComposeDelta|presentFlushFailed|presentFlushMs|presentFlushResult|presentGdiFlushFailed|presentGdiFlushMs|presentGdiMs|presentVBlankDelta|presentVBlankPhaseMs|presentWaitMode|presentWaitMs|processEvents|processMemoryBytes|processMessages|radioChanged|radioItemCount|radToDeg|random|randomFloat|randomInt|rawDtMs|readCsv|readFile|readFileFrom|readLines|readTail|rectsOverlap|require|resetDrawState|rest|rgb|rgba|round|runGameLoop|saveCanvasPNG|scriptDir|setAlpha|setBlendMode|setButtonBounds|setButtonCaption|setButtonEnabled|setButtonOnClick|setButtonVisible|setCamera|setCanvasSize|setClipboard|setClipRect|setColor|setComboIndex|setComboOnChange|setEditMaxLength|setEditOnChange|setEditOnSubmit|setEditText|setFont|setPresentWait|setProgress|setRadioIndex|setRadioOnChange|setTarget|setTint|setWidgetBounds|setWidgetCaption|setWidgetEnabled|setWidgetVisible|sign|simulateChars|simulateFocusLost|simulateKeyDown|simulateKeyUp|simulateMouseDown|simulateMouseMove|simulateMouseUp|sin|sleepMs|soundStats|split|sqlClose|sqlConnect|sqlEach|sqlExec|sqlQuery|sqlQueryParams|sqrt|stopGameLoop|stopSequence|str|strCompare|strContains|strEndsWith|StringList|strlen|strRepeat|strReplace|strStartsWith|substr|synthChannelFreq|synthNoteOff|synthNoteOn|synthPatch|synthSetPatch|systemFont|tailSize|testHttpServerStart|textSize|today|trim|tryCatch|type|updateWidgets|upper|utcNow|vmCallDepth|vmFramesMax|vmOpenUpvalues|vmStackCapacity|vmStackDepth|vmStackMax|vsInstallPath|widgetCount|widgetEnabled|widgetExists|widgetVisible|wrap|writeCsv|writeFile)\\b(?=\\s*\\()"
+    },
+    "function-call": {
+      "match": "\\b([A-Za-z_][A-Za-z0-9_]*)\\s*(?=\\()",
+      "captures": {
+        "1": {
+          "name": "entity.name.function.call.suto"
+        }
+      }
+    },
+    "operators": {
+      "patterns": [
+        {
+          "name": "storage.type.function.arrow.suto",
+          "match": "=>"
+        },
+        {
+          "name": "keyword.operator.assignment.compound.suto",
+          "match": "[-+*/]="
+        },
+        {
+          "name": "keyword.operator.comparison.suto",
+          "match": "==|!=|<=|>=|<|>"
+        },
+        {
+          "name": "keyword.operator.assignment.suto",
+          "match": "="
+        },
+        {
+          "name": "keyword.operator.logical.suto",
+          "match": "!"
+        },
+        {
+          "name": "keyword.operator.arithmetic.suto",
+          "match": "[-+*/%]"
+        }
+      ]
+    },
+    "punctuation": {
+      "patterns": [
+        {
+          "name": "punctuation.terminator.statement.suto",
+          "match": ";"
+        },
+        {
+          "name": "punctuation.separator.comma.suto",
+          "match": ","
+        },
+        {
+          "name": "punctuation.separator.key-value.suto",
+          "match": ":"
+        },
+        {
+          "name": "punctuation.accessor.suto",
+          "match": "\\."
+        }
+      ]
+    },
+    "identifier": {
+      "name": "variable.other.readwrite.suto",
+      "match": "\\b[A-Za-z_][A-Za-z0-9_]*\\b"
+    },
+    "for-in": {
+      "comment": "for (x in seq) / for (var x in a..b): `in` is a keyword only here",
+      "match": "\\b(for)\\s*(\\()\\s*(?:(var)\\s+)?([A-Za-z_][A-Za-z0-9_]*)\\s+(in)\\b",
+      "captures": {
+        "1": {
+          "name": "keyword.control.loop.suto"
+        },
+        "3": {
+          "name": "storage.type.var.suto"
+        },
+        "4": {
+          "name": "variable.other.declaration.suto"
+        },
+        "5": {
+          "name": "keyword.control.loop.suto"
+        }
+      }
+    },
+    "range": {
+      "name": "keyword.operator.range.suto",
+      "match": "\\.\\.\\.?"
+    }
+  }
+}

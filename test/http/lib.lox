@@ -1,0 +1,38 @@
+// lib/http.lox helpers against the local test server.
+var http = require("http");
+var base = "http://127.0.0.1:" + str(testHttpServerStart());
+
+var r = http.get(base + "/echo");
+print r["status"];                          // expect: 200
+
+r = http.post(base + "/echo", "a=1&b=2", "application/x-www-form-urlencoded");
+print r["ok"];                              // expect: true
+print indexOf(r["body"], "\"body\":\"a=1&b=2\"") > 0; // expect: true
+
+// getJson parses the reply and sends Accept: application/json.
+var data = http.getJson(base + "/json");
+print data["nested"]["ok"];                 // expect: true
+print http.getJson(base + "/echo")["headers"]["accept"]; // expect: application/json
+
+// postJson sends JSON and parses the JSON reply (here the server's echo).
+var echo = http.postJson(base + "/echo", ["name": "Ada", "n": [1, 2]]);
+print echo["method"];                       // expect: POST
+print echo["body"];                         // expect: {"n":[1,2],"name":"Ada"}
+print echo["headers"]["content-type"];      // expect: application/json; charset=utf-8
+print http.sendJson("PUT", base + "/echo", nil)["method"]; // expect: PUT
+
+// An empty 2xx body gives nil.
+print http.getJson(base + "/status/204");   // expect: nil
+
+// Non-2xx statuses raise, with the status and the start of the body.
+var e = pcall(() => http.getJson(base + "/status/404"));
+print e["error"]["message"] == "HTTP: GET " + base + "/status/404 returned 404 Not Found: status 404"; // expect: true
+e = pcall(() => http.postJson(base + "/status/500", [1]));
+print indexOf(e["error"]["message"], "HTTP: POST ") == 0;    // expect: true
+
+// A 2xx body that isn't JSON raises the JSON error.
+e = pcall(() => http.getJson(base + "/latin1"));
+print indexOf(e["error"]["message"], "JSON: ") == 0;         // expect: true
+
+// request() passes options straight through.
+print http.request(["url": base + "/redirect/1", "followRedirects": false])["status"]; // expect: 302

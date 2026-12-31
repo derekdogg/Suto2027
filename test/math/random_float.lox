@@ -1,0 +1,25 @@
+// randomFloat(lo, hi) returns float in [lo, hi)
+
+// 100 draws should all be in range
+var i = 0;
+var allInRange = true;
+while (i < 100) {
+  var x = randomFloat(2.5, 7.5);
+  if (x < 2.5 or x >= 7.5) allInRange = false;
+  i = i + 1;
+}
+print allInRange; // expect: true
+
+// Degenerate range: hi <= lo returns lo
+print randomFloat(5, 5); // expect: 5
+print randomFloat(10.5, 3.2); // expect: 10.5
+
+// Negative range works
+i = 0;
+var negRangeOk = true;
+while (i < 20) {
+  var x = randomFloat(-10, -5);
+  if (x < -10 or x >= -5) negRangeOk = false;
+  i = i + 1;
+}
+print negRangeOk; // expect: true

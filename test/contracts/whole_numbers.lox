@@ -1,0 +1,49 @@
+// Contract sweep (fuzz/sweep.ps1): natives that take an index, a count or a
+// size quietly truncated fractions and turned nan into 0, so
+// arrayGet(a, 0/0) read a[0], "ab".Repeat(2.5) gave "abab" and
+// chr(65.5) gave "A". Now each must be a whole number, the same as a[i].
+fun msg(f) { var r = pcall(f); if (r["ok"]) return "ok: " + str(r["value"]); return r["error"]["message"]; }
+var a = [10, 20, 30];
+
+print msg(fun() { return arrayGet(a, 0/0); }); // expect: arrayGet() index must be a whole number, got nan.
+print msg(fun() { return a.Get(1.5); }); // expect: arrayGet() index must be a whole number, got 1.5.
+print msg(fun() { return arraySet(a, -0.5, 1); }); // expect: arraySet() index must be a whole number, got -0.5.
+print msg(fun() { return arrayRemove(a, 1/0); }); // expect: arrayRemove() index must be a whole number, got inf.
+print msg(fun() { return a.Insert(0.5, 1); }); // expect: arrayInsert() index must be a whole number, got 0.5.
+print msg(fun() { return newArrayOfSize(2.5, 0); }); // expect: newArrayOfSize() count must be a whole number, got 2.5.
+print a; // expect: [10, 20, 30]
+
+print msg(fun() { return charAt("abc", 0/0); }); // expect: charAt() index must be a whole number, got nan.
+print msg(fun() { return "abc".CharCode(1.5); }); // expect: charCode() index must be a whole number, got 1.5.
+print msg(fun() { return substr("abcdef", 1.5, 2); }); // expect: substr() start must be a whole number, got 1.5.
+print msg(fun() { return substr("abcdef", 1, 0/0); }); // expect: substr() length must be a whole number, got nan.
+print msg(fun() { return indexOf("abcabc", "b", 0/0); }); // expect: indexOf() start index must be a whole number, got nan.
+print msg(fun() { return "ab".Repeat(2.5); }); // expect: Repeat() count must be a whole number, got 2.5.
+print msg(fun() { return chr(65.5); }); // expect: chr() code point must be a whole number, got 65.5.
+print msg(fun() { return a[1.5]; }); // expect: Array index must be a whole number, got 1.5.
+print msg(fun() { return "abc"[-0.5]; }); // expect: String index must be a whole number, got -0.5.
+print msg(fun() { return a[0.5..2]; }); // expect: Slice bounds must be whole numbers, got 0.5 and 2.
+
+// Whole numbers, negative indices and big counts behave as before.
+print a.Get(2); // expect: 30
+print a[-1]; // expect: 30
+print "ab".Repeat(3); // expect: ababab
+print chr(65); // expect: A
+print indexOf("abcabc", "b", 2); // expect: 4
+print msg(fun() { return arrayGet(a, 4294967296); }); // expect: Array index 4294967296 out of bounds [0, 2].
+
+// Graphics and dates: sizes must be whole, nan colours and dates are errors,
+// and a huge text scale is capped instead of overflowing.
+print msg(fun() { return createImage(1.5, 2); }); // expect: createImage() width must be a whole number, got 1.5.
+print msg(fun() { return createTilemap(2, 2, 1/0, 8); }); // expect: createTilemap() tileW must be a whole number, got inf.
+print msg(fun() { return createTilemap(2, 2, 1e9, 8); }); // expect: createTilemap() arguments must be positive (tiles at most 4096 pixels, at most 16M cells).
+print msg(fun() { return setCanvasSize(0/0, 100); }); // expect: setCanvasSize() width must be a whole number, got nan.
+print msg(fun() { return mouseDown(0.5); }); // expect: mouseDown() button must be a whole number, got 0.5.
+print msg(fun() { return rgb(0/0, 1, 1); }); // expect: rgb() values must be in the range 0..255.
+print rgb(127.9, 0, 0) == rgb(127, 0, 0); // expect: true
+print msg(fun() { return setAlpha(0/0); }); // expect: setAlpha() alpha must be a number 0..255, got nan.
+print msg(fun() { return clearCanvas(0/0); }); // expect: clearCanvas() color must be a number (0xRRGGBB or 0xAARRGGBB), got nan.
+print measureText("abc", 1e308) == measureText("abc", 256); // expect: true
+print measureText("abc", 1e308) > 0; // expect: true
+print msg(fun() { return dateAddDays(today(), 1/0); }); // expect: dateAddDays() datetime is out of range (years 1 to 9999).
+print msg(fun() { return dateDiffDays(0/0, 1); }); // expect: dateDiffDays() datetime is out of range (years 1 to 9999).

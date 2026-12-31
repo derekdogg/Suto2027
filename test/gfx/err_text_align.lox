@@ -1,0 +1,2 @@
+// align values are checked
+drawTextEx(0, 0, "hi", ["align": "middle"]); // expect runtime error: drawTextEx() option "align" must be "left", "center" or "right".

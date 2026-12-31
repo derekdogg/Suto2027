@@ -1,0 +1,32 @@
+name: Validate
+
+on:
+  push:
+    branches: [ main, dev ]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  extension:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: npm ci
+        working-directory: vscode/suto-lox
+      - run: npm test
+        working-directory: vscode/suto-lox
+
+  repository:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: No build output committed
+        run: |
+          if git ls-files | grep -Ei '\.(dcu|exe|dll|res|vsix)$'; then
+            echo "Build output is committed (listed above)"; exit 1
+          fi

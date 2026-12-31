@@ -1,0 +1,29 @@
+// GC stress while a fiber is suspended: repeated collections between yields
+// must not free anything the parked fiber's stack keeps alive. Single-shot
+// GC often looks clean because young objects aren't yet reclaimable; the
+// interesting bugs (missed roots in MarkFiber / RootSaved walks) surface
+// only across multiple collections while the fiber stays suspended.
+
+fun script() {
+  var payload = "alive-" + str(999);
+  var buddy = payload + "-buddy";
+  fiberYield();
+  collectGarbage();
+  collectGarbage();
+  collectGarbage();
+  print payload;     // expect: alive-999
+  print buddy;       // expect: alive-999-buddy
+  fiberYield();
+  collectGarbage();
+  collectGarbage();
+  print payload;     // expect: alive-999
+}
+
+var f = newFiber(script);
+fiberResume(f);      // run to first yield; two heap strings parked on stack
+collectGarbage();
+collectGarbage();
+collectGarbage();
+fiberResume(f);
+fiberResume(f);
+print fiberStatus(f); // expect: done

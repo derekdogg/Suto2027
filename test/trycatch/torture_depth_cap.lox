@@ -1,0 +1,34 @@
+// TORTURE: the nested-callback depth cap (MAX_RUN_DEPTH = 64). Each nested
+// Run() burns ~5-6KB of HOST stack, which no VM-level cap protects; a 1MB
+// thread stack died around 170 levels. The cap turns that EStackOverflow
+// (or worse — pre-HostFaulted, tryCatch would resume on the poisoned stack
+// and AV) into a clean, catchable runtime error.
+
+fun cwNest(n) {
+  if (n <= 0) return 0;
+  return callWith(fun(m) { return cwNest(m - 1) + 1; }, n);
+}
+var msg = tryCatch(fun() { return cwNest(500); }, fun(e) { return e["message"]; });
+print msg; // expect: Too many nested native callbacks (max 64).
+
+// pcall reports the same failure through its result dict.
+var r = pcall(fun() { return cwNest(500); });
+print r["ok"]; // expect: false
+var e = r["error"];
+print e["message"]; // expect: Too many nested native callbacks (max 64).
+
+// A tryCatch tower deeper than the cap recovers at the deepest protector
+// that could still run: with MAX_RUN_DEPTH 64 the top-level Run is depth 1,
+// 62 towers get protected bodies, the 63rd body's InvokeCallback is refused,
+// so the catching level's n = 200 - 62 = 138. (Update alongside the cap.)
+fun tcNest(n) {
+  if (n <= 0) return "bottom";
+  return tryCatch(fun() { return tcNest(n - 1); }, fun(e) { return n; });
+}
+print tcNest(200); // expect: 138
+
+// Under the cap, the same tower runs to the bottom untouched.
+print tcNest(40); // expect: bottom
+
+// And the VM is still healthy afterwards.
+print tcNest(40); // expect: bottom

@@ -1,0 +1,14 @@
+// Matrix #1: body succeeds — tryCatch yields the body's return value and
+// the handler never runs.
+
+var handlerRan = false;
+var v = tryCatch(
+  fun() { return 42; },
+  fun(err) { handlerRan = true; return -1; }
+);
+print v;          // expect: 42
+print handlerRan; // expect: false
+
+// Works as a pure statement too (return value ignored).
+tryCatch(fun() { print "body"; }, fun(err) { print "handler"; });
+// expect: body

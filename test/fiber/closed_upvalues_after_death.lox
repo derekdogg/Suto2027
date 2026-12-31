@@ -1,0 +1,19 @@
+// Closures returned from a fiber body must have their open upvalues closed
+// when the fiber dies. Otherwise a later call would read a freed stack
+// slot (crash) or a reused one (garbage value).
+
+fun script() {
+  var x = "hello";
+  fun peek() { return x; }
+  fiberYield(peek);   // hand out the closure while x is still an OPEN upvalue
+  x = "world";        // mutate BEFORE returning so we can tell when close ran
+  return peek;        // fiber ends here -- upvalues MUST close now
+}
+
+var f = newFiber(script);
+var earlyPeek = fiberResume(f);   // captured while fiber suspended (open upvalue)
+var latePeek  = fiberResume(f);   // captured after return (closed upvalue)
+print fiberStatus(f);             // expect: done
+// Both refer to the SAME closure; both must see the closed-at-exit value.
+print earlyPeek();                // expect: world
+print latePeek();                 // expect: world

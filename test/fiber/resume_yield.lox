@@ -1,0 +1,24 @@
+// Core fiber round-trip: values flow both ways.
+// resume(f, v) delivers v as the result of the fiber's yield;
+// yield(v) delivers v as the result of the resumer's resume.
+
+fun script() {
+  print "fiber: start";
+  var got = fiberYield(1);        // suspend; 1 goes to the resumer
+  print "fiber: got " + str(got);
+  var got2 = fiberYield(2);
+  print "fiber: got " + str(got2);
+  return 3;
+}
+
+var f = newFiber(script);
+print fiberStatus(f);             // expect: new
+print fiberResume(f);             // expect: fiber: start
+                                  // expect: 1
+print fiberStatus(f);             // expect: suspended
+print fiberResume(f, "a");        // expect: fiber: got a
+                                  // expect: 2
+print fiberResume(f, "b");        // expect: fiber: got b
+                                  // expect: 3
+print fiberStatus(f);             // expect: done
+print fiberIsDone(f);             // expect: true

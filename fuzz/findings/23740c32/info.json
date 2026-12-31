@@ -1,0 +1,15 @@
+{
+  "id": "23740c32",
+  "status": "fixed",
+  "severity": "medium",
+  "kind": "hang",
+  "message": "no result after the timeout",
+  "signature": "hang|gen",
+  "build": "checked",
+  "source": "(generated game, seed 541860361)",
+  "mutations": "gen-game",
+  "firstSeen": "2026-12-26 18:54",
+  "lastSeen": "2026-12-26 19:31",
+  "hits": 55,
+  "notes": "Seen again 2026-12-26 19:21 after being marked fixed. A real hang, not slowness: drawLine(160, y, -2147483649, ...) on a 1-pixel-high canvas. GfxRaster.ClipLine did its intersection sums in Integer, which overflowed for an endpoint near -2^31 (where AsInteger now saturates 1e308-style values), so the Cohen-Sutherland loop bounced forever. Same family: drawLineAA/drawTriangleAA stepped over every column of a far endpoint (hang), fillCircle/drawCircle/drawRect looped once per unit of a 2^31 size (seconds). Fixed on fix/fuzz-findings: Double clip maths with a pass cap, Liang-Barsky float clip for AA lines (1024 px margin, so on-canvas drawings keep their pixels), Int64 bounds and clip-limited loops for rects and circles, a row-by-row path for circles past 4096 px. Test: test/fuzz/23740c32_gfx_extremes.lox. Reopened in round 8 by drawRect(x, 2147483647, 5, 5): the first fix still computed Y + 1 in 32 bits, so the side-edge loop started at -2^31; now Int64, and setClipRect sums too."
+}

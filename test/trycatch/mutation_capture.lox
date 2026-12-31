@@ -1,0 +1,11 @@
+// Matrix #14: the lambda boundary. `return` inside the body returns from
+// the LAMBDA, not the enclosing function — the supported pattern for
+// getting values out is mutating enclosing locals through upvalues.
+
+var result = nil;
+tryCatch(fun() { result = "computed"; }, fun(e) { result = "fallback"; });
+print result; // expect: computed
+
+var result2 = nil;
+tryCatch(fun() { result2 = 1 / "x"; }, fun(e) { result2 = "fallback"; });
+print result2; // expect: fallback

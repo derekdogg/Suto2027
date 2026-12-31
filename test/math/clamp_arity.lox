@@ -1,0 +1,2 @@
+// clamp requires 3 arguments
+clamp(5, 0); // expect runtime error: clamp() takes exactly 3 arguments.

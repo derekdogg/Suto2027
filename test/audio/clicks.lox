@@ -1,0 +1,19 @@
+// Stopping, stealing and releasing voices fade rather than cut, so a sine
+// never jumps further between samples than the sine itself moves (a hard cut
+// here would jump by ~0.35).
+auOffline();
+auMaster(["polyphony": 2]);
+var s = auInstrument(["wave": "sine", "gain": -6, "release": 0.05]);
+var v1 = auNoteOn(s, 57, 1, 0.1);
+var v2 = auNoteOn(s, 60, 1, 0.2);
+var v3 = auNoteOn(s, 64, 1, 0.3);     // steals v1
+auStop(v2, 0.6);
+auNoteOff(v3, 0.8);
+auPlay(s, 69, 2, 1, 1.0);
+auStopAll(1.5);
+auRender(2);
+var a = auAnalyze();
+print a["maxStep"] < 0.03;               // expect: true
+print auStats()["voicesStolen"];         // expect: 1
+print auStats()["voices"];               // expect: 0
+print auAnalyze(1.51, 2)["peak"];        // expect: 0

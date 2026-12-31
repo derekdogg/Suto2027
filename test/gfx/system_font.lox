@@ -1,0 +1,7 @@
+// systemFont() renders an installed font into a proportional mask font
+setCanvasSize(64, 32);
+var f = systemFont("Consolas", 16);
+print measureText("iiii", ["font": f]) == measureText("WWWW", ["font": f]); // expect: true
+var s = systemFont("Segoe UI", 16, ["bold": true]);
+print measureText("iiii", ["font": s]) < measureText("WWWW", ["font": s]);  // expect: true
+print textSize("x", ["font": s])["height"] >= 16;                           // expect: true

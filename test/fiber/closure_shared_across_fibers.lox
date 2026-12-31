@@ -1,0 +1,34 @@
+// Cross-fiber closure sharing: a closure created inside fiber A whose
+// upvalue references A's local can be invoked from fiber B while A is
+// parked. Mutations B makes through that upvalue are visible when A
+// resumes, and vice-versa. Cooperative scheduling makes this race-free.
+
+var port;    // populated by producer, invoked by consumer
+
+fun producer() {
+  var count = 0;
+  fun bump() { count = count + 1; return count; }
+  port = bump;         // expose a closure whose upvalue points into OUR stack
+  fiberYield();
+  print count;         // reads value mutated by consumer while we were parked
+  fiberYield();
+  print count;
+}
+
+fun consumer() {
+  print port();
+  print port();
+  fiberYield();
+  print port();
+}
+
+var p = newFiber(producer);
+var c = newFiber(consumer);
+fiberResume(p);        // producer runs to first yield, `port` now set
+fiberResume(c);        // expect: 1
+                       // expect: 2
+fiberResume(p);        // expect: 2
+fiberResume(c);        // expect: 3
+fiberResume(p);        // expect: 3
+print fiberStatus(p);  // expect: done
+print fiberStatus(c);  // expect: done

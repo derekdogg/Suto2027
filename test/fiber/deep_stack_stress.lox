@@ -1,0 +1,27 @@
+// Deep recursion INSIDE a fiber exercises per-fiber value-stack growth
+// (pushStackGrow's rebase of frame.slots and OpenUpvalues), frame-array
+// push against the fiber's own capacity, mid-recursion yield/park of a
+// deep stack, GC survival across a deeply-nested parked frame chain, and
+// resume-then-unwind-back-up through hundreds of frames.
+
+fun recurse(n) {
+  if (n == 0) {
+    fiberYield();       // park at maximum depth
+    return 0;
+  }
+  return recurse(n - 1) + 1;   // walk back up on resume
+}
+
+fun script() {
+  return recurse(200);         // 200 frames on the FIBER's own frame array
+}
+
+var f = newFiber(script);
+fiberResume(f);                // runs to bottom yield
+print fiberStatus(f);          // expect: suspended
+collectGarbage();
+collectGarbage();
+collectGarbage();
+print fiberResume(f);          // walks 200 parked frames back up
+                               // expect: 200
+print fiberStatus(f);          // expect: done

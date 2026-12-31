@@ -1,0 +1,2 @@
+var sched = require("scheduler");
+sched.sleep(1); // expect runtime error: sleep() must be called inside a task.

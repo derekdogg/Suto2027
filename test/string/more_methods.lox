@@ -1,0 +1,27 @@
+var s = "hello world";
+
+print s.Contains("lo w"); // expect: true
+print s.Contains("xyz"); // expect: false
+print s.Contains(""); // expect: true
+
+print s.StartsWith("hell"); // expect: true
+print s.StartsWith("world"); // expect: false
+print s.EndsWith("world"); // expect: true
+print s.EndsWith("hello world!"); // expect: false
+print "".StartsWith(""); // expect: true
+
+print s.Replace("o", "0"); // expect: hell0 w0rld
+print s.Replace("world", "there"); // expect: hello there
+print s.Replace("xyz", "!"); // expect: hello world
+print "aaa".Replace("aa", "b"); // expect: ba
+print "a-b-c".Replace("-", ""); // expect: abc
+
+print "ab".Repeat(3); // expect: ababab
+print "x".Repeat(0) == ""; // expect: true
+
+// The function forms.
+print strContains(s, "world"); // expect: true
+print strStartsWith(s, "h"); // expect: true
+print strEndsWith(s, "d"); // expect: true
+print strReplace("1,2,3", ",", ";"); // expect: 1;2;3
+print strRepeat("-", 5); // expect: -----

@@ -1,0 +1,2 @@
+// clamp requires numbers
+clamp("hi", 0, 10); // expect runtime error: clamp() arguments must be numbers.

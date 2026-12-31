@@ -1,0 +1,15 @@
+{
+  "id": "0490994a",
+  "status": "fixed",
+  "severity": "high",
+  "kind": "host-exception",
+  "message": "EStackOverflow: Stack overflow",
+  "signature": "host-exception|EStackOverflow: Stack overflow",
+  "build": "release",
+  "source": "test\\peephole\\peephole_add_return.lox",
+  "mutations": "copy-token,insert-token,snippet",
+  "firstSeen": "2026-12-26 16:55",
+  "lastSeen": "2026-12-26 17:07",
+  "hits": 107,
+  "notes": "Fixed on fix/fuzz-findings: parser nesting limit (MAX_NESTING = 1000, shared by parsePrecedence and block) and a separate limit of 100 nested functions; both give compile errors. Tests: test/fuzz/0490994a_*.lox. Compiler recursion: about 4400 nested unary minus signs (print ----...1;) overflow the Delphi stack. Deep parentheses hit it too. The parser needs a nesting limit with a compile error, like clox's."
+}

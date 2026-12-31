@@ -1,0 +1,16 @@
+// indexOf(s, needle [, from]): byte index of the first match at or after from.
+print indexOf("abcabc", "c");        // expect: 2
+print indexOf("abcabc", "c", 3);     // expect: 5
+print indexOf("abcabc", "c", 6);     // expect: -1
+print indexOf("abcabc", "bc", 2);    // expect: 4
+print indexOf("abcabc", "abc", 1);   // expect: 3
+print indexOf("abc", "z", 0);        // expect: -1
+print indexOf("abc", "", 2);         // expect: 2
+print indexOf("abc", "c", -5);       // expect: 2
+print indexOf("abc", "c", 99);       // expect: -1
+print indexOf("abc", "abcd");        // expect: -1
+print indexOf("", "");               // expect: 0
+var r = pcall(() => indexOf("abc"));
+print r["error"]["message"];         // expect: indexOf() takes 2 or 3 arguments (string, needle [, from]).
+r = pcall(() => indexOf("abc", "a", "x"));
+print r["error"]["message"];         // expect: indexOf() start index must be a number.

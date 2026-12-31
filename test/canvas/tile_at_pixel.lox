@@ -1,0 +1,38 @@
+// map.tileAt(px, py): world pixel -> the tile Image there, or nil.
+// Floor semantics, so negative coordinates map to the cell before 0.
+
+// 4 cols x 3 rows of 32x32 tiles (world = 128 x 96 pixels)
+var m = createTilemap(4, 3, 32, 32);
+var a = createImage(32, 32);
+var b = createImage(32, 32);
+m.set(1, 0, a);
+m.set(3, 2, b);
+
+print m.tileAt(0, 0);              // expect: nil
+print m.tileAt(32, 0) == a;        // expect: true
+print m.tileAt(63, 31) == a;       // expect: true
+print m.tileAt(64, 31);            // expect: nil
+print m.tileAt(96, 64) == b;       // expect: true
+print m.tileAt(127, 95) == b;      // expect: true
+
+// Outside the map
+print m.tileAt(128, 0);            // expect: nil
+print m.tileAt(0, 96);             // expect: nil
+print m.tileAt(-1, 0);             // expect: nil
+print m.tileAt(-100, -100);        // expect: nil
+// -0.5 floors to cell -1, not 0 (Trunc would give cell 0).
+m.set(0, 0, a);
+print m.tileAt(0, 0) == a;         // expect: true
+print m.tileAt(-0.5, -0.5);        // expect: nil
+
+// get/set/fill agree with tileAt
+print m.get(1, 0) == a;            // expect: true
+print m.get(9, 9);                 // expect: nil
+m.fill(0, 0, 3, 2, b);
+print m.tileAt(10, 10) == b;       // expect: true
+m.fill(0, 0, 3, 2, nil);
+print m.tileAt(10, 10);            // expect: nil
+print m.cols();                    // expect: 4
+print m.rows();                    // expect: 3
+print m.tileWidth();               // expect: 32
+print m.tileHeight();              // expect: 32

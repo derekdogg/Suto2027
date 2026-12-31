@@ -1,0 +1,568 @@
+{
+  "name": "suto",
+  "displayName": "Suto",
+  "description": "Syntax highlighting, errors as you type, completion, hover, go to definition, references and outline, snippets and a run command for Suto .lox scripts.",
+  "version": "0.2.1",
+  "publisher": "derekdogg",
+  "private": true,
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/derekdogg/Suto2027.git",
+    "directory": "vscode/suto-lox"
+  },
+  "engines": {
+    "vscode": "^1.80.0"
+  },
+  "categories": [
+    "Programming Languages",
+    "Snippets"
+  ],
+  "main": "./extension.js",
+  "activationEvents": [],
+  "contributes": {
+    "languages": [
+      {
+        "id": "suto",
+        "aliases": [
+          "Suto",
+          "Lox",
+          "suto"
+        ],
+        "extensions": [
+          ".lox"
+        ],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "suto",
+        "scopeName": "source.suto",
+        "path": "./syntaxes/suto.tmLanguage.json"
+      }
+    ],
+    "snippets": [
+      {
+        "language": "suto",
+        "path": "./snippets/suto.code-snippets"
+      }
+    ],
+    "commands": [
+      {
+        "command": "suto.runFile",
+        "title": "Run File",
+        "category": "Suto",
+        "icon": "$(play)"
+      },
+      {
+        "command": "suto.stop",
+        "title": "Stop",
+        "category": "Suto",
+        "icon": "$(debug-stop)"
+      },
+      {
+        "command": "suto.runFileInWindow",
+        "title": "Run File in Game Window",
+        "category": "Suto",
+        "icon": "$(game)"
+      },
+      {
+        "command": "suto.runFileInConsole",
+        "title": "Run File in Console",
+        "category": "Suto",
+        "icon": "$(terminal)"
+      }
+    ],
+    "menus": {
+      "editor/title/run": [
+        {
+          "command": "suto.runFile",
+          "when": "resourceLangId == suto && !suto.running",
+          "group": "navigation@0"
+        },
+        {
+          "command": "suto.runFileInWindow",
+          "when": "resourceLangId == suto && !suto.running",
+          "group": "navigation@1"
+        },
+        {
+          "command": "suto.runFileInConsole",
+          "when": "resourceLangId == suto && !suto.running",
+          "group": "navigation@2"
+        },
+        {
+          "command": "suto.stop",
+          "when": "resourceLangId == suto && suto.running",
+          "group": "navigation@3"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "suto.runFile",
+          "when": "editorLangId == suto"
+        },
+        {
+          "command": "suto.runFileInWindow",
+          "when": "editorLangId == suto"
+        },
+        {
+          "command": "suto.runFileInConsole",
+          "when": "editorLangId == suto"
+        },
+        {
+          "command": "suto.stop",
+          "when": "suto.running"
+        }
+      ],
+      "editor/context": [
+        {
+          "command": "suto.runFile",
+          "when": "resourceLangId == suto",
+          "group": "suto@1"
+        },
+        {
+          "command": "suto.runFileInWindow",
+          "when": "resourceLangId == suto",
+          "group": "suto@2"
+        }
+      ],
+      "explorer/context": [
+        {
+          "command": "suto.runFile",
+          "when": "resourceLangId == suto",
+          "group": "suto@1"
+        },
+        {
+          "command": "suto.runFileInWindow",
+          "when": "resourceLangId == suto",
+          "group": "suto@2"
+        }
+      ]
+    },
+    "keybindings": [
+      {
+        "command": "suto.runFile",
+        "key": "ctrl+f5",
+        "when": "editorLangId == suto && !inDebugMode"
+      },
+      {
+        "command": "suto.stop",
+        "key": "shift+f5",
+        "when": "suto.running && !inDebugMode"
+      }
+    ],
+    "configuration": {
+      "title": "Suto",
+      "properties": {
+        "suto.executablePath": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "Path to `SutoCli.exe`. Empty: look for `Win64/Release/SutoCli.exe` in each workspace folder and above the script, then on `PATH`."
+        },
+        "suto.saveBeforeRun": {
+          "type": "boolean",
+          "default": true,
+          "description": "Save the file before running it."
+        },
+        "suto.clearOutputBeforeRun": {
+          "type": "boolean",
+          "default": true,
+          "description": "Clear the Suto output panel at the start of each run."
+        },
+        "suto.libraryPath": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "markdownDescription": "Extra folders `require()` searches, passed to the script as `SUTO_LIB` (ahead of any existing value)."
+        },
+        "suto.checkOnType": {
+          "type": "boolean",
+          "default": true,
+          "markdownDescription": "Compile `.lox` files as you type (with `SutoCli --check`) and show compile errors in the editor and in Problems."
+        },
+        "suto.checkDelayMs": {
+          "type": "number",
+          "default": 400,
+          "minimum": 50,
+          "description": "How long to wait after the last keystroke before checking the file, in milliseconds."
+        },
+        "suto.runIn": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "console",
+            "window"
+          ],
+          "default": "auto",
+          "enumDescriptions": [
+            "SutoCli for plain scripts; the game window when the script or a module it requires calls a graphics, event or sound native.",
+            "Always SutoCli.",
+            "Always the game window (SutoRunner)."
+          ],
+          "markdownDescription": "Where **Run File** runs a script. The **Run File in Game Window** and **Run File in Console** commands override it."
+        },
+        "suto.runnerPath": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "Path to the game runner, `SutoRunner.exe`. Empty: beside `SutoCli.exe`, then `Win64/Release/SutoRunner.exe` in the workspace and above the script, then `PATH`."
+        }
+      }
+    },
+    "problemMatchers": [
+      {
+        "name": "suto",
+        "owner": "suto",
+        "source": "suto",
+        "fileLocation": "absolute",
+        "pattern": {
+          "regexp": "^(.*)\\((\\d+)\\): (error|warning): (.*)$",
+          "file": 1,
+          "line": 2,
+          "severity": 3,
+          "message": 4
+        }
+      }
+    ],
+    "configurationDefaults": {
+      "editor.tokenColorCustomizations": {
+        "[*Dark*]": {
+          "textMateRules": [
+            {
+              "scope": "comment.line.double-slash.suto, comment.block.suto, punctuation.definition.comment.suto, punctuation.definition.comment.begin.suto, punctuation.definition.comment.end.suto",
+              "settings": {
+                "foreground": "#7A8B99",
+                "fontStyle": "italic"
+              }
+            },
+            {
+              "scope": "keyword.control.conditional.suto, keyword.control.loop.suto",
+              "settings": {
+                "foreground": "#FF7AB2",
+                "fontStyle": "bold"
+              }
+            },
+            {
+              "scope": "keyword.control.flow.suto",
+              "settings": {
+                "foreground": "#FF7AB2",
+                "fontStyle": "bold italic"
+              }
+            },
+            {
+              "scope": "storage.type.var.suto, storage.type.function.suto, storage.type.record.suto, storage.type.class.suto",
+              "settings": {
+                "foreground": "#82AAFF",
+                "fontStyle": "bold"
+              }
+            },
+            {
+              "scope": "keyword.other.print.suto",
+              "settings": {
+                "foreground": "#FFB86C",
+                "fontStyle": "bold"
+              }
+            },
+            {
+              "scope": "keyword.operator.logical.suto",
+              "settings": {
+                "foreground": "#FF7AB2"
+              }
+            },
+            {
+              "scope": "storage.type.function.arrow.suto",
+              "settings": {
+                "foreground": "#FF79C6",
+                "fontStyle": "bold"
+              }
+            },
+            {
+              "scope": "entity.name.function.suto",
+              "settings": {
+                "foreground": "#FFD866",
+                "fontStyle": "bold"
+              }
+            },
+            {
+              "scope": "entity.name.function.call.suto",
+              "settings": {
+                "foreground": "#F0E68C"
+              }
+            },
+            {
+              "scope": "support.function.builtin.suto",
+              "settings": {
+                "foreground": "#50E3C2",
+                "fontStyle": "italic"
+              }
+            },
+            {
+              "scope": "entity.name.function.member.suto",
+              "settings": {
+                "foreground": "#E5C07B"
+              }
+            },
+            {
+              "scope": "entity.name.type.record.suto",
+              "settings": {
+                "foreground": "#2AC3DE",
+                "fontStyle": "bold"
+              }
+            },
+            {
+              "scope": "variable.parameter.suto",
+              "settings": {
+                "foreground": "#FF9E64",
+                "fontStyle": "italic"
+              }
+            },
+            {
+              "scope": "variable.other.property.suto",
+              "settings": {
+                "foreground": "#7DCFFF"
+              }
+            },
+            {
+              "scope": "variable.other.declaration.suto",
+              "settings": {
+                "foreground": "#A9DC76"
+              }
+            },
+            {
+              "scope": "variable.other.readwrite.suto",
+              "settings": {
+                "foreground": "#E6EDF3"
+              }
+            },
+            {
+              "scope": "variable.language.suto",
+              "settings": {
+                "foreground": "#C792EA",
+                "fontStyle": "italic"
+              }
+            },
+            {
+              "scope": "string.quoted.double.suto, punctuation.definition.string.begin.suto, punctuation.definition.string.end.suto",
+              "settings": {
+                "foreground": "#C3E88D"
+              }
+            },
+            {
+              "scope": "constant.character.escape.suto",
+              "settings": {
+                "foreground": "#89DDFF",
+                "fontStyle": "bold"
+              }
+            },
+            {
+              "scope": "invalid.illegal.unknown-escape.suto",
+              "settings": {
+                "foreground": "#FF5370",
+                "fontStyle": "bold underline"
+              }
+            },
+            {
+              "scope": "constant.numeric.decimal.suto, constant.numeric.hex.suto",
+              "settings": {
+                "foreground": "#F78C6C"
+              }
+            },
+            {
+              "scope": "constant.language.boolean.suto, constant.language.null.suto",
+              "settings": {
+                "foreground": "#C792EA",
+                "fontStyle": "bold"
+              }
+            },
+            {
+              "scope": "keyword.operator.arithmetic.suto, keyword.operator.comparison.suto, keyword.operator.assignment.suto, keyword.operator.assignment.compound.suto",
+              "settings": {
+                "foreground": "#89DDFF"
+              }
+            },
+            {
+              "scope": "punctuation.terminator.statement.suto, punctuation.separator.comma.suto, punctuation.separator.parameter.suto, punctuation.accessor.suto, punctuation.separator.key-value.suto, punctuation.definition.parameters.begin.suto, punctuation.definition.parameters.end.suto",
+              "settings": {
+                "foreground": "#8B949E"
+              }
+            }
+          ]
+        },
+        "[*Light*]": {
+          "textMateRules": [
+            {
+              "scope": "comment.line.double-slash.suto, comment.block.suto, punctuation.definition.comment.suto, punctuation.definition.comment.begin.suto, punctuation.definition.comment.end.suto",
+              "settings": {
+                "foreground": "#6A737D",
+                "fontStyle": "italic"
+              }
+            },
+            {
+              "scope": "keyword.control.conditional.suto, keyword.control.loop.suto",
+              "settings": {
+                "foreground": "#D73A86",
+                "fontStyle": "bold"
+              }
+            },
+            {
+              "scope": "keyword.control.flow.suto",
+              "settings": {
+                "foreground": "#D73A86",
+                "fontStyle": "bold italic"
+              }
+            },
+            {
+              "scope": "storage.type.var.suto, storage.type.function.suto, storage.type.record.suto, storage.type.class.suto",
+              "settings": {
+                "foreground": "#3D5AFE",
+                "fontStyle": "bold"
+              }
+            },
+            {
+              "scope": "keyword.other.print.suto",
+              "settings": {
+                "foreground": "#C25E00",
+                "fontStyle": "bold"
+              }
+            },
+            {
+              "scope": "keyword.operator.logical.suto",
+              "settings": {
+                "foreground": "#D73A86"
+              }
+            },
+            {
+              "scope": "storage.type.function.arrow.suto",
+              "settings": {
+                "foreground": "#C2185B",
+                "fontStyle": "bold"
+              }
+            },
+            {
+              "scope": "entity.name.function.suto",
+              "settings": {
+                "foreground": "#8A6100",
+                "fontStyle": "bold"
+              }
+            },
+            {
+              "scope": "entity.name.function.call.suto",
+              "settings": {
+                "foreground": "#795E26"
+              }
+            },
+            {
+              "scope": "support.function.builtin.suto",
+              "settings": {
+                "foreground": "#00897B",
+                "fontStyle": "italic"
+              }
+            },
+            {
+              "scope": "entity.name.function.member.suto",
+              "settings": {
+                "foreground": "#9C6500"
+              }
+            },
+            {
+              "scope": "entity.name.type.record.suto",
+              "settings": {
+                "foreground": "#0277BD",
+                "fontStyle": "bold"
+              }
+            },
+            {
+              "scope": "variable.parameter.suto",
+              "settings": {
+                "foreground": "#D84315",
+                "fontStyle": "italic"
+              }
+            },
+            {
+              "scope": "variable.other.property.suto",
+              "settings": {
+                "foreground": "#0969DA"
+              }
+            },
+            {
+              "scope": "variable.other.declaration.suto",
+              "settings": {
+                "foreground": "#2E7D32"
+              }
+            },
+            {
+              "scope": "variable.other.readwrite.suto",
+              "settings": {
+                "foreground": "#24292F"
+              }
+            },
+            {
+              "scope": "variable.language.suto",
+              "settings": {
+                "foreground": "#7B1FA2",
+                "fontStyle": "italic"
+              }
+            },
+            {
+              "scope": "string.quoted.double.suto, punctuation.definition.string.begin.suto, punctuation.definition.string.end.suto",
+              "settings": {
+                "foreground": "#22863A"
+              }
+            },
+            {
+              "scope": "constant.character.escape.suto",
+              "settings": {
+                "foreground": "#0086B3",
+                "fontStyle": "bold"
+              }
+            },
+            {
+              "scope": "invalid.illegal.unknown-escape.suto",
+              "settings": {
+                "foreground": "#CF222E",
+                "fontStyle": "bold underline"
+              }
+            },
+            {
+              "scope": "constant.numeric.decimal.suto, constant.numeric.hex.suto",
+              "settings": {
+                "foreground": "#B45309"
+              }
+            },
+            {
+              "scope": "constant.language.boolean.suto, constant.language.null.suto",
+              "settings": {
+                "foreground": "#7B1FA2",
+                "fontStyle": "bold"
+              }
+            },
+            {
+              "scope": "keyword.operator.arithmetic.suto, keyword.operator.comparison.suto, keyword.operator.assignment.suto, keyword.operator.assignment.compound.suto",
+              "settings": {
+                "foreground": "#0086B3"
+              }
+            },
+            {
+              "scope": "punctuation.terminator.statement.suto, punctuation.separator.comma.suto, punctuation.separator.parameter.suto, punctuation.accessor.suto, punctuation.separator.key-value.suto, punctuation.definition.parameters.begin.suto, punctuation.definition.parameters.end.suto",
+              "settings": {
+                "foreground": "#6E7781"
+              }
+            }
+          ]
+        }
+      }
+    }
+  },
+  "scripts": {
+    "test": "vscode-tmgrammar-snap -g syntaxes/suto.tmLanguage.json \"test/*.lox\" && node test/parser.test.js",
+    "test:update": "vscode-tmgrammar-snap -g syntaxes/suto.tmLanguage.json --updateSnapshot \"test/*.lox\"",
+    "natives": "node scripts/update-natives.js",
+    "package": "vsce package"
+  },
+  "devDependencies": {
+    "@vscode/vsce": "^3.2.0",
+    "vscode-tmgrammar-test": "^0.1.3"
+  }
+}

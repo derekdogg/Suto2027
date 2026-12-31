@@ -1,0 +1,36 @@
+// Fibers resuming fibers: control returns level by level.
+// While inner runs, outer is "blocked"; yields unwind to the DIRECT caller.
+
+var outer;
+var inner;
+
+fun innerScript() {
+  print "inner: outer is " + fiberStatus(outer);   // (expectation listed at the resume site below)
+  fiberYield("from inner");
+  print "inner: done";
+}
+
+fun outerScript() {
+  print "outer: start";
+  var v = fiberResume(inner);           // runs inner until ITS yield
+  print "outer: inner said " + v;
+  fiberYield("from outer");             // suspends outer, back to main
+  fiberResume(inner);                   // let inner finish
+  print "outer: done";
+}
+
+inner = newFiber(innerScript);
+outer = newFiber(outerScript);
+
+print fiberResume(outer);
+// expect: outer: start
+// expect: inner: outer is blocked
+// expect: outer: inner said from inner
+// expect: from outer
+print fiberStatus(outer);               // expect: suspended
+print fiberStatus(inner);               // expect: suspended
+fiberResume(outer);
+// expect: inner: done
+// expect: outer: done
+print fiberIsDone(outer);               // expect: true
+print fiberIsDone(inner);               // expect: true

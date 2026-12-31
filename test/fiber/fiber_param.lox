@@ -1,0 +1,26 @@
+// First resume delivers its value as the fiber function's parameter.
+// A zero-parameter fiber silently discards the first resume's value.
+
+fun greeter(name) {
+  print "hello " + name;
+  var next = fiberYield();
+  print "hello " + next;
+}
+
+var f = newFiber(greeter);
+fiberResume(f, "alice");          // expect: hello alice
+fiberResume(f, "bob");            // expect: hello bob
+
+fun noParams() {
+  print "no params ran";
+}
+var g = newFiber(noParams);
+fiberResume(g, "ignored");        // expect: no params ran
+print fiberIsDone(g);             // expect: true
+
+// First resume with no value: parameter is nil.
+fun wantsOne(v) {
+  print v;
+}
+var h = newFiber(wantsOne);
+fiberResume(h);                   // expect: nil

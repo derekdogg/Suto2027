@@ -1,0 +1,13 @@
+// length(x, y) = sqrt(x*x + y*y)
+
+print length(3, 4); // expect: 5
+print length(0, 0); // expect: 0
+print length(5, 0); // expect: 5
+print length(0, 5); // expect: 5
+
+// Negative components (magnitude, not signed)
+print length(-3, 4); // expect: 5
+print length(-3, -4); // expect: 5
+
+// Matches dist() from origin
+print length(6, 8) == dist(0, 0, 6, 8); // expect: true

@@ -1,0 +1,46 @@
+// lib/audio.lox: scales, chords, step grids, arpeggios and songs.
+var music = require("audio");
+fun err(f) { var r = pcall(f); if (r["ok"]) { return "no error"; } return r["error"]["message"]; }
+
+print music.scale("C4", "major");          // expect: [60, 62, 64, 65, 67, 69, 71]
+print music.degree("A3", "minor", 9);      // expect: 72
+print music.degree(60, "major", -1);       // expect: 59
+print music.chord("A3", "m7");             // expect: [57, 60, 64, 67]
+print music.invert([60, 64, 67], 1);       // expect: [64, 67, 72]
+print music.invert([67, 60, 64], -1);      // expect: [55, 60, 64]
+print music.bars(2);                       // expect: 8
+print music.steps("x.X_..x_", "C2");
+// expect: [[0, 36, 0.125, 0.8, nil], [0.5, 36, 0.375, 1, nil], [1.5, 36, 0.375, 0.8, nil]]
+print music.arp(["E4", "C4", "G4"]);
+// expect: [[0, 60, 0.2, 0.8], [0.25, 64, 0.2, 0.8], [0.5, 67, 0.2, 0.8]]
+print music.arpWith([60, 64, 67], ["mode": "updown", "octaves": 2, "count": 8, "step": 0.5, "gate": 1]);
+// expect: [[0, 60, 0.5, 0.8], [0.5, 64, 0.5, 0.8], [1, 67, 0.5, 0.8], [1.5, 72, 0.5, 0.8], [2, 76, 0.5, 0.8], [2.5, 79, 0.5, 0.8], [3, 76, 0.5, 0.8], [3.5, 72, 0.5, 0.8]]
+
+print err(() => music.chord("C4", "maj13"));
+// expect: audio: unknown chord maj13; use one of maj, m, dim, aug, sus2, sus4, 5, 6, m6, 7, maj7, m7, dim7, m7b5, mMaj7, add9, 9, maj9, m9.
+print err(() => music.scale("C4", "ionian"));
+// expect: audio: unknown scale ionian; use one of major, minor, dorian, phrygian, lydian, mixolydian, locrian, harmonicMinor, melodicMinor, pentatonic, minorPentatonic, blues, chromatic.
+print err(() => music.steps("x.y.", 60));
+// expect: audio.steps(): unknown step "y" at step 3; use x (hit), X (accent), _ (tie) or . (rest).
+print err(() => music.steps("_x", 60));
+// expect: audio.steps(): "_" at step 1 ties nothing (it must follow x or X).
+print err(() => music.arpWith([60], ["speed": 1]));
+// expect: audio.arp(): unknown setting "speed"; the settings are mode, step, gate, octaves, count, velocity, offset.
+
+// Patterns from grids, and a song: two loops, a 4-beat rest, one more loop.
+auOffline();
+var k = auInstrument(["wave": "noise", "attack": 0, "decay": 0.01, "sustain": 0, "release": 0]);
+var g = music.grid("x...x...", 60);
+print auPatternLength(g);                  // expect: 2
+var d = music.drums([[k, 36, "x...x..."], [k, 42, "..x...x...x."]]);
+print auPatternLength(d);                  // expect: 3
+var song = music.playSongAt([[[g, 2, ["instrument": k]], [nil, 4], [g, 1, ["instrument": k]]]], 0);
+print song["end"];                         // expect: 10
+print arrayLen(song["players"]);           // expect: 2
+auRender(6);
+var on = auOnsets();
+var s = "";
+for (var i = 0; i < arrayLen(on); i = i + 1) { s = s + str(round(on[i] * 1000) / 1000) + " "; }
+print s;                                   // expect: 0 0.5 1 1.5 4 4.5 
+print err(() => music.playSongAt([[[g, 1, ["at": 3]]]], 20));
+// expect: audio.playSong(): section 1 of track 1: "at" is set by the song.

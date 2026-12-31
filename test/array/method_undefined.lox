@@ -1,0 +1,1 @@
+[1].Shuffle(); // expect runtime error: Undefined method 'Shuffle' for an array.

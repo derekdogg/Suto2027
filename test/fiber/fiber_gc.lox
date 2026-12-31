@@ -1,0 +1,32 @@
+// GC integration: suspended fibers keep their stacks (and everything on
+// them) alive; abandoned fibers are collected, stacks and all.
+
+fun script() {
+  var payload = "alive-" + str(123);   // heap string on the fiber's stack
+  fiberYield();
+  print payload;
+  fiberYield();
+}
+
+var keep = newFiber(script);
+fiberResume(keep);
+
+// Abandon a batch of suspended fibers, then force collection.
+var i = 0;
+while (i < 50) {
+  var f = newFiber(script);
+  fiberResume(f);        // suspended with a live payload string
+  f = nil;               // abandoned
+  i = i + 1;
+}
+collectGarbage();
+
+// The kept fiber's parked stack must have survived the sweep.
+fiberResume(keep);       // expect: alive-123
+print fiberStatus(keep); // expect: suspended
+
+// Fibers created but never resumed are collectable too.
+var g = newFiber(script);
+g = nil;
+collectGarbage();
+print "ok";              // expect: ok

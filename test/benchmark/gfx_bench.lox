@@ -1,0 +1,113 @@
+// Headless graphics throughput benchmark (run via tools\TryRepro.exe).
+// Prints microseconds per call for each primitive; lower is better.
+// Shapes are sized like typical game usage, mostly on-screen.
+
+fun report(name, t0, n) {
+  print name + ": " + str(floor((clock() - t0) * 1000000 / n * 100) / 100) + " us";
+}
+
+setColor(255, 128, 0);
+var spr = createImage(16, 16,
+  "....########...." + "..############.." + ".##############." + ".####....######." +
+  "####......######" + "####......######" + "################" + "################" +
+  "################" + "################" + "####......######" + "####......######" +
+  ".####....######." + ".##############." + "..############.." + "....########....");
+var opaque = createImage(16, 16,
+  "################" + "################" + "################" + "################" +
+  "################" + "################" + "################" + "################" +
+  "################" + "################" + "################" + "################" +
+  "################" + "################" + "################" + "################");
+var map = createTilemap(64, 64, 16, 16);
+map.fill( 0, 0, 64, 64, opaque);
+var surf = createImage(64, 64);
+
+var N = 20000;
+var i = 0;
+var t = clock();
+for (i = 0; i < 2000; i = i + 1) clearCanvas();
+report("clearCanvas", t, 2000);
+t = clock();
+for (i = 0; i < N; i = i + 1) fillRect(i % 300, i % 220, 20, 20);
+report("fillRect 20x20", t, N);
+t = clock();
+for (i = 0; i < N; i = i + 1) drawLine(i % 320, 0, 319 - i % 320, 239);
+report("drawLine full height", t, N);
+t = clock();
+for (i = 0; i < N; i = i + 1) drawLineAA(i % 320, 0, 319 - i % 320, 239);
+report("drawLineAA full height", t, N);
+t = clock();
+for (i = 0; i < N; i = i + 1) drawCircle(160, 120, 10 + i % 80);
+report("drawCircle r10-90", t, N);
+t = clock();
+for (i = 0; i < N; i = i + 1) fillCircle(160, 120, 5 + i % 40);
+report("fillCircle r5-45", t, N);
+t = clock();
+for (i = 0; i < N; i = i + 1) fillTriangle(10, 10, 100 + i % 100, 50, 60, 120);
+report("fillTriangle", t, N);
+t = clock();
+for (i = 0; i < N; i = i + 1) drawPixel(i % 320, i % 240);
+report("drawPixel", t, N);
+t = clock();
+for (i = 0; i < N; i = i + 1) drawImage(spr, i % 300, i % 220);
+report("drawSprite 16x16 keyed", t, N);
+t = clock();
+for (i = 0; i < N; i = i + 1) drawImage(opaque, i % 300, i % 220);
+report("drawSprite 16x16 opaque", t, N);
+t = clock();
+for (i = 0; i < N; i = i + 1) drawImageScaled(spr, i % 280, i % 200, 2);
+report("drawSpriteScaled x2", t, N);
+t = clock();
+for (i = 0; i < 5000; i = i + 1) drawImageRotated(spr, 160, 120, 2, i % 360);
+report("drawSpriteRotated x2", t, 5000);
+t = clock();
+for (i = 0; i < N; i = i + 1) drawText(4, i % 230, "Score: 123456");
+report("drawText 13 chars", t, N);
+t = clock();
+for (i = 0; i < 1000; i = i + 1) drawTilemap(map, i % 200, i % 100);
+report("drawTilemap full screen", t, 1000);
+t = clock();
+for (i = 0; i < N; i = i + 1) drawImage(surf, i % 256, i % 176);
+report("drawSurface 64x64", t, N);
+// ---- Translucent, tinted and Phase 4/5 paths ----
+setAlpha(128);
+t = clock();
+for (i = 0; i < N; i = i + 1) fillRect(i % 300, i % 220, 20, 20);
+report("fillRect 20x20 alpha", t, N);
+t = clock();
+for (i = 0; i < N; i = i + 1) drawImage(spr, i % 300, i % 220);
+report("drawSprite 16x16 alpha", t, N);
+setAlpha(255);
+setTint(0x80C0FF);
+t = clock();
+for (i = 0; i < N; i = i + 1) drawImage(spr, i % 300, i % 220);
+report("drawSprite 16x16 tinted", t, N);
+setTint();
+var exOpts = ["scale": 2.5];
+t = clock();
+for (i = 0; i < N; i = i + 1) drawImageEx(spr, i % 280, i % 200, exOpts);
+report("drawImageEx scale 2.5", t, N);
+var panel = opaque.region(0, 0, 12, 12);
+t = clock();
+for (i = 0; i < N; i = i + 1) drawNineSlice(panel, i % 200, i % 160, 100, 60, 4, 4, 4, 4);
+report("drawNineSlice 100x60", t, N);
+var sheet = createSpriteSheet(opaque, 8, 8);
+var anim = createAnimation(sheet, 12);
+t = clock();
+for (i = 0; i < N; i = i + 1) { anim.update(0.016); anim.draw(i % 300, i % 220); }
+report("animation update+draw", t, N);
+var wrapOpts = ["width": 120, "align": "center"];
+t = clock();
+for (i = 0; i < N; i = i + 1) drawTextEx(4, i % 200, "The quick brown fox jumps over the dog", wrapOpts);
+report("drawTextEx 38 chars wrapped", t, N);
+var font = createFont(opaque, 4, 4, "0123456789ABCDEF", ["proportional": true]);
+var fontOpts = ["font": font];
+t = clock();
+for (i = 0; i < N; i = i + 1) drawTextEx(4, i % 230, "0123456789ABC", fontOpts);
+report("bitmap font 13 chars", t, N);
+
+t = clock();
+for (i = 0; i < 2000; i = i + 1) present();
+report("present (headless)", t, 2000);
+t = clock();
+for (i = 0; i < N; i = i + 1) {}
+report("(empty loop)", t, N);

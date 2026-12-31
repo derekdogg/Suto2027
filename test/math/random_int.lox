@@ -1,0 +1,26 @@
+// randomInt(lo, hi) returns integer in [lo, hi)
+
+// 100 draws should all be in range
+var i = 0;
+var allInRange = true;
+while (i < 100) {
+  var n = randomInt(5, 10);
+  if (n < 5 or n >= 10) allInRange = false;
+  // Also must be integer
+  if (n != floor(n)) allInRange = false;
+  i = i + 1;
+}
+print allInRange; // expect: true
+
+// Degenerate range: hi <= lo returns lo
+print randomInt(5, 5); // expect: 5
+print randomInt(10, 3); // expect: 10
+
+// Single-value range: hi = lo + 1 always returns lo
+i = 0;
+var singleValue = true;
+while (i < 20) {
+  if (randomInt(7, 8) != 7) singleValue = false;
+  i = i + 1;
+}
+print singleValue; // expect: true

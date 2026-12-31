@@ -1,0 +1,2 @@
+// newArrayOfSize count must be a number
+newArrayOfSize("five", 0); // expect runtime error: newArrayOfSize() count must be a number.

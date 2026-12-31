@@ -1,0 +1,5 @@
+fun once() { return 1; }
+var f = newFiber(once);
+fiberResume(f);
+print fiberIsDone(f);  // expect: true
+fiberResume(f);        // expect runtime error: Cannot resume a finished fiber.

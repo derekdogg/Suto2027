@@ -1,0 +1,3 @@
+// Calling a non-function value
+var x = 1;
+x(); // expect runtime error: Can only call functions and classes.

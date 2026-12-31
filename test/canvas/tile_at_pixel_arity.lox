@@ -1,0 +1,3 @@
+// map.tileAt takes exactly 2 arguments
+var m = createTilemap(4, 3, 32, 32);
+m.tileAt(0); // expect runtime error: tileAt() takes 2 arguments (px, py).

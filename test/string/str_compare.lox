@@ -1,0 +1,13 @@
+// strCompare(a, b): -1, 0 or 1 by bytes (= code point order for UTF-8).
+print strCompare("a", "b");      // expect: -1
+print strCompare("b", "a");      // expect: 1
+print strCompare("abc", "abc");  // expect: 0
+print strCompare("ab", "abc");   // expect: -1
+print strCompare("abc", "ab");   // expect: 1
+print strCompare("", "");        // expect: 0
+print strCompare("", "a");       // expect: -1
+print strCompare("Z", "a");      // expect: -1
+// Bytes compare unsigned: a UTF-8 character sorts after ASCII.
+print strCompare(chr(233), "z"); // expect: 1
+var r = pcall(() => strCompare("a", 1));
+print r["error"]["message"];     // expect: strCompare() arguments must be strings.

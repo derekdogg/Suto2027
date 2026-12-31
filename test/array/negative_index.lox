@@ -1,0 +1,17 @@
+// A negative index counts from the end: -1 is the last element.
+var a = [10, 20, 30];
+print a[-1]; // expect: 30
+print a[-3]; // expect: 10
+
+a[-1] = 99;
+print a[2]; // expect: 99
+
+a[-2] += 5;
+print a[1]; // expect: 25
+
+// Positive indices still behave as before.
+print a[0]; // expect: 10
+
+// Dictionaries are unchanged: -1 is just a key.
+var d = [-1: "minus one"];
+print d[-1]; // expect: minus one

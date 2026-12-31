@@ -1,0 +1,6 @@
+var f;
+fun script() {
+  fiberResume(f);   // resuming yourself is an error
+}
+f = newFiber(script);
+fiberResume(f);     // expect runtime error: Cannot resume the currently running fiber.

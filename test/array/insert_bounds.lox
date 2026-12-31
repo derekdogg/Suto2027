@@ -1,0 +1,1 @@
+[1, 2].Insert(3, 0); // expect runtime error: Insert index 3 out of bounds [0, 2].

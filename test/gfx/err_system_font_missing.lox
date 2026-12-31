@@ -1,0 +1,2 @@
+// systemFont() refuses a face Windows doesn't have, instead of substituting one
+systemFont("No Such Font Zz", 12); // expect runtime error: systemFont(): font "No Such Font Zz" is not installed.

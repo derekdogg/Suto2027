@@ -1,0 +1,1 @@
+[1, "a"].Sort(); // expect runtime error: Sort() needs an array of all numbers or all strings.

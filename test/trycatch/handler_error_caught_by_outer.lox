@@ -1,0 +1,10 @@
+// Matrix #6a: the catch handler itself erroring is the OUTER tryCatch's
+// problem — no retry, no swallowing, no re-entry of the inner handler.
+
+var v = tryCatch(fun() {
+  return tryCatch(
+    fun() { return 1 / "x"; },
+    fun(e) { return 1 / "y"; }   // handler blows up too
+  );
+}, fun(e) { return "outer caught: " + e["message"]; });
+print v; // expect: outer caught: Operands must be numbers.

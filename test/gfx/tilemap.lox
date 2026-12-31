@@ -1,0 +1,21 @@
+// Golden-image test: tilemaps (fill, set, scrolled draw, queries).
+clearCanvas();
+setColor(200, 50, 50);
+var a = createImage(8, 8, "########" + "#......#" + "#......#" + "#..##..#" + "#..##..#" + "#......#" + "#......#" + "########");
+setColor(50, 200, 50);
+var b = createImage(8, 8, "########" + "########" + "########" + "########" + "########" + "########" + "########" + "########");
+var m = createTilemap(50, 40, 8, 8);
+m.fill( 0, 0, 50, 40, a);
+m.fill( 5, 5, 10, 4, b);
+m.set( 20, 20, nil);
+m.set( 21, 20, b);
+drawTilemap(m, 0, 0);
+print canvasHash(); // expect: 1860272069
+clearCanvas();
+drawTilemap(m, 13, 7);
+print canvasHash(); // expect: 3336932037
+clearCanvas();
+drawTilemap(m, -20, -12);
+print canvasHash(); // expect: 866490341
+print m.get( 21, 20) == b; // expect: true
+print m.tileAt( 41, 41) == b; // expect: true

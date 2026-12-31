@@ -1,0 +1,46 @@
+// JSON["parse"] rejects anything outside RFC 8259 with a catchable error
+// that says what went wrong and where.
+var JSON = require("json");
+
+fun err(text) {
+  var r = pcall(() => JSON["parse"](text));
+  if (r["ok"]) { return "parsed!"; }
+  return r["error"]["message"];
+}
+
+print err("");                // expect: JSON: expected a value but found end of input at line 1, column 1
+print err("[1, 2,]");         // expect: JSON: expected a value but found ']' at line 1, column 7
+print err("{\"a\": 1,}");     // expect: JSON: expected a string key but found '}' at line 1, column 9
+print err("{a: 1}");          // expect: JSON: expected a string key but found 'a' at line 1, column 2
+print err("{\"a\" 1}");       // expect: JSON: expected ':' after an object key but found '1' at line 1, column 6
+print err("[1 2]");           // expect: JSON: expected ',' or ']' after an array element but found '2' at line 1, column 4
+print err("{\"a\": 1 \"b\": 2}"); // expect: JSON: expected ',' or '}' after an object member but found '"' at line 1, column 9
+print err("[1");              // expect: JSON: expected ',' or ']' after an array element but found end of input at line 1, column 3
+print err("'x'");             // expect: JSON: expected a value but found ''' at line 1, column 1
+print err("01");              // expect: JSON: numbers can't have leading zeros at line 1, column 2
+print err("1.");              // expect: JSON: expected a digit after '.' but found end of input at line 1, column 3
+print err(".5");              // expect: JSON: expected a value but found '.' at line 1, column 1
+print err("1e");              // expect: JSON: expected a digit in the exponent but found end of input at line 1, column 3
+print err("-");               // expect: JSON: expected a digit after '-' but found end of input at line 1, column 2
+print err("+1");              // expect: JSON: expected a value but found '+' at line 1, column 1
+print err("1e999");           // expect: JSON: number out of range at line 1, column 1
+print err("tru");             // expect: JSON: unexpected 't' at line 1, column 1
+print err("nul");             // expect: JSON: unexpected 'n' at line 1, column 1
+print err("NaN");             // expect: JSON: expected a value but found 'N' at line 1, column 1
+print err("\"abc");           // expect: JSON: unterminated string at line 1, column 5
+print err("\"a\tb\"");        // expect: JSON: control character byte 0x09 in a string (escape it) at line 1, column 3
+print err("\"\\x\"");         // expect: JSON: unknown escape \x in a string at line 1, column 3
+print err("\"\\u12g4\"");     // expect: JSON: expected a hex digit in \u escape but found 'g' at line 1, column 6
+print err("1 2");             // expect: JSON: unexpected '2' after the value at line 1, column 3
+print err("[] x");            // expect: JSON: unexpected 'x' after the value at line 1, column 4
+print err("/* c */ 1");       // expect: JSON: expected a value but found '/' at line 1, column 1
+print err("{\n  \"a\": 1,\n  \"b\" 2\n}"); // expect: JSON: expected ':' after an object key but found '2' at line 3, column 7
+print err(42);                // expect: JSON: parse() needs a string, got number
+
+// Nesting is limited, so hostile input can't run the stack out.
+var deep = "";
+for (var i = 0; i < 600; i = i + 1) { deep = deep + "["; }
+print err(deep);              // expect: JSON: nested deeper than 512 levels at line 1, column 513
+var ok = "";
+for (var i = 0; i < 500; i = i + 1) { ok = "[" + ok + "]"; }
+print err(ok) == "parsed!";   // expect: true

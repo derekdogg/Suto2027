@@ -1,0 +1,127 @@
+// Palette for createImage(): one-character string -> colour.
+var spritePal = [:];
+// Golden-image test: colour alpha, global alpha, tint and blend modes
+// (premultiplied pixels). The getPixel values are worked out by hand in
+// the comments; the hashes pin whole scenes.
+
+// Translucent pen colour over opaque blue: red at alpha 128.
+// src premultiplied = (a 128, r 128); out b = 200*127/255 = 100.
+clearCanvas(0, 0, 200);
+setColor(255, 0, 0, 128);
+fillRect(0, 0, 10, 10);
+print getPixel(5, 5); // expect: 8388708
+print getPixel(15, 5); // expect: 200
+
+// Optional colour argument: overrides the pen for one call only.
+fillRect(20, 0, 10, 10, 0x00FF00);
+print getPixel(25, 5); // expect: 65280
+fillRect(40, 0, 10, 10, rgba(0, 255, 0, 0));
+print getPixel(45, 5); // expect: 200
+print rgba(1, 2, 3, 255); // expect: 4278256131
+
+// Additive: (100,100,100) + (200,50,0) saturates to (255,150,100).
+setColor(255, 255, 255);
+clearCanvas(100, 100, 100);
+setBlendMode("add");
+setColor(200, 50, 0);
+fillRect(0, 0, 10, 10);
+print getPixel(5, 5); // expect: 16750180
+
+// Multiply: (200,100,50) * (128,255,0) / 255 = (100,100,0).
+setBlendMode("multiply");
+clearCanvas(200, 100, 50);
+setColor(128, 255, 0);
+fillRect(0, 0, 10, 10);
+print getPixel(5, 5); // expect: 6579200
+setBlendMode("normal");
+
+// Global alpha on a sprite: white at 64/255 over black = 64 grey.
+clearCanvas(0, 0, 0);
+setColor(255, 255, 255);
+var w = createImage(4, 4, "################");
+setAlpha(64);
+drawImage(w, 0, 0);
+print getPixel(1, 1); // expect: 4210752
+setAlpha(255);
+
+// Tint: white * 0xFF8000 = orange.
+setTint(0xFF8000);
+drawImage(w, 10, 0);
+print getPixel(11, 1); // expect: 16744448
+setTint();
+drawImage(w, 20, 0);
+print getPixel(21, 1); // expect: 16777215
+
+// clearCanvas(color) stores the premultiplied colour as-is.
+clearCanvas(0x80FF0000);
+print getPixel(0, 0); // expect: 8388608
+
+// A scene of overlapping translucent shapes in every mode.
+clearCanvas(20, 30, 60);
+setColor(255, 64, 0, 160);
+fillCircle(100, 100, 50);
+setColor(0, 128, 255, 120);
+fillTriangle(60, 40, 200, 90, 90, 190);
+setAlpha(200);
+setColor(255, 255, 0);
+drawLineAA(10, 10, 300, 200);
+drawCircle(220, 120, 40);
+setAlpha(255);
+setBlendMode("add");
+setColor(0, 90, 40);
+fillCircle(200, 140, 45);
+drawText(10, 220, "ADDITIVE TEXT", 2);
+setBlendMode("multiply");
+setColor(160, 160, 255);
+fillRect(150, 20, 120, 60);
+setBlendMode("normal");
+setColor(255, 255, 255, 100);
+drawRect(5, 5, 310, 230);
+drawText(12, 200, "translucent text", 1, rgba(255, 255, 255, 140));
+print canvasHash(); // expect: 4238755816
+
+// Translucent sprites: alpha, tint, rotation and a scaled draw.
+clearCanvas(40, 40, 40);
+setColor(0, 200, 255);
+var s = createImage(8, 8,
+  "..####.." +
+  ".######." +
+  "########" +
+  "##.##.##" +
+  "########" +
+  "#.####.#" +
+  ".######." +
+  "..####..");
+setAlpha(128);
+drawImage(s, 10, 10);
+drawImageScaled(s, 30, 10, 3);
+setTint(0xFF4040);
+drawImageRotated(s, 100, 40, 3, 30);
+setBlendMode("add");
+drawImageRotated(s, 110, 50, 3, 60);
+resetDrawState();
+drawImageRotated(s, 200, 50, 2, 90);
+print canvasHash(); // expect: 228184114
+
+// Surfaces keep alpha: a translucent surface composites over the canvas.
+var surf = createImage(40, 40);
+setTarget(surf);
+setColor(255, 0, 0, 128);
+fillCircle(20, 20, 18);
+setTarget(nil);
+clearCanvas(0, 0, 255);
+drawImage(surf, 0, 0);
+print getPixel(20, 20); // expect: 8388735
+print getPixel(39, 0); // expect: 255
+setAlpha(128);
+drawImage(surf, 100, 100);
+setAlpha(255);
+print canvasHash(); // expect: 103598917
+
+// Palette colours with alpha.
+clearCanvas(255, 255, 255);
+spritePal["k"] = rgba(0, 0, 0, 128);
+var p = createImage(2, 1, "k.", spritePal);
+drawImage(p, 0, 0);
+print getPixel(0, 0); // expect: 8355711
+print getPixel(1, 0); // expect: 16777215

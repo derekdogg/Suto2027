@@ -1,0 +1,39 @@
+// Hardening: extends deep_stack_stress with MULTIPLE yields at different
+// depths of the same recursion. Each yield parks a different-sized frame
+// stack; GC between resumes must survive the parked-fiber walk at each
+// size. Then the final resume unwinds all 200 frames back to the top.
+//
+// Guards against per-fiber frame-array or stack rebase bugs that would
+// only manifest when a fiber is resumed at a depth different from where
+// it last parked.
+
+fun recurse(n) {
+  if (n == 0) return 0;
+  if (n == 50 or n == 100 or n == 150) fiberYield();
+  return recurse(n - 1) + 1;
+}
+
+fun script() {
+  return recurse(200);
+}
+
+var f = newFiber(script);
+
+fiberResume(f);                       // recurse to n=150, yield (~50 frames deep)
+collectGarbage();
+collectGarbage();
+print fiberStatus(f);                 // expect: suspended
+
+fiberResume(f);                       // recurse to n=100, yield (~100 frames deep)
+collectGarbage();
+collectGarbage();
+print fiberStatus(f);                 // expect: suspended
+
+fiberResume(f);                       // recurse to n=50, yield (~150 frames deep)
+collectGarbage();
+collectGarbage();
+print fiberStatus(f);                 // expect: suspended
+
+print fiberResume(f);                 // recurse to n=0, unwind all 200 frames
+                                      // expect: 200
+print fiberStatus(f);                 // expect: done

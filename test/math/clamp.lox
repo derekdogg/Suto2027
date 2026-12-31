@@ -1,0 +1,20 @@
+// clamp() returns v when in range, else the nearest bound
+
+print clamp(5, 0, 10); // expect: 5
+print clamp(-3, 0, 10); // expect: 0
+print clamp(15, 0, 10); // expect: 10
+print clamp(0, 0, 10); // expect: 0
+print clamp(10, 0, 10); // expect: 10
+
+// Negative bounds
+print clamp(-5, -10, -1); // expect: -5
+print clamp(-20, -10, -1); // expect: -10
+print clamp(0, -10, -1); // expect: -1
+
+// Floating-point
+print clamp(3.14, 0, 10); // expect: 3.14
+print clamp(-0.5, 0, 1); // expect: 0
+print clamp(1.5, 0, 1); // expect: 1
+
+// hi < lo: documented as returning hi (not guarded)
+print clamp(5, 10, 0); // expect: 0

@@ -1,0 +1,12 @@
+// Yielding across a native re-entry boundary is forbidden: invoke() runs
+// its callback through InvokeCallback -> a nested Run(), whose Delphi
+// frames cannot be parked in the fiber.
+
+fun script() {
+  invoke(fun() {
+    fiberYield();   // inside the nested Run -- must be refused
+  });
+}
+
+var f = newFiber(script);
+fiberResume(f);  // expect runtime error: Cannot yield across a native call boundary.

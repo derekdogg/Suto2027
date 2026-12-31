@@ -1,0 +1,14 @@
+// Golden-image test: built-in 5x7 font, scales, centring and measuring.
+clearCanvas();
+setColor(255, 255, 255);
+drawText(4, 4, "Hello, Suto! 0123456789");
+drawText(4, 20, "ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyz", 1);
+setColor(0, 255, 128);
+drawText(4, 40, "Scale 2", 2);
+drawText(4, 60, "Big", 4);
+drawText(300, 100, "clipped at the edge");
+drawTextCentered(200, "Centered");
+drawTextCentered(215, "x3", 3);
+print canvasHash(); // expect: 1501141541
+print measureText("Hello"); // expect: 30
+print measureText("Hello", 3); // expect: 90

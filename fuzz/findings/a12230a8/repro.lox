@@ -1,0 +1,2 @@
+fun _t(f) { var r = pcall(f); if (!r["ok"]) print r["error"]["message"]; }
+_t(fun() {  dateAddSeconds(1e308, 0); });

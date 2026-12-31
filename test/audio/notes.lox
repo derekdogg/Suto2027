@@ -1,0 +1,14 @@
+// Pitch: MIDI note numbers or names. C4 = 60, A4 = 69 = 440 Hz.
+print auNote("C4");    // expect: 60
+print auNote("A4");    // expect: 69
+print auNote("C#4");   // expect: 61
+print auNote("Db4");   // expect: 61
+print auNote("b3");    // expect: 59
+print auNote("C-1");   // expect: 0
+print auNote("G9");    // expect: 127
+print auNote("A10");   // expect: 141
+print auMidiToHz(69);  // expect: 440
+print auMidiToHz("A5");  // expect: 880
+print round(auMidiToHz(60) * 1000) / 1000;   // expect: 261.626
+print auHzToMidi(440);     // expect: 69
+print round(auHzToMidi(261.6255653) * 1000) / 1000;   // expect: 60

@@ -1,0 +1,47 @@
+// Hardening: the value passed to fiberResume() is only rooted through
+// VM.PendingTransfer between the native return and PerformPendingFiberSwitch,
+// and through a Delphi local `transfer` inside the switch itself. Forcing
+// GC before every resume ensures the transfer value's aliveness never
+// depends on the resumer's stack slot -- if a future edit adds an
+// allocation on the switch path, this test starts failing.
+//
+// Uses runtime string concatenation so each transfer value is a fresh heap
+// object with no compile-time literal reference.
+
+fun echo() {
+  var got1 = fiberYield();
+  print got1;                         // expect: fresh-transfer-payload
+  var got2 = fiberYield();
+  print got2;                         // expect: another-fresh-payload
+  var got3 = fiberYield();
+  print got3;                         // expect: third-fresh-payload
+}
+
+var f = newFiber(echo);
+fiberResume(f);                       // land on first yield
+
+// Fresh string, held nowhere else. Force GC before the resume so the
+// arena is compact; the transfer's only reference will be the native's
+// args slot -> PendingTransfer -> the resumed fiber's stack.
+collectGarbage();
+collectGarbage();
+fiberResume(f, "fresh-transfer-" + "payload");
+
+collectGarbage();
+collectGarbage();
+fiberResume(f, "another-fresh-" + "payload");
+
+collectGarbage();
+collectGarbage();
+fiberResume(f, "third-fresh-" + "payload");
+print fiberIsDone(f);                 // expect: true
+
+// Same shape for FIRST resume: fresh transfer as the fiber's argument.
+fun greet(who) {
+  print "hello, " + who;              // expect: hello, fresh-guest-42
+}
+var g = newFiber(greet);
+collectGarbage();
+collectGarbage();
+fiberResume(g, "fresh-guest-" + str(42));
+print fiberIsDone(g);                 // expect: true

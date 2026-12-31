@@ -1,0 +1,2 @@
+// pick() errors on empty array
+pick([]); // expect runtime error: pick() called on an empty array.

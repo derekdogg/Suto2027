@@ -1,0 +1,21 @@
+// lerp(a, b, t) returns a + (b - a) * t
+
+print lerp(0, 10, 0); // expect: 0
+print lerp(0, 10, 1); // expect: 10
+print lerp(0, 10, 0.5); // expect: 5
+print lerp(0, 10, 0.25); // expect: 2.5
+
+// Endpoints stay put regardless of order
+print lerp(10, 0, 0); // expect: 10
+print lerp(10, 0, 1); // expect: 0
+
+// Negative range
+print lerp(-10, 10, 0.5); // expect: 0
+print lerp(-10, 10, 0.75); // expect: 5
+
+// t not clamped: extrapolates in both directions
+print lerp(0, 10, -0.5); // expect: -5
+print lerp(0, 10, 1.5); // expect: 15
+
+// Same endpoints
+print lerp(5, 5, 0.7); // expect: 5

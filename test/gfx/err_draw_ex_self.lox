@@ -1,0 +1,4 @@
+// drawing a region of the current target onto it is refused
+var img = createImage(8, 8);
+setTarget(img);
+drawImageEx(img.region(0, 0, 2, 2), 4, 4); // expect runtime error: drawImageEx() cannot draw an image onto itself (it, or its parent, is the current target).

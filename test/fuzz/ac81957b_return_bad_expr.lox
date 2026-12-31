@@ -1,0 +1,3 @@
+// Fuzzer finding ac81957b, inside a function: nothing emitted before the
+// bad return value, so the peephole saw count = 0.
+fun f() { return >; } // Error at '>': Expect expression.

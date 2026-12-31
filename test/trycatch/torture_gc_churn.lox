@@ -1,0 +1,39 @@
+// TORTURE: allocation churn across thousands of caught errors. Every catch
+// allocates an error dict + strings; bodies and handlers allocate arrays,
+// dicts, closures, and concatenated strings, some erroring with live
+// temporaries on the stack. Any restore-point slot leak, dangling upvalue,
+// or GC-root gap shows up as a crash, a corrupt checksum, or a hard-cap
+// blowout long before the loop ends. (Run an assert build with
+// DEBUG_STRESS_GC for the full effect.)
+
+var keepers = [];
+var sum = 0;
+for (var i = 0; i < 5000; i = i + 1) {
+  var junk = "x" + str(i);
+  var got = tryCatch(fun() {
+    var local = [i, junk, "pad-" + junk];
+    if (i % 3 == 0) {
+      var t = local[1] + (1 / "boom");   // errors with live temporaries
+      return t;
+    }
+    return arrayLen(local) + i;
+  }, fun(e) {
+    // The handler allocates too, and captures loop state + the error dict.
+    var note = ["idx": i, "msg": e["message"]];
+    if (i % 30 == 0) { arrayPush(keepers, fun() { return note["idx"]; }); }
+    return 1000000 + i;
+  });
+  sum = sum + got;
+}
+
+// i % 3 == 0 (1667 values): handler path, contributes 1000000 + i.
+// otherwise    (3333 values): body path, contributes 3 + i.
+// sum(i, 0..4999) = 12497500; 1667 * 1000000 + 3333 * 3 = 1667009999.
+print sum; // expect: 1679507499
+
+// Closures kept from every 30th (erroring) iteration still see their state.
+print arrayLen(keepers); // expect: 167
+var k0 = keepers[0];
+var kLast = keepers[166];
+print k0();    // expect: 0
+print kLast(); // expect: 4980

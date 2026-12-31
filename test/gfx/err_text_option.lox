@@ -1,0 +1,2 @@
+// drawTextEx rejects unknown options
+drawTextEx(0, 0, "hi", ["colour": 0xFF0000]); // expect runtime error: drawTextEx() unknown option "colour" (font, scale, color, align, valign, width, lineHeight).

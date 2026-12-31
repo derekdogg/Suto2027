@@ -1,0 +1,72 @@
+// Live engines play through the default sound device. These checks hold with
+// or without one (with none, the engine keeps its clock running in real time).
+fun err(f) {
+  var r = pcall(f);
+  if (r["ok"]) { return "no error"; }
+  return r["error"]["message"];
+}
+
+print err(() => auStart(["latncy": 0.02]));
+// expect: auStart(): unknown setting "latncy"; the settings are latency, sampleRate.
+print err(() => auStart(["latency": 2]));
+// expect: auStart(): "latency" must be between 0.003 and 0.5 (got 2).
+
+auStart(["latency": 0.02]);
+print auStats()["live"];             // expect: true
+print err(() => auRender(1));
+// expect: auRender() works on offline engines only (auOffline()); this one is live.
+print err(() => auSaveWav("x.wav"));
+// expect: auSaveWav() works on offline engines only (auOffline()); this one is live.
+
+// The clock follows real time, and notes scheduled ahead land on time.
+var s = auInstrument(["wave": "sine", "gain": -40]);
+var t0 = auNow();
+for (var i = 0; i < 10; i = i + 1) {
+  auPlay(s, 60 + i, 0.02, 0.5, t0 + 0.05 + i * 0.02);
+}
+auWait(0.4);
+var elapsed = auNow() - t0;
+print elapsed > 0.38 and elapsed < 0.5;   // expect: true
+print auStats()["lateEvents"];           // expect: 0
+print auStats()["peakVoices"] >= 1;      // expect: true
+
+// auNow never goes backwards.
+var prev = auNow();
+var ok = true;
+for (var k = 0; k < 2000; k = k + 1) {
+  var n = auNow();
+  if (n < prev) { ok = false; }
+  prev = n;
+}
+print ok;                                 // expect: true
+
+// Patterns keep time live, and callbacks run ahead of their beat, so what
+// they schedule for it is never late.
+auTempo(240);
+var tick = auInstrument(["wave": "sine", "gain": -40, "decay": 0.02, "sustain": 0]);
+var pat = auPattern([[0, 72, 0.1], [0.5, 76, 0.1]], 1);
+auPlayPattern(pat, ["instrument": tick, "repeat": 4, "at": auNextBeat(1)]);
+var calls = 0;
+var ahead = 0;
+var cb = auOnBeat(fun (beat, time) {
+  calls = calls + 1;
+  if (time >= auNow()) { ahead = ahead + 1; }
+  auPlay(tick, 84, 0.02, 0.5, time);
+});
+auWait(1.3);
+auCancel(cb);
+print calls >= 4;                         // expect: true
+print ahead == calls;                     // expect: true
+print auStats()["lateEvents"];           // expect: 0
+print auStats()["missedCallbacks"];      // expect: 0
+print auStats()["players"];              // expect: 0
+// Buses and effects run live too.
+var room = auBus(["effects": [auEffect("reverb"), auEffect("compressor")]]);
+var wet = auInstrument(["wave": "saw", "gain": -40, "sends": [[room, -6]]]);
+auPlay(wet, 48, 0.2);
+auWait(0.5);
+print auMeter(room) > -120;              // expect: true
+print auStats()["errors"];               // expect: 0
+// Back to offline: a new engine replaces the live one.
+auOffline();
+print auStats()["live"];                 // expect: false

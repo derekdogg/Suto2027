@@ -1,0 +1,24 @@
+// Exponent literals: e or E, an optional sign, then digits.
+print 1e3; // expect: 1000
+print 1E3; // expect: 1000
+print 2.5e3; // expect: 2500
+print 2.5e-3; // expect: 0.0025
+print 6e+2; // expect: 600
+print 1e0; // expect: 1
+print 0e5; // expect: 0
+print 1e-320 > 0; // expect: true
+print 1e-400; // expect: 0
+print 1.7976931348623157e308 == 1.7976931348623157e308; // expect: true
+print 1e21 == 1000000000000000000000; // expect: true
+print -1e3; // expect: -1000
+print 1e3 + 1; // expect: 1001
+print [1e2, 2e1][1]; // expect: 20
+print "${1e2}"; // expect: 100
+print 1e2 == 100; // expect: true
+
+// Without digits after it, an e is not part of the number.
+var e = 5;
+var e2 = 7;
+fun f(x) { return x; }
+print f(2) + e; // expect: 7
+print 3-e; // expect: -2

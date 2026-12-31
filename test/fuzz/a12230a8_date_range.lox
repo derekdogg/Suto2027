@@ -1,0 +1,17 @@
+// Fuzzer finding a12230a8: a datetime or a seconds count outside what Delphi
+// handles (1e308, nan, inf) let EConvertError or EInvalidOp out of the date
+// natives. Now each is a runtime error a pcall can catch.
+fun msg(f) { var r = pcall(f); if (r["ok"]) return "ok"; return r["error"]["message"]; }
+print msg(fun() { dateAddSeconds(1e308, 0); }); // expect: dateAddSeconds() datetime is out of range (years 1 to 9999).
+print msg(fun() { dateAddSeconds(0, 1e308); }); // expect: dateAddSeconds() seconds are out of range.
+print msg(fun() { dateAddSeconds(0, 0/0); }); // expect: dateAddSeconds() seconds are out of range.
+print msg(fun() { dateAddSeconds(2958465, 86400 * 2); }); // expect: dateAddSeconds() result is out of range (years 1 to 9999).
+print msg(fun() { dateFormat(-1e308, "yyyy"); }); // expect: dateFormat() datetime is out of range (years 1 to 9999).
+print msg(fun() { dateFormat(0/0, "yyyy"); }); // expect: dateFormat() datetime is out of range (years 1 to 9999).
+print msg(fun() { dateDiffSeconds(0, 1/0); }); // expect: dateDiffSeconds() datetime is out of range (years 1 to 9999).
+print msg(fun() { utcNow(1); }); // expect: utcNow() takes exactly 0 arguments.
+
+// Ordinary dates still work.
+var d = dateParse("2026-12-26 10:00:00");
+print dateFormat(dateAddSeconds(d, 90), "yyyy-mm-dd hh:nn:ss"); // expect: 2026-12-26 10:01:30
+print dateDiffSeconds(d, dateAddSeconds(d, -3600)); // expect: -3600

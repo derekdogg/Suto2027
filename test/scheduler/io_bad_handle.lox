@@ -1,0 +1,1 @@
+ioPoll(12345); // expect runtime error: ioPoll(): no operation with handle 12345 (already collected or cancelled?).

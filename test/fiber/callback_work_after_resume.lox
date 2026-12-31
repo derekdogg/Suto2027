@@ -1,0 +1,40 @@
+// Hardening: a native-invoked callback (nested Run) resumes a fiber, the
+// fiber YIELDS BACK, and the callback KEEPS EXECUTING before returning.
+// The callback then resumes the same fiber a second time, which this time
+// runs to COMPLETION -- also from inside the nested Run.
+//
+// Guards against regressions in:
+//   - RunDepth accounting when yield/resume happens inside InvokeCallback
+//   - Caller chain rebuild after yield returns to a "root" that is itself
+//     inside a nested Run
+//   - FinishCurrentFiber correctly restoring the nested Run's baseline
+//     (via RootSaved.Baseline) when the fiber completes from within it
+
+var log = "";
+
+fun inner() {
+  log = log + "[i:start]";
+  fiberYield();                       // suspend; control back to cb
+  log = log + "[i:end]";
+}
+
+var f = newFiber(inner);
+
+fun cb() {
+  log = log + "[cb:before]";
+  fiberResume(f);                     // inner runs to yield
+  log = log + "[cb:after1]";
+  // Real work between resumes -- allocations that could disturb the VM
+  // if the switch left stale state behind.
+  var s = str(1) + str(2) + str(3);
+  log = log + "[cb:built:" + s + "]";
+  fiberResume(f);                     // inner runs to completion
+  log = log + "[cb:after2]";
+  return 42;
+}
+
+var ret = invoke(cb);
+print ret;                            // expect: 42
+print log;
+// expect: [cb:before][i:start][cb:after1][cb:built:123][i:end][cb:after2]
+print fiberIsDone(f);                 // expect: true

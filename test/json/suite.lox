@@ -1,0 +1,41 @@
+// Runs JSONTestSuite (test/json/suite, see its README) through lib/json.lox:
+// every y_ file must parse, every n_ file must be rejected with a JSON error,
+// and i_ files may go either way but must not fail any other way.
+var JSON = require("json");
+var dir = scriptDir() + "suite";
+var files = listFiles(dir, "*.json");
+
+var counts = ["y": 0, "n": 0, "i": 0];
+var good = ["y": 0, "n": 0, "i": 0];
+var problems = [];
+
+fun baseName(path) {
+  var parts = split(path, "\\");
+  return parts[arrayLen(parts) - 1];
+}
+
+for (var k = 0; k < arrayLen(files); k = k + 1) {
+  var name = baseName(files[k]);
+  var kind = substr(name, 0, 1);
+  var text = readFile(files[k]);
+  var r = pcall(() => JSON["parse"](text));
+  var jsonError = false;
+  if (!r["ok"]) { jsonError = indexOf(r["error"]["message"], "JSON: ") == 0; }
+  var ok = false;
+  if (kind == "y") { ok = r["ok"]; }
+  if (kind == "n") { ok = jsonError; }
+  if (kind == "i") { ok = r["ok"] or jsonError; }
+  counts[kind] = counts[kind] + 1;
+  if (ok) {
+    good[kind] = good[kind] + 1;
+  } else {
+    var why = "parsed";
+    if (!r["ok"]) { why = r["error"]["message"]; }
+    arrayPush(problems, name + ": " + why);
+  }
+}
+
+print "must parse: " + str(good["y"]) + " of " + str(counts["y"]);   // expect: must parse: 95 of 95
+print "must fail: " + str(good["n"]) + " of " + str(counts["n"]);    // expect: must fail: 188 of 188
+print "either: " + str(good["i"]) + " of " + str(counts["i"]);       // expect: either: 35 of 35
+for (var k = 0; k < arrayLen(problems); k = k + 1) { print problems[k]; }

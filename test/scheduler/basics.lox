@@ -1,0 +1,54 @@
+// lib/scheduler.lox: tasks take turns at yield(), in spawn order.
+var sched = require("scheduler");
+
+var log = [];
+sched.spawn(fun() {
+  for (i in 1..3) { log.Push("a${i}"); sched.yield(); }
+});
+sched.spawn(fun() {
+  for (i in 1..2) { log.Push("b${i}"); sched.yield(); }
+});
+print sched.count(); // expect: 2
+sched.run();
+print log.Join(" "); // expect: a1 b1 a2 b2 a3
+print sched.count(); // expect: 0
+
+// A task's return value is its result; waitFor waits for it.
+var worker = sched.spawn(fun() {
+  sched.waitFrames(3);
+  return 42;
+});
+var waiter = sched.spawn(fun() {
+  var got = sched.waitFor(worker);
+  return "got ${got}";
+});
+print sched.isDone(worker); // expect: false
+sched.run();
+print sched.result(worker); // expect: 42
+print sched.result(waiter); // expect: got 42
+
+// Tasks spawned by a task start on a later tick.
+var order = [];
+sched.spawn(fun() {
+  order.Push("parent");
+  sched.spawn(fun() { order.Push("child"); });
+  order.Push("parent again");
+});
+sched.run();
+print order.Join(", "); // expect: parent, parent again, child
+
+// waitUntil checks its condition every tick.
+var flag = false;
+var seen = "";
+sched.spawn(fun() { sched.waitUntil(fun() { return flag; }); seen = "flag set"; });
+sched.spawn(fun() { sched.waitFrames(2); flag = true; });
+sched.run();
+print seen; // expect: flag set
+
+// cancel() stops a task; it never runs again.
+var steps = 0;
+var looper = sched.spawn(fun() { while (true) { steps = steps + 1; sched.yield(); } });
+sched.spawn(fun() { sched.waitFrames(3); sched.cancel(looper); });
+sched.run();
+print steps; // expect: 4
+print sched.isDone(looper); // expect: true

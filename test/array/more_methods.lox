@@ -1,0 +1,38 @@
+var a = [3, 1, 2];
+
+print a.Contains(2); // expect: true
+print a.Contains(5); // expect: false
+print a.IndexOf(1); // expect: 1
+print a.IndexOf(5); // expect: -1
+print ["x", "y"].IndexOf("y"); // expect: 1
+
+// Insert at the front, the middle and the end.
+a.Insert(0, 0);
+a.Insert(2, 9);
+a.Insert(a.Length(), 7);
+print a.Join(","); // expect: 0,3,9,1,2,7
+
+// Reverse and Sort work in place and return the array.
+print a.Reverse().Join(","); // expect: 7,2,1,9,3,0
+print a.Sort().Join(","); // expect: 0,1,2,3,7,9
+print a.Join(","); // expect: 0,1,2,3,7,9
+
+var words = ["pear", "apple", "fig", "apples"];
+print words.Sort().Join(" "); // expect: apple apples fig pear
+
+var nums = [2.5, -1, 10, 0, 2.5];
+print nums.Sort().Join(","); // expect: -1,0,2.5,2.5,10
+
+print [].Sort().Length(); // expect: 0
+
+a.Clear();
+print a.Length(); // expect: 0
+
+// The function forms.
+var b = [1, 2];
+print arrayContains(b, 2); // expect: true
+print arrayIndexOf(b, 2); // expect: 1
+print arrayInsert(b, 1, 5).Join(","); // expect: 1,5,2
+print arrayReverse(b).Join(","); // expect: 2,5,1
+print arraySort(b).Join(","); // expect: 1,2,5
+print arrayClear(b).Length(); // expect: 0

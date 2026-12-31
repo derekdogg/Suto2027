@@ -1,0 +1,32 @@
+// openTail / readTail / closeTail follow a growing file through a handle
+// that stays open. Files are written into the current directory (run
+// tests from a scratch folder).
+var path = "tail_handle.log";
+writeFile(path, "");
+var start = fileSize(path);
+
+print openTail("tail_no_such_file.log") == nil;   // expect: true
+
+var h = openTail(path);
+print h != nil;                                   // expect: true
+print readTail(h, start) == "";                   // expect: true
+
+// The writer can still append while the handle is open.
+appendFile(path, "line one\nline tw");
+var chunk = readTail(h, start);
+print chunk == "line one\nline tw";               // expect: true
+var offset = start + strlen(chunk);
+
+appendFile(path, "o\n");
+print readTail(h, offset) == "o\n";               // expect: true
+print readTail(h, start, 4);                      // expect: line
+
+// ...and overwrite it; a shorter file reads back as nil (start again).
+writeFile(path, "");
+print readTail(h, offset) == nil;                 // expect: true
+appendFile(path, "fresh\n");
+print readTail(h, start) == "fresh\n";            // expect: true
+
+closeTail(h);
+closeTail(h);                                     // closing twice is harmless
+print "closed";                                   // expect: closed

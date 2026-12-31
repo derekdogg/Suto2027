@@ -1,0 +1,12 @@
+// Matrix #12: tryCatch inside a native-invoked callback (callWith), the
+// same nested-Run re-entry shape as an onFrame handler. The error is
+// contained inside the callback and the outer script continues.
+
+var v = callWith(fun(x) {
+  return tryCatch(
+    fun() { return 1 / "x"; },
+    fun(e) { return x + 1; }
+  );
+}, 41);
+print v; // expect: 42
+print "script continues"; // expect: script continues

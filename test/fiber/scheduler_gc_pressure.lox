@@ -1,0 +1,48 @@
+// Hardening: mini game-engine loop -- N worker fibers each yield twice,
+// round-robin resumed by a "scheduler" loop under GC pressure. Exercises
+// long-lived caller chains (root -> worker), rapid parking/resuming of
+// many fibers, and cross-fiber ordering guarantees under repeated GC.
+//
+// The `results` string is mutated by every worker, so its identity must
+// stay stable and its slot must be found in the globals table on every
+// switch. If the switching path corrupted global-slot indexing or the
+// PrintBuilder, the interleaving would break.
+
+var results = "";
+
+fun worker(id) {
+  results = results + "[" + str(id) + ":a]";
+  fiberYield();
+  results = results + "[" + str(id) + ":b]";
+  fiberYield();
+  results = results + "[" + str(id) + ":c]";
+}
+
+var w0 = newFiber(worker);
+var w1 = newFiber(worker);
+var w2 = newFiber(worker);
+
+// Round 1: each worker runs to its first yield.
+fiberResume(w0, 0);
+fiberResume(w1, 1);
+fiberResume(w2, 2);
+collectGarbage();
+collectGarbage();
+
+// Round 2: each runs to its second yield.
+fiberResume(w0);
+fiberResume(w1);
+fiberResume(w2);
+collectGarbage();
+collectGarbage();
+
+// Round 3: each runs to completion.
+fiberResume(w0);
+fiberResume(w1);
+fiberResume(w2);
+
+print results;
+// expect: [0:a][1:a][2:a][0:b][1:b][2:b][0:c][1:c][2:c]
+print fiberIsDone(w0);                // expect: true
+print fiberIsDone(w1);                // expect: true
+print fiberIsDone(w2);                // expect: true

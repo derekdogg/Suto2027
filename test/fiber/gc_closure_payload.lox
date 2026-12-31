@@ -1,0 +1,29 @@
+// GC traversal via an object graph (closure -> upvalue -> heap payload)
+// rather than a bare string slot. Catches traversal bugs where MarkFiber
+// walks the stack but doesn't recurse into closure upvalues.
+
+fun script() {
+  var buf = "graph-" + str(42);
+  fun capture() { return buf; }
+  fiberYield();
+  print capture();      // expect: graph-42
+}
+
+var keep = newFiber(script);
+fiberResume(keep);      // suspended with an open upvalue referencing buf
+
+// Abandon a batch of suspended fibers, each holding its own closure+upvalue+payload.
+var i = 0;
+while (i < 30) {
+  var f = newFiber(script);
+  fiberResume(f);
+  f = nil;
+  i = i + 1;
+}
+collectGarbage();
+collectGarbage();
+collectGarbage();
+
+// Kept fiber's closure->upvalue->string chain must have survived.
+fiberResume(keep);
+print fiberStatus(keep); // expect: done

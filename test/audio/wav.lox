@@ -1,0 +1,15 @@
+// auSaveWav writes the capture as a stereo WAV file: 16-bit by default,
+// 24-bit, or 32-bit float.
+auOffline(44100);
+var s = auInstrument(["wave": "triangle"]);
+auPlay(s, "E4", 0.5, 0.8, 0);
+auRender(1);
+var frames = auAnalyze()["seconds"] * 44100;
+var dir = env("TEMP");
+auSaveWav(dir + "/suto_audio_test16.wav");
+auSaveWav(dir + "/suto_audio_test24.wav", 24);
+auSaveWav(dir + "/suto_audio_test32.wav", 32);
+print fileSize(dir + "/suto_audio_test16.wav") == 44 + frames * 4;   // expect: true
+print fileSize(dir + "/suto_audio_test24.wav") == 44 + frames * 6;   // expect: true
+print fileSize(dir + "/suto_audio_test32.wav") == 58 + frames * 8;   // expect: true
+print auStats()["sampleRate"];   // expect: 44100

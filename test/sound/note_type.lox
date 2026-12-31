@@ -1,0 +1,2 @@
+// note() requires two number arguments
+note("A", 100); // expect runtime error: note() arguments must be numbers (freq, durationMs).

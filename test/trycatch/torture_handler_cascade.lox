@@ -1,0 +1,27 @@
+// TORTURE: cascading handler failures. Every level's handler itself errors,
+// so the failure ping-pongs up through EVERY enclosing protector: each level
+// catches the level below's handler error, runs its own handler, and blows
+// up again. All 25 handlers must run exactly once, in order, and the final
+// error must escape the whole tower.
+
+var hits = 0;
+var order = "";
+
+fun cascade(n) {
+  if (n <= 0) { return 1 / "ignite"; }
+  return tryCatch(
+    fun() { return cascade(n - 1); },
+    fun(e) {
+      hits = hits + 1;
+      order = order + str(n) + ";";
+      return 1 / "rethrow";   // the handler fails too
+    }
+  );
+}
+
+var m = tryCatch(fun() { return cascade(25); }, fun(e) { return e["message"]; });
+print hits; // expect: 25
+print m;    // expect: Operands must be numbers.
+// Handlers fire innermost-out: 1;2;3;...;25;
+print order == "1;2;3;4;5;6;7;8;9;10;11;12;13;14;15;16;17;18;19;20;21;22;23;24;25;";
+// expect: true

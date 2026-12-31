@@ -1,0 +1,96 @@
+// Mixer: buses, sends, effects and meters, rendered offline.
+fun r1(x) { return round(x * 10) / 10; }
+fun rms(a, b) { return auAnalyze(a, b)["rmsDb"]; }
+auOffline();
+var t = 0;
+// Plays a note at t, renders past it, and returns where it started.
+fun hit(ins, note, len, after) {
+  var at = t;
+  auPlay(ins, note, len, 1, at);
+  auRender(len + after);
+  t = t + len + after;
+  return at;
+}
+
+// A bus fader: -6 dB is exactly 6 dB down.
+var dry = auInstrument(["wave": "sine", "sustain": 1, "gain": -20]);
+var a = hit(dry, "A4", 1, 0.5);
+var level = rms(a + 0.3, a + 0.9);
+var quiet = auBus(["gain": -6]);
+var q = auInstrument(["wave": "sine", "sustain": 1, "gain": -20, "bus": quiet]);
+a = hit(q, "A4", 1, 0.5);
+print r1(rms(a + 0.3, a + 0.9) - level);       // expect: -6
+
+// Muting at a time, and the master's meter.
+auSetBus(quiet, "mute", true, 0, t + 0.5);
+auPlay(q, "A4", 1, 1, t);
+auRender(0.4);
+print r1(auMeter());                           // expect: -29
+print r1(auMeter(quiet));                      // expect: -29
+auRender(1.1);
+print auAnalyze(t + 0.52, t + 1)["peak"];      // expect: 0
+t = t + 1.5;
+auSetBus(quiet, "mute", false);
+
+// A send to a reverb bus: the tail rings on after the note.
+var verb = auEffect("reverb", ["decay": 1.5]);
+var hall = auBus(["effects": [verb]]);
+var pluck = auInstrument(["wave": "triangle", "decay": 0.1, "sustain": 0, "release": 0.05, "gain": -12,
+                          "sends": [[hall, -6]]]);
+a = hit(pluck, "C5", 0.1, 2);
+print rms(a + 0.5, a + 0.8) > -70;             // expect: true
+print rms(a + 0.5, a + 0.8) < rms(a + 0.2, a + 0.4);   // expect: true
+
+// auSetSend turns a send off; the reverb then dies away.
+auSetSend(pluck, hall, -120);
+a = hit(pluck, "C5", 0.1, 2);
+print rms(a + 0.5, a + 0.8);                   // expect: -200
+
+// A delay on a bus of its own: echoes every 0.25 s.
+var echo = auEffect("delay", ["time": 0.25, "feedback": 0.4, "mix": 0.5]);
+var eb = auBus(["effects": [echo]]);
+var click = auInstrument(["wave": "noise", "attack": 0, "decay": 0.005, "sustain": 0, "release": 0,
+                          "gain": -6, "bus": eb]);
+a = hit(click, 60, 0.01, 1.2);
+var on = auOnsets(-60, 0.05);
+var s = "";
+for (var i = 0; i < arrayLen(on); i = i + 1) { if (on[i] >= a) { s = s + str(round((on[i] - a) * 100) / 100) + " "; } }
+print s;                                       // expect: 0 0.25 0.5 0.75 1 
+
+// A compressor: 4:1 over -18 dB on a sine peaking at -9 dBFS takes 6.75 dB off.
+var comp = auEffect("compressor", ["threshold": -18, "ratio": 4, "knee": 0]);
+var cb = auBus(["effects": [comp]]);
+var loud = auInstrument(["wave": "sine", "sustain": 1, "gain": -6, "bus": cb]);
+var loudDry = auInstrument(["wave": "sine", "sustain": 1, "gain": -6]);
+a = hit(loudDry, "A3", 1, 0.3);
+level = rms(a + 0.3, a + 0.9);
+auPlay(loud, "A3", 1, 1, t);
+auRender(0.8);
+print r1(auGainReduction(comp));               // expect: 6.7
+auRender(0.5);
+print r1(level - rms(t + 0.3, t + 0.8));       // expect: 6.7
+t = t + 1.3;
+
+// Ducking: the pad's compressor listens to the kick's bus. The key is the
+// bus's input, before its fader: here the kick itself is not heard at all.
+var kicks = auBus(["gain": -120]);
+var duck = auEffect("compressor", ["key": kicks, "threshold": -30, "ratio": 10, "release": 0.2]);
+var pads = auBus(["effects": [duck]]);
+var pad = auInstrument(["wave": "saw", "sustain": 1, "gain": -24, "bus": pads]);
+var kick = auInstrument(["wave": "sine", "decay": 0.15, "sustain": 0, "release": 0.02, "gain": -6, "bus": kicks]);
+auPlay(pad, "C3", 2, 1, t);
+auPlay(kick, "C1", 0.2, 1, t + 1);
+auRender(2.2);
+print rms(t + 1.02, t + 1.1) < rms(t + 0.5, t + 0.9) - 8;   // expect: true
+t = t + 2.2;
+
+// Effects on the master: a +6 dB low shelf lifts a 40 Hz tone 6 dB.
+var lift = auEffect("eq", ["lowFreq": 200, "lowGain": 6]);
+a = hit(dry, auHzToMidi(40), 1, 0.3);
+level = rms(a + 0.3, a + 0.9);
+auMaster(["effects": [lift]]);
+a = hit(dry, auHzToMidi(40), 1, 0.3);
+print r1(rms(a + 0.3, a + 0.9) - level);       // expect: 6
+auMaster(["effects": []]);
+
+print auStats()["badSamples"];                 // expect: 0

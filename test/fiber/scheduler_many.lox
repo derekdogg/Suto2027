@@ -1,0 +1,46 @@
+// The game pattern: N entity scripts, each its own fiber, resumed once per
+// "frame" by a scheduler loop until all are done. Exercises many live
+// fibers, repeated suspension, and per-fiber stack growth.
+
+var fibers = newArray();
+var results = newArray();
+
+fun makeEntity(id, frames) {
+  fun script() {
+    var i = 0;
+    while (i < frames) {
+      i = i + 1;
+      fiberYield();              // one step per frame
+    }
+    arrayPush(results, id);
+  }
+  return script;
+}
+
+var n = 0;
+while (n < 20) {
+  // entity n lives n+1 frames, so they finish in id order
+  arrayPush(fibers, newFiber(makeEntity(n, n + 1)));
+  n = n + 1;
+}
+
+// Scheduler: resume every live fiber once per frame.
+var frame = 0;
+var alive = 20;
+while (alive > 0) {
+  frame = frame + 1;
+  var i = 0;
+  while (i < arrayLen(fibers)) {
+    var f = arrayGet(fibers, i);
+    if (!fiberIsDone(f)) {
+      fiberResume(f);
+      if (fiberIsDone(f)) alive = alive - 1;
+    }
+    i = i + 1;
+  }
+}
+
+print frame;                     // expect: 21
+print arrayLen(results);      // expect: 20
+print arrayGet(results, 0);      // expect: 0
+print arrayGet(results, 19);     // expect: 19

@@ -1,0 +1,2 @@
+// arrayCountTrue requires an array
+arrayCountTrue("nope"); // expect runtime error: First argument to arrayCountTrue() must be an array.

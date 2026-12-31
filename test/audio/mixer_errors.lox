@@ -1,0 +1,48 @@
+// Mistakes in the mixer API give errors that say what is wrong.
+fun err(f) { var r = pcall(f); if (r["ok"]) { return "no error"; } return r["error"]["message"]; }
+auOffline();
+var rv = auEffect("reverb");
+var b = auBus(["effects": [rv]]);
+var s = auInstrument();
+print err(() => auEffect("flanger"));
+// expect: auEffect(): unknown effect type "flanger"; use reverb, delay, chorus, compressor, eq, filter or drive.
+print err(() => auEffect("reverb", ["decay": 100]));
+// expect: auEffect(): "decay" must be between 0.1 and 30 (got 100).
+print err(() => auEffect("delay", ["tim": 1]));
+// expect: auEffect(): unknown setting "tim" in delay settings; its settings are time, beats, feedback, mix, pingpong, tone, lowcut.
+print err(() => auEffect("delay", ["pingpong": 1]));
+// expect: auEffect(): "pingpong" must be true or false.
+print err(() => auEffect("filter", ["type": "lowpas"]));
+// expect: auEffect(): unknown type "lowpas"; use lowpass, highpass, bandpass or notch.
+print err(() => auEffect("compressor", ["key": 9]));
+// expect: auEffect(): "key" must be a bus returned by auBus().
+print err(() => auBus(["effects": [rv]]));
+// expect: auBus(): effect 1 is already on another bus; an effect can be on one bus only (make another with auEffect()).
+print err(() => auBus(["effects": [99]]));
+// expect: auBus(): item 1 of "effects" must be an effect returned by auEffect().
+print err(() => auBus(["effects": "x"]));
+// expect: auBus(): "effects" must be an array of effects from auEffect(), in the order they run.
+print err(() => auBus(["gian": 0]));
+// expect: auBus(): unknown setting "gian"; the settings are gain, pan, mute, effects.
+print err(() => auSetBus(b, "volume", 1));
+// expect: auSetBus(): unknown setting "volume"; use "gain", "pan", "mute" or "effects".
+print err(() => auSetBus(7, "gain", 1));
+// expect: auSetBus(): the first argument must be a bus returned by auBus().
+print err(() => auSetEffect(rv, "feedback", 0.5));
+// expect: auSetEffect(): a reverb has no setting "feedback"; its settings are size, decay, damping, predelay, mix, width, lowcut, modulation.
+print err(() => auSetEffect(42, "mix", 0.5));
+// expect: auSetEffect(): the first argument must be an effect returned by auEffect().
+print err(() => auInstrument(["bus": 9]));
+// expect: auInstrument(): "bus" must be a bus returned by auBus(), or "master".
+print err(() => auInstrument(["sends": [[b]]]));
+// expect: auInstrument(): send 1 must be [bus, dB].
+print err(() => auInstrument(["sends": [[b, 50]]]));
+// expect: auInstrument(): the level of send 1 must be between -120 and 24 (got 50).
+print err(() => auSetSend(s, "master", -6));
+// expect: auSetSend(): the second argument must be a bus returned by auBus().
+print err(() => auMeter(12));
+// expect: auMeter(): bus must be a bus returned by auBus(), or "master".
+print err(() => auMaster(["effects": [rv]]));
+// expect: auMaster(): effect 1 is already on another bus; an effect can be on one bus only (make another with auEffect()).
+// A bus whose settings were wrong was never made: the next is bus 2.
+print auBus();                 // expect: 2

@@ -1,0 +1,36 @@
+// The master limiter keeps every sample at or below the ceiling (-1 dBFS by
+// default) and leaves quieter audio untouched.
+auOffline();
+var loud = auInstrument(["wave": "saw", "gain": 0]);
+for (var i = 0; i < 24; i = i + 1) {
+  auPlay(loud, 36 + i, 1, 1, 0.01 * i);
+}
+auRender(1.5);
+var a = auAnalyze();
+print a["peakDb"] <= -1;                  // expect: true
+print a["peakDb"] > -1.1;                 // expect: true
+print auStats()["limiterGainDb"] < -12;  // expect: true
+
+// A lower ceiling.
+auOffline();
+loud = auInstrument(["wave": "square", "gain": 0]);
+auMaster(["ceiling": -6]);
+auPlay(loud, 48, 0.5, 1, 0);
+auPlay(loud, 55, 0.5, 1, 0);
+auRender(0.6);
+print auAnalyze()["peakDb"] <= -6;        // expect: true
+
+// Quiet audio passes through unchanged.
+auOffline();
+var quiet = auInstrument(["wave": "sine", "gain": -20]);
+auPlay(quiet, 60, 0.5, 1, 0);
+auRender(0.6);
+print auStats()["limiterGainDb"];         // expect: 0
+
+// Master gain is applied before the limiter.
+auOffline();
+var s = auInstrument(["wave": "sine", "gain": -6, "sustain": 1]);
+auMaster(["gain": -6]);
+auPlay(s, "A4", 0.5, 1, 0);
+auRender(0.5);
+print round(auAnalyze(0.1, 0.4)["peakDb"]);   // expect: -15

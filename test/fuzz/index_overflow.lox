@@ -1,0 +1,26 @@
+// Fuzzer chaos snippets: an index or slice bound that isn't a 32-bit number
+// (4294967296, 1e308, nan) or isn't whole (1.9) was truncated into an Integer and wrapped round,
+// so a[4294967296] read a[0] and a[4294967298] = x wrote a[2]. Now each is
+// an error (out of bounds, or not a whole number), and the message shows\n// the number as written.
+fun msg(f) { var r = pcall(f); if (r["ok"]) return "ok"; return r["error"]["message"]; }
+var a = [5, 6, 7];
+print msg(fun() { return a[4294967296]; }); // expect: Array index 4294967296 out of bounds [0, 2].
+print msg(fun() { return a[0/0]; }); // expect: Array index must be a whole number, got nan.
+print msg(fun() { return a[-4294967296]; }); // expect: Array index -4294967296 out of bounds [0, 2].
+print msg(fun() { a[4294967298] = 99; }); // expect: Array index 4294967298 out of bounds [0, 2].
+print a; // expect: [5, 6, 7]
+print msg(fun() { return "abc"[4294967297]; }); // expect: String index 4294967297 out of bounds [0, 2].
+print msg(fun() { return a[0..1e308]; }); // expect: Slice 0..1E308 is out of bounds for length 3.
+print msg(fun() { return "abc"[0/0..1]; }); // expect: Slice bounds must be whole numbers, got nan and 1.
+print msg(fun() { return a[1/0...1]; }); // expect: Slice bounds must be whole numbers, got inf and 1.
+
+// Ordinary indices, negative ones and empty slices are unchanged.
+print a[2]; // expect: 7
+print a[-1]; // expect: 7
+print msg(fun() { return a[1.9]; }); // expect: Array index must be a whole number, got 1.9.
+print [][0..-1].Length(); // expect: 0
+print a[1..-1]; // expect: [6, 7]
+
+// Natives clamp huge counts instead of seeing 0, so they report the problem.
+print msg(fun() { return newArrayOfSize(1e308, 0); }); // expect: newArrayOfSize() count is too large.
+print msg(fun() { return "x".Repeat(1e308); }); // expect: Repeat() result is too long.

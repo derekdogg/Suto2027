@@ -1,0 +1,14 @@
+// A runtime error inside a fiber body surfaces at the resumer's call site
+// (there is no try/catch, so the top-level script terminates). Verifies the
+// error propagates through the fiber -> resume boundary rather than being
+// swallowed or leaving the fiber in an ambiguous state.
+
+fun script() {
+  fiberYield();
+  var bad = 1 / "x";   // triggers "Operands must be numbers." when resumed
+}
+
+var f = newFiber(script);
+fiberResume(f);                 // runs to yield
+print fiberStatus(f);           // expect: suspended
+fiberResume(f);  // expect runtime error: Operands must be numbers.

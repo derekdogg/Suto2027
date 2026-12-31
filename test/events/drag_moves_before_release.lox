@@ -1,0 +1,39 @@
+// Test: a mouse move that happens before a release in the same frame is
+// delivered before the release. Regression test: moves used to be
+// dispatched after every button event of the frame, so a drag handler
+// (move while dragging, stop on release) saw the last move only after
+// the release, as a hover, and every drag ended one frame short.
+var dragging = false;
+var objX = 0;
+var log = "";
+
+onMouseDown(fun(b, x, y) { dragging = true; log = log + "down@" + str(x) + " "; });
+onMouseMove(fun(x, y) {
+  var tag = "hover";
+  if (dragging) { tag = "drag"; objX = x; }
+  log = log + tag + "@" + str(x) + " ";
+});
+onMouseUp(fun(b, x, y) { dragging = false; log = log + "up@" + str(x) + " "; });
+
+// Press in one frame; last move and release in the next.
+simulateMouseDown(0, 10, 0);
+processEvents();
+simulateMouseMove(80, 0);
+simulateMouseUp(0, 80, 0);
+processEvents();
+print log + "|";        // expect: down@10 drag@80 up@80 |
+print str(objX);        // expect: 80
+
+// Press, moves and release all in one frame. Consecutive moves still
+// coalesce into one, but never across a button event.
+log = "";
+objX = 0;
+simulateMouseMove(5, 0);
+simulateMouseDown(0, 5, 0);
+simulateMouseMove(60, 0);
+simulateMouseMove(100, 0);
+simulateMouseUp(0, 100, 0);
+simulateMouseMove(120, 0);
+processEvents();
+print log + "|";        // expect: hover@5 down@5 drag@100 up@100 hover@120 |
+print str(objX);        // expect: 100

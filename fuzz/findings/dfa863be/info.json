@@ -1,0 +1,15 @@
+{
+  "id": "dfa863be",
+  "status": "fixed",
+  "severity": "high",
+  "kind": "native-exception",
+  "message": "str() raised EStackOverflow: Stack overflow",
+  "signature": "native-exception|str() raised EStackOverflow: Stack overflow",
+  "build": "release",
+  "source": "(risky snippet from gen.ps1, run by hand)",
+  "mutations": "gen-chaos",
+  "firstSeen": "2026-12-26 18:50",
+  "lastSeen": "2026-12-26 18:50",
+  "hits": 1,
+  "notes": "Found by a gen.ps1 risky snippet. str(), print and Join() recursed forever on an array, dictionary or record that contains itself (and overflowed on nesting past ~4000 levels). Fixed on fix/fuzz-findings: ValueToStr tracks the containers it is inside and prints a repeat as [...], {...} or Name(...), and stops at 1000 levels. Test: test/fuzz/self_containing_str.lox."
+}

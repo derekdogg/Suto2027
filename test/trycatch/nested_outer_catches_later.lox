@@ -1,0 +1,11 @@
+// Matrix #5: after the inner tryCatch handles its error, the outer body
+// keeps executing; a LATER error in the outer body goes to the OUTER handler.
+
+var log = "";
+tryCatch(fun() {
+  tryCatch(fun() { var x = 1 / "a"; }, fun(e) { log = log + "inner;"; });
+  log = log + "between;";
+  var y = 1 / "b";   // errors here go to the outer handler
+  log = log + "unreachable;";
+}, fun(e) { log = log + "outer;"; });
+print log; // expect: inner;between;outer;

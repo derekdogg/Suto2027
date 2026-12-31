@@ -1,0 +1,42 @@
+// Arrow functions compile to the same closures as fun(){} (arrowFinish
+// emits OP_CLOSURE), so tryCatch/pcall accept them interchangeably —
+// block bodies, expression bodies, and bare-parameter handlers alike.
+
+// Block-body arrows on both sides.
+var m = tryCatch(
+    () => {
+        A + b;   // Undefined variable 'A'.
+    },
+    (e) => {
+        return e["message"];
+    }
+);
+print m; // expect: Undefined variable 'A'.
+
+// Expression-body arrows: the body expression's value is the return value.
+var v = tryCatch(() => 21 * 2, (e) => -1);
+print v; // expect: 42
+
+// Expression-body handler catching an expression-body error.
+var w = tryCatch(() => 1 / "x", (e) => e["message"]);
+print w; // expect: Operands must be numbers.
+
+// Bare-parameter arrow (no parens) as the handler.
+var u = tryCatch(() => 1 / "x", e => e["line"]);
+print u; // expect: 25
+
+// Mixed styles nest with fun(){} freely.
+var n = tryCatch(fun() {
+  return tryCatch(() => 1 / "x", (e) => "inner");
+}, (e) => "outer");
+print n; // expect: inner
+
+// pcall takes arrows too.
+var r = pcall(() => "done");
+print r["ok"];    // expect: true
+print r["value"]; // expect: done
+
+// Arity validation applies to arrows exactly as to fun(){}.
+var msg = tryCatch(fun() { tryCatch((x) => x, (e) => e); },
+                   (e) => e["message"]);
+print msg; // expect: tryCatch() body must take no arguments.

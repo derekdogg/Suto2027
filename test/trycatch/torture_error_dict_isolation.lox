@@ -1,0 +1,32 @@
+// TORTURE: every catch mints a fresh, independent error dict. Handlers may
+// keep them, vandalize them, or delete their keys without contaminating any
+// other catch — and the natives never resurrect a stale dict.
+
+var dicts = [];
+for (var i = 0; i < 3; i = i + 1) {
+  tryCatch(fun() { var x = 1 / "x"; }, fun(e) {
+    arrayPush(dicts, e);
+    return nil;
+  });
+}
+
+var d0 = dicts[0];
+var d1 = dicts[1];
+var d2 = dicts[2];
+
+d0["message"] = "VANDALIZED";
+d0["custom"] = 42;
+d1.Delete("message");
+
+print d0["message"];     // expect: VANDALIZED
+print d0["custom"];      // expect: 42
+print d1.Has("message"); // expect: false
+print d2["message"];     // expect: Operands must be numbers.
+print d2["line"];        // expect: 7
+
+// A later catch is unaffected by all the vandalism above.
+tryCatch(fun() { var x = 1 / "x"; }, fun(e) {
+  print e["message"];      // expect: Operands must be numbers.
+  print e.Has("custom");   // expect: false
+  return nil;
+});

@@ -1,0 +1,3 @@
+// sheet frames are range-checked
+var sheet = createSpriteSheet(createImage(8, 4), 4, 4);
+sheet.frame(2); // expect runtime error: frame() frame 2 is outside 0..1.

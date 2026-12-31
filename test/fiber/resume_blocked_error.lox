@@ -1,0 +1,12 @@
+// A resumes B; B tries to resume A (which is blocked waiting on B).
+var a;
+var b;
+fun scriptB() {
+  fiberResume(a);
+}
+fun scriptA() {
+  fiberResume(b);
+}
+a = newFiber(scriptA);
+b = newFiber(scriptB);
+fiberResume(a);  // expect runtime error: Cannot resume a fiber that is waiting on another fiber.

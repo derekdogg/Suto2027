@@ -1,0 +1,3 @@
+// Fuzzer finding ac81957b: a top-level return whose expression fails to
+// parse used to fuse a non-existent OP_ADD and write before the chunk.
+return > // Error at 'return': Can't return from top-level code.

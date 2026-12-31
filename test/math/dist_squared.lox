@@ -1,0 +1,11 @@
+// distSquared() skips the sqrt - identical to dist^2
+
+print distSquared(0, 0, 3, 4); // expect: 25
+print distSquared(0, 0, 0, 0); // expect: 0
+print distSquared(1, 1, 4, 5); // expect: 25
+
+// Faster than dist for proximity checks: compare against r*r
+var withinR = distSquared(2, 3, 5, 7) < 6 * 6;
+print withinR; // expect: true
+var outsideR = distSquared(2, 3, 20, 30) < 6 * 6;
+print outsideR; // expect: false

@@ -1,0 +1,22 @@
+// pointInRect(px, py, rx, ry, rw, rh) is half-open: left/top edge in, right/bottom out
+
+// Inside
+print pointInRect(5, 5, 0, 0, 10, 10); // expect: true
+
+// Corners: top-left in, others out
+print pointInRect(0, 0, 0, 0, 10, 10); // expect: true
+print pointInRect(10, 10, 0, 0, 10, 10); // expect: false
+print pointInRect(10, 5, 0, 0, 10, 10); // expect: false
+print pointInRect(5, 10, 0, 0, 10, 10); // expect: false
+
+// Just inside the right/bottom edges
+print pointInRect(9.999, 9.999, 0, 0, 10, 10); // expect: true
+
+// Outside
+print pointInRect(-1, 5, 0, 0, 10, 10); // expect: false
+print pointInRect(5, -1, 0, 0, 10, 10); // expect: false
+print pointInRect(11, 5, 0, 0, 10, 10); // expect: false
+
+// Non-origin rectangle
+print pointInRect(100, 100, 50, 50, 100, 100); // expect: true
+print pointInRect(150, 150, 50, 50, 100, 100); // expect: false

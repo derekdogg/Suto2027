@@ -1,0 +1,4 @@
+// An uncaught runtime error names its line.
+var points = [1, 2, 3];
+
+print points[10]; // expect runtime error: Array index 10 out of bounds [0, 2]. [line 4]

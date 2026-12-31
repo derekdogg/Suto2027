@@ -1,0 +1,2 @@
+// newArrayOfSize rejects negative counts
+newArrayOfSize(-1, 0); // expect runtime error: newArrayOfSize() count must be non-negative.

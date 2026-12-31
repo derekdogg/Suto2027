@@ -1,0 +1,35 @@
+// Hardening: repeatedly create, run-to-completion, and abandon fibers
+// under GC pressure. After each fiber finishes, control returns to the
+// root context via LoadContext(nil) reading RootSaved. If RootSaved
+// becomes stale (e.g. its stack pointer aliases a freed fiber's stack,
+// or its Baseline drifts), later iterations corrupt or crash.
+//
+// The final assertions confirm the root context is still functional after
+// 100 lifecycle rounds by running one more fiber that yields, resumes,
+// and completes.
+
+fun doubler(n) {
+  return n * 2;
+}
+
+var i = 0;
+var acc = 0;
+while (i < 100) {
+  var f = newFiber(doubler);
+  var r = fiberResume(f, i);          // fiber runs to completion; result carried back
+  acc = acc + r;
+  if (i - (i / 10) * 10 == 0) collectGarbage();
+  i = i + 1;
+}
+print acc;                            // expect: 9900
+
+// Root context must still be sound: a fresh fiber that yields must
+// suspend and resume as if none of the above happened.
+var final = newFiber(fun() {
+  fiberYield("post-lifecycle");
+  return 7;
+});
+print fiberResume(final);             // expect: post-lifecycle
+print fiberStatus(final);             // expect: suspended
+print fiberResume(final);             // expect: 7
+print fiberIsDone(final);             // expect: true

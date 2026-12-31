@@ -1,0 +1,51 @@
+// Adversarial: many parked fibers, each holding a distinct heap-fresh
+// value on its own stack (via closure capture + local concatenation).
+// Storm the GC while all are parked, then resume each. If BlackenObject
+// (okFiber) skips walking a parked fiber's stack, upvalue list, or
+// entry closure -- or if fibers ever aliased state -- the returned tags
+// would come back nil / corrupted / cross-swapped.
+
+fun makeHolder(tag) {
+  return fun() {
+    // Fresh heap concatenation, kept on the fiber's stack across yield.
+    var stored = "H-" + tag;
+    fiberYield();
+    return stored;
+  };
+}
+
+var fibers = [
+  newFiber(makeHolder("alpha")),
+  newFiber(makeHolder("bravo")),
+  newFiber(makeHolder("charlie")),
+  newFiber(makeHolder("delta")),
+  newFiber(makeHolder("echo")),
+  newFiber(makeHolder("foxtrot")),
+  newFiber(makeHolder("golf")),
+  newFiber(makeHolder("hotel"))
+];
+
+// Land each on its yield -- stored is now on each fiber's parked stack.
+var i = 0;
+while (i < 8) {
+  fiberResume(fibers[i]);
+  i = i + 1;
+}
+
+// Storm the GC. Each parked fiber must survive with its captured tag
+// intact and reachable through its own stack + upvalue walk.
+collectGarbage(); collectGarbage(); collectGarbage();
+collectGarbage(); collectGarbage(); collectGarbage();
+
+// Resume each; each must return its OWN held value in order.
+print fiberResume(fibers[0]);    // expect: H-alpha
+print fiberResume(fibers[1]);    // expect: H-bravo
+print fiberResume(fibers[2]);    // expect: H-charlie
+print fiberResume(fibers[3]);    // expect: H-delta
+print fiberResume(fibers[4]);    // expect: H-echo
+print fiberResume(fibers[5]);    // expect: H-foxtrot
+print fiberResume(fibers[6]);    // expect: H-golf
+print fiberResume(fibers[7]);    // expect: H-hotel
+
+print fiberIsDone(fibers[0]);    // expect: true
+print fiberIsDone(fibers[7]);    // expect: true

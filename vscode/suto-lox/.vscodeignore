@@ -1,0 +1,7 @@
+node_modules/**
+test/**
+scripts/**
+.gitignore
+*.vsix
+package-lock.json
+natives-docs.json

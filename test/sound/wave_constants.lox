@@ -1,0 +1,9 @@
+// WAVE_* globals exposed by the sound engine
+
+print WAVE_PULSE; // expect: 0
+print WAVE_TRI; // expect: 1
+print WAVE_SAW; // expect: 2
+print WAVE_NOISE; // expect: 3
+
+// Should be plain numbers, not opaque handles
+print WAVE_PULSE + 1 == WAVE_TRI; // expect: true

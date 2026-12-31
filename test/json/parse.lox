@@ -1,0 +1,55 @@
+// JSON["parse"]: values, nesting, strings, numbers.
+var JSON = require("json");
+var parse = JSON["parse"];
+
+print parse("1");                       // expect: 1
+print parse("-0.5");                    // expect: -0.5
+print parse("2.5e3");                   // expect: 2500
+print parse("1E-2");                    // expect: 0.01
+print parse("true");                    // expect: true
+print parse("false");                   // expect: false
+print parse("null");                    // expect: nil
+print parse("\"hi\"");                  // expect: hi
+print parse("  [1, 2 ,3 ]  ");          // expect: [1, 2, 3]
+print arrayLen(parse("[]"));            // expect: 0
+print dictSize(parse("{}"));            // expect: 0
+
+var o = parse("{\"name\": \"Ada\", \"tags\": [\"x\", \"y\"], \"n\": {\"deep\": [true, null]}}");
+print o["name"];                        // expect: Ada
+print o["tags"][1];                     // expect: y
+print o["n"]["deep"][0];                // expect: true
+print o["n"]["deep"][1];                // expect: nil
+print o["n"].Has("deep");               // expect: true
+
+// null values keep their keys.
+var nulls = parse("{\"a\": null}");
+print nulls.Has("a");                   // expect: true
+
+// A repeated key keeps its last value.
+print parse("{\"k\": 1, \"k\": 2}")["k"]; // expect: 2
+
+// Escapes.
+print parse("\"a\\\"b\\\\c\\/d\"");     // expect: a"b\c/d
+print charCode(parse("\"\\b\""), 0);    // expect: 8
+print charCode(parse("\"\\f\""), 0);    // expect: 12
+print charCode(parse("\"\\n\""), 0);    // expect: 10
+print charCode(parse("\"\\r\""), 0);    // expect: 13
+print charCode(parse("\"\\t\""), 0);    // expect: 9
+print parse("\"\\u0041\\u0062\"");      // expect: Ab
+print parse("\"\\u00e9\"") == chr(233); // expect: true
+print parse("\"\\u6F22\"") == chr(28450); // expect: true
+// A surrogate pair is one character; a lone surrogate becomes U+FFFD.
+print parse("\"\\ud83d\\ude00\"") == chr(128512); // expect: true
+print parse("\"\\ud83d\"") == chr(65533);          // expect: true
+print parse("\"\\ude00x\"") == chr(65533) + "x";   // expect: true
+// UTF-8 text passes through unchanged.
+print parse("\"" + chr(28450) + "\"") == chr(28450); // expect: true
+
+// Numbers are exact.
+print parse("0.30000000000000004") == 0.1 + 0.2;   // expect: true
+print parse("9007199254740993") == 9007199254740992; // expect: true
+print parse("1e-400");                  // expect: 0
+print parse("-0") == 0;                 // expect: true
+
+// Whitespace is only space, tab, CR and LF.
+print parse(" \t\r\n[\t1\r\n]\n ")[0];  // expect: 1

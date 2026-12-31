@@ -1,0 +1,31 @@
+// Phase 1: fiber Frames array is now growable. This test recurses past
+// INITIAL_CALL_FRAMES (= 8), yields at the bottom, forces GC across the
+// grown-but-parked frame array, then resumes and unwinds all the way back.
+//
+// If growFiberFrames' rebase is broken, the parked ip/slots pointers in
+// frames beyond slot 7 would be corrupt after grow, and the unwind would
+// crash or return the wrong value.
+
+fun recurse(n) {
+  if (n == 0) {
+    fiberYield();
+    return 0;
+  }
+  return recurse(n - 1) + 1;
+}
+
+fun script() {
+  return recurse(40);   // well past INITIAL_CALL_FRAMES = 8; several grows
+}
+
+var f = newFiber(script);
+fiberResume(f);                       // runs to yield at depth 40
+print fiberStatus(f);                 // expect: suspended
+
+collectGarbage();
+collectGarbage();
+collectGarbage();
+
+print fiberResume(f);                 // unwinds all 40 frames
+                                      // expect: 40
+print fiberStatus(f);                 // expect: done

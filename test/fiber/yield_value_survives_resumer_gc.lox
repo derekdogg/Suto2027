@@ -1,0 +1,34 @@
+// Hardening: after fiberYield(v) returns control to the resumer, `v` lives
+// only in the resumer's stack slot until it is stored to a local. If the
+// resumer forces GC BEFORE assigning to a local, the yielded value must
+// survive because MarkRoots walks the running context's stack (which is
+// the resumer's stack after the switch).
+//
+// Uses runtime concatenation so each yielded value is a fresh heap
+// string with no other live reference at the moment GC runs.
+
+fun producer() {
+  fiberYield("y-payload-" + str(1));
+  fiberYield("y-payload-" + str(2));
+  fiberYield("y-payload-" + str(3));
+}
+
+var f = newFiber(producer);
+
+// Consume via inline expressions so the value's only reference between
+// its arrival on the stack and its use is the top-of-stack slot itself.
+collectGarbage();
+print fiberResume(f);                 // expect: y-payload-1
+collectGarbage();
+collectGarbage();
+print fiberResume(f);                 // expect: y-payload-2
+collectGarbage();
+collectGarbage();
+print fiberResume(f);                 // expect: y-payload-3
+
+// Same test through a local, with GC between store and use.
+var v = fiberResume(f);               // producer returns nil (fell off the end)
+collectGarbage();
+collectGarbage();
+print fiberIsDone(f);                 // expect: true
+print v == nil;                       // expect: true

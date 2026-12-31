@@ -1,0 +1,67 @@
+// Adversarial: 5-deep caller chain (root -> f1 -> f2 -> f3 -> f4 -> f5).
+// At maximum depth the innermost fiber forces GC repeatedly. f1..f4 are
+// parked as callers and only reachable through BlackenObject(okFiber)'s
+// caller-chain walk plus each parked fiber's own stack walk. Each fiber
+// puts a distinct heap-fresh tag on its stack; any regression in parked-
+// fiber marking or caller-chain marking would corrupt the concatenated
+// return value or crash inside GC.
+
+var f1; var f2; var f3; var f4; var f5;
+
+fun body5() {
+  var tag = "t5-" + str(55);
+  collectGarbage();
+  collectGarbage();
+  collectGarbage();
+  fiberYield(tag);
+}
+fun body4() {
+  var tag = "t4-" + str(44);
+  var v = fiberResume(f5);
+  fiberYield(tag + "|" + v);
+}
+fun body3() {
+  var tag = "t3-" + str(33);
+  var v = fiberResume(f4);
+  fiberYield(tag + "|" + v);
+}
+fun body2() {
+  var tag = "t2-" + str(22);
+  var v = fiberResume(f3);
+  fiberYield(tag + "|" + v);
+}
+fun body1() {
+  var tag = "t1-" + str(11);
+  var v = fiberResume(f2);
+  fiberYield(tag + "|" + v);
+}
+
+f1 = newFiber(body1);
+f2 = newFiber(body2);
+f3 = newFiber(body3);
+f4 = newFiber(body4);
+f5 = newFiber(body5);
+
+print fiberResume(f1);       // expect: t1-11|t2-22|t3-33|t4-44|t5-55
+
+// All five yielded, none finished -- they're still parked waiting to unwind.
+print fiberStatus(f1);       // expect: suspended
+print fiberStatus(f2);       // expect: suspended
+print fiberStatus(f3);       // expect: suspended
+print fiberStatus(f4);       // expect: suspended
+print fiberStatus(f5);       // expect: suspended
+
+// Now unwind: each fiber was parked at its yield, so resuming continues
+// past the yield -> function body ends -> fiber done. Each fiber must
+// be resumed individually; f1 completing doesn't cascade.
+collectGarbage();
+print fiberResume(f5);       // expect: nil
+print fiberResume(f4);       // expect: nil
+print fiberResume(f3);       // expect: nil
+print fiberResume(f2);       // expect: nil
+print fiberResume(f1);       // expect: nil
+print fiberIsDone(f1);       // expect: true
+print fiberIsDone(f2);       // expect: true
+print fiberIsDone(f3);       // expect: true
+print fiberIsDone(f4);       // expect: true
+print fiberIsDone(f5);       // expect: true

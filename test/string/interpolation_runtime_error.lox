@@ -1,0 +1,2 @@
+print "before"; // expect: before
+print "a${nope}b"; // expect runtime error: Undefined variable 'nope'.

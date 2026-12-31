@@ -1,0 +1,11 @@
+// s[i] is the byte at i as a one-byte string; s[i..j] / s[i...j] slice.
+
+//       0123456789
+var s = "hello world";
+print s[0]; // expect: h
+print s[-1]; // expect: d
+print s[0..4]; // expect: hello
+print s[6..-1]; // expect: world
+print s[-5...-1]; // expect: worl
+print s[3...3] == ""; // expect: true
+print "${s[0..0].Upper()}${s[1..-1]}"; // expect: Hello world

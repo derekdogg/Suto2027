@@ -1,0 +1,2 @@
+// fmod with zero divisor errors
+fmod(5, 0); // expect runtime error: fmod() second argument must not be zero.

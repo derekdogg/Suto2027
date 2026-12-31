@@ -1,0 +1,24 @@
+// A 1 MB document parses and writes in reasonable time. Generous limits so
+// this only catches something going quadratic, not normal variation.
+var JSON = require("json");
+
+var rows = [];
+for (var i = 0; i < 8000; i = i + 1) {
+  arrayPush(rows, ["id": i, "name": "row " + str(i), "score": i * 0.37, "ok": i % 2 == 0,
+                   "tags": ["a", "b", "c"], "note": "plain text with no escapes at all"]);
+}
+var text = JSON["stringify"](rows);
+print strlen(text) > 900000;               // expect: true
+
+var t = clock();
+var back = JSON["parse"](text);
+var parseSecs = clock() - t;
+print arrayLen(back);                      // expect: 8000
+
+t = clock();
+var again = JSON["stringify"](back);
+var writeSecs = clock() - t;
+print again == text;                       // expect: true
+
+print parseSecs < 10;                      // expect: true
+print writeSecs < 10;                      // expect: true

@@ -1,0 +1,26 @@
+// Matrix #11: the body resumes a fiber whose own body errors. The error is
+// caught by tryCatch, the entry fiber is restored (Run's finally), and
+// subsequent fiber operations are still sane.
+
+fun bad() { var x = 1 / "x"; }
+var f = newFiber(bad);
+var v = tryCatch(
+  fun() { fiberResume(f); return "no error"; },
+  fun(e) { return "caught: " + e["message"]; }
+);
+print v;              // expect: caught: Operands must be numbers.
+print fiberIsDone(f); // expect: true
+
+// Fresh fiber work still behaves after the caught failure.
+var log = "";
+fun good() {
+  log = log + "[start]";
+  fiberYield();
+  log = log + "[end]";
+}
+var g = newFiber(good);
+fiberResume(g);
+print fiberStatus(g); // expect: suspended
+fiberResume(g);
+print log;            // expect: [start][end]
+print fiberIsDone(g); // expect: true

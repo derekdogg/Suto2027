@@ -1,0 +1,1 @@
+"x".Reverse(); // expect runtime error: Undefined method 'Reverse' for a string.

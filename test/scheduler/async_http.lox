@@ -1,0 +1,61 @@
+// httpStart / ioPoll / ioWait, sched.await and http.getAsync against the
+// local test server. /slow/N answers after N ms.
+var sched = require("scheduler");
+var http = require("http");
+var base = "http://127.0.0.1:" + str(testHttpServerStart());
+
+// Three 400 ms requests in three tasks overlap: well under the 1.2 s they
+// would take one after another.
+var statuses = [];
+var started = clock();
+for (i in 1..3) {
+  sched.spawn(fun() {
+    var r = http.getAsync(base + "/slow/400");
+    statuses.Push(r["status"]);
+  });
+}
+sched.run();
+var elapsed = clock() - started;
+print statuses.Join(","); // expect: 200,200,200
+print elapsed < 0.9; // expect: true
+print elapsed >= 0.35; // expect: true
+
+// Other tasks keep running while one waits on a request.
+var ticks = 0;
+sched.spawn(fun() { http.getAsync(base + "/slow/200"); });
+sched.spawn(fun() { while (sched.count() > 1) { ticks = ticks + 1; sched.sleep(0.02); } });
+sched.run();
+print ticks >= 3; // expect: true
+
+// The raw natives: start, poll until done.
+var h = httpStart(["url": base + "/status/404"]);
+var r = ioPoll(h);
+while (r == nil) { ioWait(h, 50); r = ioPoll(h); }
+print r["status"]; // expect: 404
+print r["ok"]; // expect: false
+print ioPending(); // expect: 0
+
+// No response: a result with "error", not a raised error.
+var refused = nil;
+sched.spawn(fun() { refused = http.getAsync("http://127.0.0.1:1/"); });
+sched.run();
+print refused["ok"]; // expect: false
+print refused["status"]; // expect: 0
+print indexOf(refused["error"], "GET http://127.0.0.1:1/ failed: ") == 0; // expect: true
+
+// The timeout still applies, even while the server says nothing.
+started = clock();
+var slow = http.requestAsync(["url": base + "/slow/3000", "timeoutMs": 200]);
+print slow["error"] == "GET " + base + "/slow/3000 failed: timed out after 200 ms."; // expect: true
+print clock() - started < 1.5; // expect: true
+
+// Outside a task, getAsync just waits.
+print http.getAsync(base + "/status/201")["status"]; // expect: 201
+
+// Cancelling a task stops its request; nothing is left pending.
+var waiting = sched.spawn(fun() { http.getAsync(base + "/slow/2000"); });
+sched.spawn(fun() { sched.sleep(0.05); sched.cancel(waiting); });
+started = clock();
+sched.run();
+print clock() - started < 1; // expect: true
+print ioPending(); // expect: 0

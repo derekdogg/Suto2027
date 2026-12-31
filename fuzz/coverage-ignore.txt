@@ -1,0 +1,16 @@
+# Blocks the fuzzer can't reach by design. fuzz.ps1 -CovReport leaves them
+# out of the "reachable" share and lists them only as a count, so the
+# never-reached list is about code the fuzzer could reach and doesn't.
+#
+# Each line: a unit regex, a routine regex (both matched in full, ignoring
+# case), then the reason. Routine names come from blocks.tsv.
+
+Core\\Suto\.pas               (Run)?Assert\w*                checked-build invariant checks; the coverage build is a release build
+Core\\Suto\.pas               .*(Rtti|Overload|DelphiValue|ValueToDelphi|ClosureToDelphi|NativeClass|NativeInstance|NativeObject|PropCache|MethodCache|LoxClassAttr|Attribute|ScoreLoxToDelphi|CallbackAdapter|InjectObject|DeniedMethodName|PropAttr|CachedProp|SameTextAnsi|NativeDestructor).*   host injection: TryRepro injects no Delphi objects
+Core\\Suto\.pas               DumpTokens|FatalError          debug output
+Natives\\NativeObjects\.pas           .*                             host test classes for injection tests
+Natives\\IntrospectionNatives\.pas  .*                      host-object introspection and the StringList test class
+Graphics\\LoxCanvas\.pas               TLoxGameCanvas\..*|DxgiOutputForWindow|SampleVBlank|PresentScaled|InitCanvas|FreeCanvas|DetachCanvasFromHost|GameCanvas|MouseTButtonToIndex   needs a game window
+Natives\\SystemNatives\.pas  (abort|chdir|env|loadEnv|getClipboard|setClipboard|sleepMs)Native   side effects outside the process; never called
+Graphics\\GfxNatives\.pas              Image_save|SaveBufferPNG|saveCanvasPNGNative|loadImageNative|LoadPng   reads or writes files; never called
+Natives\\ArrayNatives\.pas   ArrayForEachNative             not registered (commented out in RegisterArrayNatives)

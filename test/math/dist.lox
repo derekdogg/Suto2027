@@ -1,0 +1,15 @@
+// dist() returns Euclidean distance between two points
+
+print dist(0, 0, 3, 4); // expect: 5
+print dist(0, 0, 0, 0); // expect: 0
+print dist(1, 1, 4, 5); // expect: 5
+
+// Symmetric
+print dist(3, 4, 0, 0); // expect: 5
+
+// Negative coordinates
+print dist(-3, -4, 0, 0); // expect: 5
+
+// Along an axis
+print dist(0, 0, 5, 0); // expect: 5
+print dist(0, 0, 0, 5); // expect: 5

@@ -1,0 +1,35 @@
+// Test: losing focus releases every held key (simulateFocusLost does
+// what WM_KILLFOCUS on the game canvas does). Before the fix, a key held
+// while the window lost focus stayed down for the rest of the run:
+// onKeyHeld kept firing and pressing the key again never fired
+// onKeyPressed.
+var log = "";
+var held = 0;
+
+onKeyPressed(fun(key) { log = log + "kp:" + key + " "; });
+onKeyReleased(fun(key) { log = log + "kr:" + key + " "; });
+onKeyHeld(fun(key) { held = held + 1; });
+
+simulateKeyDown("left");
+simulateKeyDown("a");
+processEvents();               // both pressed; held fires twice
+print log + "|";                     // expect: kp:left kp:a |
+log = "";
+
+simulateFocusLost();
+processEvents();               // both released (held-list order), no held fire
+print log + "|";                     // expect: kr:a kr:left |
+log = "";
+
+processEvents();               // nothing held any more
+print str(held);               // expect: 2
+
+simulateKeyDown("left");
+processEvents();               // the key registers as a fresh press again
+print log + "|";                     // expect: kp:left |
+print str(held);               // expect: 3
+
+simulateFocusLost();
+simulateFocusLost();           // a second focus loss with nothing held is a no-op
+processEvents();
+print log + "|";                     // expect: kp:left kr:left |

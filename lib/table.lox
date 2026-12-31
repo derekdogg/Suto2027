@@ -1,0 +1,99 @@
+// table.lox - print rows as aligned, plain-text columns.
+//
+//   var table = require("table.lox");
+//   print table.format(["NAME", "AGE"], [["Ada", "36"], ["Grace", "85"]]);
+//
+// Widths count characters (UTF-8 code points), not bytes. Every cell is passed
+// through str(), so numbers, booleans and nil are fine. Columns are separated
+// by two spaces; the last column is never padded.
+
+var _strlen = strlen;
+var _charCode = charCode;
+var _substr = substr;
+var _str = str;
+var _arrayPush = arrayPush;
+var _arrayLen = arrayLen;
+var _arrayJoin = arrayJoin;
+
+// Number of code points in a UTF-8 string (continuation bytes 0x80-0xBF are skipped).
+fun width(s) {
+  var n = 0;
+  var len = _strlen(s);
+  for (var i = 0; i < len; i = i + 1) {
+    var c = _charCode(s, i);
+    if (c < 128 or c >= 192) n = n + 1;
+  }
+  return n;
+}
+
+// s cut to at most max code points; "..." replaces the tail when it is cut.
+fun clip(s, max) {
+  if (width(s) <= max) return s;
+  var keep = max - 3;
+  if (keep < 0) keep = 0;
+  var len = _strlen(s);
+  var seen = 0;
+  var i = 0;
+  var done = false;
+  while (!done and i < len) {
+    var c = _charCode(s, i);
+    if (c < 128 or c >= 192) {
+      if (seen == keep) {
+        done = true;
+      } else {
+        seen = seen + 1;
+        i = i + 1;
+      }
+    } else {
+      i = i + 1;
+    }
+  }
+  return _substr(s, 0, i) + "...";
+}
+
+// s followed by spaces up to n code points.
+fun pad(s, n) {
+  var out = s;
+  var w = width(s);
+  while (w < n) {
+    out = out + " ";
+    w = w + 1;
+  }
+  return out;
+}
+
+// headers: array of strings (or nil for no header line).
+// rows: array of arrays. Returns the whole table as one string.
+fun format(headers, rows) {
+  var all = [];
+  if (headers != nil) _arrayPush(all, headers);
+  for (var r = 0; r < _arrayLen(rows); r = r + 1) _arrayPush(all, rows[r]);
+  if (_arrayLen(all) == 0) return "";
+
+  var cols = 0;
+  for (var r = 0; r < _arrayLen(all); r = r + 1) {
+    if (_arrayLen(all[r]) > cols) cols = _arrayLen(all[r]);
+  }
+  var widths = [];
+  for (var c = 0; c < cols; c = c + 1) _arrayPush(widths, 0);
+  for (var r = 0; r < _arrayLen(all); r = r + 1) {
+    var row = all[r];
+    for (var c = 0; c < _arrayLen(row); c = c + 1) {
+      var w = width(_str(row[c]));
+      if (w > widths[c]) widths[c] = w;
+    }
+  }
+
+  var lines = [];
+  for (var r = 0; r < _arrayLen(all); r = r + 1) {
+    var row = all[r];
+    var cells = [];
+    for (var c = 0; c < _arrayLen(row); c = c + 1) {
+      var cell = _str(row[c]);
+      if (c < _arrayLen(row) - 1) cell = pad(cell, widths[c]);
+      _arrayPush(cells, cell);
+    }
+    _arrayPush(lines, _arrayJoin(cells, "  "));
+  }
+  return _arrayJoin(lines, "\n");
+}

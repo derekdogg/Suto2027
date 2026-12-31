@@ -1,0 +1,41 @@
+// TORTURE: tryCatch embedded mid-expression. The restore point sits in the
+// middle of partially-evaluated expressions and half-built literals — the
+// stack cut must reclaim exactly the failed body's droppings and leave every
+// operand below it intact.
+
+fun boom() { return 1 / "x"; }
+
+// Arithmetic operands on both sides of the catch.
+var a = 10 + tryCatch(fun() { return boom(); }, fun(e) { return 5; }) + 100;
+print a; // expect: 115
+
+// Array literal with a catch between elements.
+var arr = [1, tryCatch(fun() { return boom(); }, fun(e) { return 2; }), 3];
+print arr[0] + arr[1] + arr[2]; // expect: 6
+
+// Dict literal with a caught error mid-pair-list.
+var d = ["k1": tryCatch(fun() { return boom(); }, fun(e) { return "v1"; }),
+         "k2": "v2"];
+print d["k1"]; // expect: v1
+print d["k2"]; // expect: v2
+
+// Catch in argument position, flanked by live arguments.
+fun add3(x, y, z) { return x + y + z; }
+print add3(100, tryCatch(fun() { return boom(); }, fun(e) { return 20; }), 3);
+// expect: 123
+
+// String concatenation chain with a caught error in the middle.
+var s = "pre-" + tryCatch(fun() { return boom(); }, fun(e) { return "mid"; }) + "-post";
+print s; // expect: pre-mid-post
+
+// Nested literals with catches at two nesting levels.
+var nested = [tryCatch(fun() { return [boom()]; }, fun(e) { return [7]; }),
+              [8, tryCatch(fun() { return boom(); }, fun(e) { return 9; })]];
+var n0 = nested[0];
+var n1 = nested[1];
+print n0[0] + n1[0] + n1[1]; // expect: 24
+
+// The body errors DURING literal construction (abandoned half-built array
+// operands above the restore point must be reclaimed cleanly).
+var v = tryCatch(fun() { return [1, 2, boom(), 4]; }, fun(e) { return "cut"; });
+print v; // expect: cut

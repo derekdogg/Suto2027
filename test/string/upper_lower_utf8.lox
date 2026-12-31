@@ -1,0 +1,11 @@
+// upper()/lower() work on characters, not bytes, and keep the text UTF-8.
+print upper("abc");                        // expect: ABC
+print lower("ABC");                        // expect: abc
+// é (U+00E9) <-> É (U+00C9)
+print upper(chr(233)) == chr(201);         // expect: true
+print lower(chr(201)) == chr(233);         // expect: true
+// Greek: σ (U+03C3) -> Σ (U+03A3)
+print upper(chr(963)) == chr(931);         // expect: true
+// Characters without case are unchanged.
+print upper(chr(28450)) == chr(28450);     // expect: true
+print strlen(upper("a" + chr(128512)));    // expect: 5

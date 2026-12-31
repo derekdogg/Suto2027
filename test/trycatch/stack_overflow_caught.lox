@@ -1,0 +1,37 @@
+// Running out of call frames is an ordinary runtime error: the call that
+// would need frame 8193 reports it before pushing anything, so tryCatch and
+// pcall catch it and rewind like any other error. (It used to be a
+// VM-internal abort that unwound straight through them.)
+fun recurse() { recurse(); }
+
+print tryCatch(fun() { recurse(); return "no"; }, fun(e) { return e["message"]; });
+// expect: Stack overflow (max 8192 frames).
+
+var r = pcall(fun() { recurse(); });
+print r["ok"]; // expect: false
+print r["error"]["message"]; // expect: Stack overflow (max 8192 frames).
+
+// The VM is fine afterwards: deep recursion still works, many times over.
+fun down(n) { if (n == 0) return 0; return down(n - 1) + 1; }
+print down(8000); // expect: 8000
+for (i in 0...20) pcall(fun() { recurse(); });
+print down(8000); // expect: 8000
+
+// Inside a fiber, and through a method-style call.
+var f = newFiber(fun() { return pcall(fun() { return recurse(); })["ok"]; });
+print fiberResume(f); // expect: false
+print fiberStatus(f); // expect: done
+
+var obj = ["go": fun() { return obj["go"](); }];
+print pcall(fun() { return obj["go"](); })["ok"]; // expect: false
+
+// A function with many locals fills the value stack (65536 slots) before
+// the frame cap: that is caught the same way.
+fun fat(n) { var a = 1; var b = 2; var c = 3; var d = 4; var e = 5; var f = 6; var g = 7; var h = 8; var i = 9; var j = 10; return fat(n + 1) + a; }
+var rf = pcall(fun() { return fat(0); });
+print rf["ok"]; // expect: false
+print rf["error"]["message"]; // expect: Stack overflow (max 65536 slots).
+print down(8000); // expect: 8000
+
+// Outside any pcall it still ends the program.
+recurse(); // expect runtime error: Stack overflow (max 8192 frames).

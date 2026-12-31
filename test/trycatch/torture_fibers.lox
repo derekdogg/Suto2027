@@ -1,0 +1,58 @@
+// TORTURE: protected calls vs fibers.
+
+// 1) fiberYield inside a tryCatch body crosses a native re-entry boundary —
+//    the VM refuses it, and that refusal is itself a normal catchable error.
+var out = "";
+fun yielder() {
+  out = tryCatch(fun() { fiberYield(); return "yielded"; },
+                 fun(e) { return e["message"]; });
+}
+var f1 = newFiber(yielder);
+fiberResume(f1);
+print out;             // expect: Cannot yield across a native call boundary.
+print fiberIsDone(f1); // expect: true
+
+// 2) tryCatch inside a fiber body, with legal yields between catches.
+var log = "";
+fun worker() {
+  log = log + "[a]";
+  fiberYield();
+  log = log + tryCatch(fun() { return 1 / "x"; }, fun(e) { return "[caught]"; });
+  fiberYield();
+  log = log + "[b]";
+}
+var f2 = newFiber(worker);
+fiberResume(f2);
+fiberResume(f2);
+fiberResume(f2);
+print log;             // expect: [a][caught][b]
+print fiberIsDone(f2); // expect: true
+
+// 3) Resuming the finished fiber errors — catchable like anything else.
+var m3 = tryCatch(fun() { fiberResume(f2); return "resumed"; },
+                  fun(e) { return "dead: " + e["message"]; });
+print m3; // expect: dead: Cannot resume a finished fiber.
+
+// 4) Round-robin: fresh fibers erroring (or not) inside protected bodies.
+fun mk(n) {
+  return newFiber(fun() {
+    if (n % 2 == 0) { return 1 / "even boom"; }
+    return n * 10;
+  });
+}
+var total = 0;
+for (var n = 1; n <= 6; n = n + 1) {
+  var fib = mk(n);
+  total = total + tryCatch(fun() { fiberResume(fib); return 1; },
+                           fun(e) { return 100; });
+}
+print total; // expect: 303
+
+// 5) The scheduler survives all of the above: plain ping-pong still works.
+var trace = "";
+fun ping() { trace = trace + "p1"; fiberYield(); trace = trace + "p2"; }
+var f3 = newFiber(ping);
+fiberResume(f3);
+trace = trace + "-main-";
+fiberResume(f3);
+print trace; // expect: p1-main-p2

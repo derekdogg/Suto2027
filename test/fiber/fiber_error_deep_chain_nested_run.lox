@@ -1,0 +1,25 @@
+// Torture test: three fibers deep, bottom errors inside a nested Run.
+// Exercises the Run finally block's chain-walk (mark fsDone + unlink Caller)
+// across multiple intermediate fibers rather than just one. If any pointer
+// on the walk were dangling, the runtime-error reporting path would AV.
+
+fun bottom() {
+  nil.field;   // property access on nil -- different error class from arithmetic
+}
+
+fun mid() {
+  var b = newFiber(bottom);
+  fiberResume(b);   // parks mid (fsBlocked, Caller=mid), runs bottom, errors
+}
+
+fun top() {
+  var m = newFiber(mid);
+  fiberResume(m);   // parks top (fsBlocked, Caller=top), runs mid
+}
+
+fun cb() {
+  var t = newFiber(top);
+  fiberResume(t);   // outer nested-Run entry; entryFiber = the script (nil)
+}
+
+invoke(cb);  // expect runtime error: Only records and native objects have properties.

@@ -1,0 +1,11 @@
+// Phase 1: growFiberFrames caps at FRAMES_HARD_MAX = 8192. Runaway
+// recursion inside a fiber must surface as a clean 'Stack overflow'
+// runtime error, not an OOM crash. This test recurses without base case
+// to trip the cap.
+
+fun runaway() {
+  return runaway();
+}
+
+var f = newFiber(runaway);
+fiberResume(f);  // expect runtime error: Stack overflow (max 8192 frames).

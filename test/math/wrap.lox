@@ -1,0 +1,26 @@
+// wrap(v, lim) maps v into [0, lim) using floored modulo
+
+// In-range values unchanged
+print wrap(5, 10); // expect: 5
+print wrap(0, 10); // expect: 0
+print wrap(9.999, 10); // expect: 9.999
+
+// Right boundary wraps to 0
+print wrap(10, 10); // expect: 0
+
+// One-step overflow (Asteroids case)
+print wrap(11, 10); // expect: 1
+
+// Multi-step overflow
+print wrap(23, 10); // expect: 3
+
+// Negative (unlike boids' one-step version, this handles any magnitude)
+print wrap(-1, 10); // expect: 9
+print wrap(-15, 10); // expect: 5
+
+// Non-integer limit
+print wrap(3.5, 2); // expect: 1.5
+
+// Non-positive limit: no-op
+print wrap(42, 0); // expect: 42
+print wrap(42, -5); // expect: 42

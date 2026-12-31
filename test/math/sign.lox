@@ -1,0 +1,12 @@
+// sign() returns -1, 0, or 1
+
+print sign(5); // expect: 1
+print sign(-5); // expect: -1
+print sign(0); // expect: 0
+print sign(0.0001); // expect: 1
+print sign(-0.0001); // expect: -1
+print sign(1000000); // expect: 1
+print sign(-1000000); // expect: -1
+
+// Edge case: -0.0 is not less than 0 in floating point, so returns 0
+print sign(-0); // expect: 0

@@ -1,0 +1,2 @@
+// a font cannot name more characters than the image has cells
+createFont(createImage(8, 5), 4, 5, "abc"); // expect runtime error: createFont(): 3 characters but the image holds only 2 cells.

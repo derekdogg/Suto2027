@@ -1,0 +1,14 @@
+// Phase 2: InvokeCallback (Delphi native re-entering the VM) now grows
+// the current fiber's Frames array on demand. Exercises the growth path
+// via the `invoke` native, which uses InvokeCallback under the hood.
+
+fun recurse(n) {
+  if (n == 0) return 42;
+  return recurse(n - 1);
+}
+
+// invoke() runs `fn` through InvokeCallback; the nested Run then pushes
+// frames onto the root fiber's Frames array. `recurse(30)` needs 31+
+// frames -- well past the fiber's INITIAL_CALL_FRAMES = 8 -- so growth
+// must fire from InvokeCallback's push path as well.
+print invoke(fun() { return recurse(30); });  // expect: 42

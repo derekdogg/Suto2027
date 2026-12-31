@@ -1,0 +1,54 @@
+// Phase 1: two fibers each grow their Frames array independently. Fiber A
+// resumes B, B grows past INITIAL_CALL_FRAMES and yields deep, control
+// returns to A, A recurses and grows its own array, A yields, then B
+// resumes and unwinds. Verifies growth is per-fiber and doesn't leak
+// state between arrays.
+
+var b;
+
+fun recurseB(n) {
+  if (n == 0) {
+    fiberYield("B-bottom");
+    return 100;
+  }
+  return recurseB(n - 1) + 1;
+}
+
+fun bodyB() {
+  return recurseB(20);
+}
+
+fun recurseA(n) {
+  if (n == 0) {
+    fiberYield("A-bottom");
+    return 0;
+  }
+  return recurseA(n - 1) + 1;
+}
+
+fun bodyA() {
+  // Resume B first -- B grows its Frames array to ~20 slots, yields.
+  print fiberResume(b);               // expect: B-bottom
+  // Now A grows its own Frames array to ~30 slots and yields.
+  return recurseA(30);
+}
+
+b = newFiber(bodyB);
+var a = newFiber(bodyA);
+
+print fiberResume(a);                 // A runs bodyA, which resumes B (yields),
+                                      // then A recurses and yields.
+                                      // expect: A-bottom
+
+collectGarbage();
+collectGarbage();
+
+// B still suspended mid-recursion. Resume it: it must unwind its own
+// 20-frame chain independently of A's frames.
+print fiberResume(b);                 // 100 (base) + 20 unwind-adds = 120
+                                      // expect: 120
+print fiberIsDone(b);                 // expect: true
+
+// Finish A too.
+print fiberResume(a);                 // expect: 30
+print fiberIsDone(a);                 // expect: true

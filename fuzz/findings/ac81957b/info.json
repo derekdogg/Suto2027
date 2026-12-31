@@ -1,0 +1,15 @@
+{
+  "id": "ac81957b",
+  "status": "fixed",
+  "severity": "high",
+  "kind": "host-exception",
+  "message": "EAccessViolation: Access violation at address 0000000000B67D9F in module 'TryRepro.exe'. Read of address FFFFFFFFFFFFFFFF",
+  "signature": "host-exception|EAccessViolation: Access violation at address <addr> in module 'TryRepro.exe'. Read of address <addr>",
+  "build": "release",
+  "source": "test\\operator\\greater_nonnum_num.lox",
+  "mutations": "number,replace-token",
+  "firstSeen": "2026-12-26 16:58",
+  "lastSeen": "2026-12-26 17:03",
+  "hits": 8,
+  "notes": "Fixed on fix/fuzz-findings: the ADD+RETURN peephole in returnStatement (and the GET_LOCAL+CONSTANT+SUBTRACT one) now require the tracked offset >= 0; with nothing emitted, -1 equalled count - 1. Tests: test/fuzz/ac81957b_*.lox. return > at the top level of a script reads address -1. print > gives the proper \"Expect expression\" compile error, so the crash is on the path for a top-level return whose expression fails to parse."
+}

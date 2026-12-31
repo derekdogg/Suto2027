@@ -1,0 +1,16 @@
+// charCode(s, i): the byte at index i as a number, without allocating.
+print charCode("A", 0);        // expect: 65
+print charCode("abc", 2);      // expect: 99
+print charCode("\"", 0);       // expect: 34
+print charCode("\n", 0);       // expect: 10
+print charCode(chr(0), 0);     // expect: 0
+// UTF-8: é is two bytes, C3 A9.
+var e = chr(233);
+print charCode(e, 0);          // expect: 195
+print charCode(e, 1);          // expect: 169
+var r = pcall(() => charCode("abc", 3));
+print r["error"]["message"];   // expect: charCode() index out of bounds.
+r = pcall(() => charCode("abc", -1));
+print r["error"]["message"];   // expect: charCode() index out of bounds.
+r = pcall(() => charCode(5, 0));
+print r["error"]["message"];   // expect: charCode() first argument must be a string.

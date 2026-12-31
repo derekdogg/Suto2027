@@ -1,0 +1,8 @@
+print 0xFF; // expect: 255
+print 0x10 + 1; // expect: 17
+print 0XabCdEf; // expect: 11259375
+print 0xFFFFFFFF; // expect: 4294967295
+print 0x7FFFFFFF; // expect: 2147483647
+print 0; // expect: 0
+print 0.5; // expect: 0.5
+print 10; // expect: 10

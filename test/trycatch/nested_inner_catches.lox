@@ -1,0 +1,9 @@
+// Matrix #4: nested tryCatch — the innermost protector wins; when the inner
+// handler catches, the outer handler never runs.
+
+var outerRan = false;
+var v = tryCatch(fun() {
+  return tryCatch(fun() { return 1 / "x"; }, fun(e) { return "inner"; });
+}, fun(e) { outerRan = true; return "outer"; });
+print v;        // expect: inner
+print outerRan; // expect: false

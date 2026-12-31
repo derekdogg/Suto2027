@@ -1,0 +1,88 @@
+// Golden-image test: the Image and Tilemap objects (Phase 3 API).
+
+// Pixel rows as an array, with a palette dictionary.
+var pal = ["r": 0xFF0000, "g": 0x00FF00, "b": rgba(0, 0, 255, 128)];
+var img = createImage(4, 3, ["rgb.", ".bgr", "r..b"], pal);
+print img.width(); // expect: 4
+print img.height(); // expect: 3
+print img.getPixel(0, 0); // expect: 16711680
+print img.getPixel(3, 0); // expect: -1
+print img.getPixel(2, 0) == rgba(0, 0, 255, 128); // expect: true
+print img.getPixel(9, 9); // expect: nil
+
+// flipped() returns new images; the original is unchanged.
+clearCanvas(20, 20, 20);
+drawImageScaled(img, 10, 10, 5);
+drawImageScaled(img.flipped("h"), 40, 10, 5);
+drawImageScaled(img.flipped("v"), 70, 10, 5);
+print img.getPixel(0, 0); // expect: 16711680
+print canvasHash(); // expect: 3070339878
+
+// setPixel / clear / copy
+var c = img.copy();
+c.setPixel(3, 0, 0xFFFF00);
+print c.getPixel(3, 0); // expect: 16776960
+print img.getPixel(3, 0); // expect: -1
+c.clear(0x123456);
+print c.getPixel(1, 1); // expect: 1193046
+c.clear();
+print c.getPixel(1, 1); // expect: -1
+
+// Drawing into an image, then compositing it.
+var layer = createImage(64, 48);
+setTarget(layer);
+setColor(255, 200, 0);
+fillCircle(32, 24, 20);
+drawText(4, 4, "LAYER", 1, 0xFFFFFF);
+print getPixel(32, 24); // expect: 16762880
+setTarget(nil);
+clearCanvas(0, 0, 80);
+drawImage(layer, 10, 10);
+setAlpha(128);
+drawImage(layer, 100, 10);
+setAlpha(255);
+drawImageRotated(layer, 220, 60, 1, 30);
+print canvasHash(); // expect: 3412957270
+
+// Images survive as long as anything holds them: here only a tilemap
+// and the current target do, across a garbage collection.
+var map = createTilemap(10, 8, 16, 16);
+fun makeTiles() {
+  setColor(90, 160, 220);
+  var t = createImage(16, 16, "................" +
+    ".##############." + ".#............#." + ".#.##########.#." +
+    ".#.#........#.#." + ".#.#.######.#.#." + ".#.#.#....#.#.#." +
+    ".#.#.#.##.#.#.#." + ".#.#.#.##.#.#.#." + ".#.#.#....#.#.#." +
+    ".#.#.######.#.#." + ".#.#........#.#." + ".#.##########.#." +
+    ".#............#." + ".##############." + "................");
+  map.fill(0, 0, 9, 7, t);
+  map.set(4, 3, nil);
+  setTarget(createImage(8, 8));
+}
+makeTiles();
+collectGarbage();
+setTarget(nil);
+clearCanvas(10, 10, 10);
+drawTilemap(map, 4, 2);
+print map.get(0, 0) == map.get(9, 7); // expect: true
+print map.get(4, 3); // expect: nil
+print canvasHash(); // expect: 322228961
+
+// A tile image that is not the tile size is stretched to fit.
+var big = createTilemap(4, 4, 24, 24);
+big.fill(0, 0, 3, 3, img);
+clearCanvas();
+drawTilemap(big, 0, 0);
+print canvasHash(); // expect: 3042027717
+
+// PNGs keep their alpha channel and load relative to the script.
+var png = loadImage("assets/alpha_ramp.png");
+print png.width(); // expect: 16
+print png.getPixel(0, 0); // expect: -1
+print png.getPixel(15, 0); // expect: 16711680
+var part = loadImage("assets/alpha_ramp.png", 8, 0, 8, 4);
+print part.width(); // expect: 8
+print part.getPixel(7, 0) == png.getPixel(15, 0); // expect: true
+clearCanvas(255, 255, 255);
+drawImageScaled(png, 0, 0, 4);
+print canvasHash(); // expect: 1505876421

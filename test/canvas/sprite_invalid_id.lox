@@ -1,0 +1,5 @@
+// Test: drawing something that isn't an Image (an old integer sprite
+// id, say) is a runtime error.
+setCanvasSize(320, 240);
+drawImage(999, 0, 0);
+// expect runtime error: drawImage() argument 1 must be an Image.

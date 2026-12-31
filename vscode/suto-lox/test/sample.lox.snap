@@ -1,0 +1,470 @@
+>// Grammar snapshot sample: every construct the grammar distinguishes.
+#^^ source.suto comment.line.double-slash.suto punctuation.definition.comment.suto
+#  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.suto comment.line.double-slash.suto
+>// npm test tokenises this file and compares it with sample.lox.snap;
+#^^ source.suto comment.line.double-slash.suto punctuation.definition.comment.suto
+#  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.suto comment.line.double-slash.suto
+>// after an intended grammar change run: npm run test:update
+#^^ source.suto comment.line.double-slash.suto punctuation.definition.comment.suto
+#  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.suto comment.line.double-slash.suto
+>
+>
+>var count = 0x1F;
+#^^^ source.suto storage.type.var.suto
+#   ^ source.suto
+#    ^^^^^ source.suto variable.other.declaration.suto
+#         ^ source.suto
+#          ^ source.suto keyword.operator.assignment.suto
+#           ^ source.suto
+#            ^^^^ source.suto constant.numeric.hex.suto
+#                ^ source.suto punctuation.terminator.statement.suto
+>
+>var pi = 3.25;
+#^^^ source.suto storage.type.var.suto
+#   ^ source.suto
+#    ^^ source.suto variable.other.declaration.suto
+#      ^ source.suto
+#       ^ source.suto keyword.operator.assignment.suto
+#        ^ source.suto
+#         ^^^^ source.suto constant.numeric.decimal.suto
+#             ^ source.suto punctuation.terminator.statement.suto
+>
+>fun greet(who, times) {
+#^^^ source.suto storage.type.function.suto
+#   ^ source.suto
+#    ^^^^^ source.suto entity.name.function.suto
+#         ^ source.suto punctuation.definition.parameters.begin.suto
+#          ^^^ source.suto variable.parameter.suto
+#             ^ source.suto punctuation.separator.parameter.suto
+#              ^ source.suto
+#               ^^^^^ source.suto variable.parameter.suto
+#                    ^ source.suto punctuation.definition.parameters.end.suto
+#                     ^^^ source.suto
+>  return "hi " + who;
+#^^ source.suto
+#  ^^^^^^ source.suto keyword.control.flow.suto
+#        ^ source.suto
+#         ^ source.suto string.quoted.double.suto punctuation.definition.string.begin.suto
+#          ^^^ source.suto string.quoted.double.suto
+#             ^ source.suto string.quoted.double.suto punctuation.definition.string.end.suto
+#              ^ source.suto
+#               ^ source.suto keyword.operator.arithmetic.suto
+#                ^ source.suto
+#                 ^^^ source.suto variable.other.readwrite.suto
+#                    ^ source.suto punctuation.terminator.statement.suto
+>}
+#^^ source.suto
+>
+>print "say ""hi"" \n then \q";
+#^^^^^ source.suto keyword.other.print.suto
+#     ^ source.suto
+#      ^ source.suto string.quoted.double.suto punctuation.definition.string.begin.suto
+#       ^^^^ source.suto string.quoted.double.suto
+#           ^^ source.suto string.quoted.double.suto constant.character.escape.suto
+#             ^^ source.suto string.quoted.double.suto
+#               ^^ source.suto string.quoted.double.suto constant.character.escape.suto
+#                 ^ source.suto string.quoted.double.suto
+#                  ^^ source.suto string.quoted.double.suto constant.character.escape.suto
+#                    ^^^^^^ source.suto string.quoted.double.suto
+#                          ^^ source.suto string.quoted.double.suto invalid.illegal.unknown-escape.suto
+#                            ^ source.suto string.quoted.double.suto punctuation.definition.string.end.suto
+#                             ^ source.suto punctuation.terminator.statement.suto
+>
+>var multi = "line one
+#^^^ source.suto storage.type.var.suto
+#   ^ source.suto
+#    ^^^^^ source.suto variable.other.declaration.suto
+#         ^ source.suto
+#          ^ source.suto keyword.operator.assignment.suto
+#           ^ source.suto
+#            ^ source.suto string.quoted.double.suto punctuation.definition.string.begin.suto
+#             ^^^^^^^^^ source.suto string.quoted.double.suto
+>line two";
+#^^^^^^^^ source.suto string.quoted.double.suto
+#        ^ source.suto string.quoted.double.suto punctuation.definition.string.end.suto
+#         ^ source.suto punctuation.terminator.statement.suto
+>
+>record Point(x, y);
+#^^^^^^ source.suto storage.type.record.suto
+#      ^ source.suto
+#       ^^^^^ source.suto entity.name.type.record.suto
+#            ^ source.suto punctuation.definition.parameters.begin.suto
+#             ^ source.suto variable.other.property.suto
+#              ^ source.suto punctuation.separator.parameter.suto
+#               ^ source.suto
+#                ^ source.suto variable.other.property.suto
+#                 ^ source.suto punctuation.definition.parameters.end.suto
+#                  ^ source.suto punctuation.terminator.statement.suto
+>
+>var p = Point(1, 2);
+#^^^ source.suto storage.type.var.suto
+#   ^ source.suto
+#    ^ source.suto variable.other.declaration.suto
+#     ^ source.suto
+#      ^ source.suto keyword.operator.assignment.suto
+#       ^ source.suto
+#        ^^^^^ source.suto entity.name.function.call.suto
+#             ^ source.suto
+#              ^ source.suto constant.numeric.decimal.suto
+#               ^ source.suto punctuation.separator.comma.suto
+#                ^ source.suto
+#                 ^ source.suto constant.numeric.decimal.suto
+#                  ^ source.suto
+#                   ^ source.suto punctuation.terminator.statement.suto
+>print p.x;
+#^^^^^ source.suto keyword.other.print.suto
+#     ^ source.suto
+#      ^ source.suto variable.other.readwrite.suto
+#       ^ source.suto punctuation.accessor.suto
+#        ^ source.suto variable.other.property.suto
+#         ^ source.suto punctuation.terminator.statement.suto
+>
+>var d = ["name": "Ada", "year": 1815];
+#^^^ source.suto storage.type.var.suto
+#   ^ source.suto
+#    ^ source.suto variable.other.declaration.suto
+#     ^ source.suto
+#      ^ source.suto keyword.operator.assignment.suto
+#       ^^ source.suto
+#         ^ source.suto string.quoted.double.suto punctuation.definition.string.begin.suto
+#          ^^^^ source.suto string.quoted.double.suto
+#              ^ source.suto string.quoted.double.suto punctuation.definition.string.end.suto
+#               ^ source.suto punctuation.separator.key-value.suto
+#                ^ source.suto
+#                 ^ source.suto string.quoted.double.suto punctuation.definition.string.begin.suto
+#                  ^^^ source.suto string.quoted.double.suto
+#                     ^ source.suto string.quoted.double.suto punctuation.definition.string.end.suto
+#                      ^ source.suto punctuation.separator.comma.suto
+#                       ^ source.suto
+#                        ^ source.suto string.quoted.double.suto punctuation.definition.string.begin.suto
+#                         ^^^^ source.suto string.quoted.double.suto
+#                             ^ source.suto string.quoted.double.suto punctuation.definition.string.end.suto
+#                              ^ source.suto punctuation.separator.key-value.suto
+#                               ^ source.suto
+#                                ^^^^ source.suto constant.numeric.decimal.suto
+#                                    ^ source.suto
+#                                     ^ source.suto punctuation.terminator.statement.suto
+>if (d.Has("name") and !false) print d.Keys();
+#^^ source.suto keyword.control.conditional.suto
+#  ^^ source.suto
+#    ^ source.suto variable.other.readwrite.suto
+#     ^ source.suto punctuation.accessor.suto
+#      ^^^ source.suto entity.name.function.member.suto
+#         ^ source.suto
+#          ^ source.suto string.quoted.double.suto punctuation.definition.string.begin.suto
+#           ^^^^ source.suto string.quoted.double.suto
+#               ^ source.suto string.quoted.double.suto punctuation.definition.string.end.suto
+#                ^^ source.suto
+#                  ^^^ source.suto keyword.operator.logical.suto
+#                     ^ source.suto
+#                      ^ source.suto keyword.operator.logical.suto
+#                       ^^^^^ source.suto constant.language.boolean.suto
+#                            ^^ source.suto
+#                              ^^^^^ source.suto keyword.other.print.suto
+#                                   ^ source.suto
+#                                    ^ source.suto variable.other.readwrite.suto
+#                                     ^ source.suto punctuation.accessor.suto
+#                                      ^^^^ source.suto entity.name.function.member.suto
+#                                          ^^ source.suto
+#                                            ^ source.suto punctuation.terminator.statement.suto
+>
+>var n = arrayLen([1, 2]) + strlen("abc");
+#^^^ source.suto storage.type.var.suto
+#   ^ source.suto
+#    ^ source.suto variable.other.declaration.suto
+#     ^ source.suto
+#      ^ source.suto keyword.operator.assignment.suto
+#       ^ source.suto
+#        ^^^^^^^^ source.suto support.function.builtin.suto
+#                ^^ source.suto
+#                  ^ source.suto constant.numeric.decimal.suto
+#                   ^ source.suto punctuation.separator.comma.suto
+#                    ^ source.suto
+#                     ^ source.suto constant.numeric.decimal.suto
+#                      ^^^ source.suto
+#                         ^ source.suto keyword.operator.arithmetic.suto
+#                          ^ source.suto
+#                           ^^^^^^ source.suto support.function.builtin.suto
+#                                 ^ source.suto
+#                                  ^ source.suto string.quoted.double.suto punctuation.definition.string.begin.suto
+#                                   ^^^ source.suto string.quoted.double.suto
+#                                      ^ source.suto string.quoted.double.suto punctuation.definition.string.end.suto
+#                                       ^ source.suto
+#                                        ^ source.suto punctuation.terminator.statement.suto
+>var arrayLenX = 1;
+#^^^ source.suto storage.type.var.suto
+#   ^ source.suto
+#    ^^^^^^^^^ source.suto variable.other.declaration.suto
+#             ^ source.suto
+#              ^ source.suto keyword.operator.assignment.suto
+#               ^ source.suto
+#                ^ source.suto constant.numeric.decimal.suto
+#                 ^ source.suto punctuation.terminator.statement.suto
+>
+>var double = (x) => x * 2;
+#^^^ source.suto storage.type.var.suto
+#   ^ source.suto
+#    ^^^^^^ source.suto variable.other.declaration.suto
+#          ^ source.suto
+#           ^ source.suto keyword.operator.assignment.suto
+#            ^ source.suto
+#             ^ source.suto punctuation.definition.parameters.begin.suto
+#              ^ source.suto variable.parameter.suto
+#               ^ source.suto punctuation.definition.parameters.end.suto
+#                ^ source.suto
+#                 ^^ source.suto storage.type.function.arrow.suto
+#                   ^ source.suto
+#                    ^ source.suto variable.other.readwrite.suto
+#                     ^ source.suto
+#                      ^ source.suto keyword.operator.arithmetic.suto
+#                       ^ source.suto
+#                        ^ source.suto constant.numeric.decimal.suto
+#                         ^ source.suto punctuation.terminator.statement.suto
+>var add = (a, b) => a + b;
+#^^^ source.suto storage.type.var.suto
+#   ^ source.suto
+#    ^^^ source.suto variable.other.declaration.suto
+#       ^ source.suto
+#        ^ source.suto keyword.operator.assignment.suto
+#         ^ source.suto
+#          ^ source.suto punctuation.definition.parameters.begin.suto
+#           ^ source.suto variable.parameter.suto
+#            ^ source.suto punctuation.separator.parameter.suto
+#             ^ source.suto
+#              ^ source.suto variable.parameter.suto
+#               ^ source.suto punctuation.definition.parameters.end.suto
+#                ^ source.suto
+#                 ^^ source.suto storage.type.function.arrow.suto
+#                   ^ source.suto
+#                    ^ source.suto variable.other.readwrite.suto
+#                     ^ source.suto
+#                      ^ source.suto keyword.operator.arithmetic.suto
+#                       ^ source.suto
+#                        ^ source.suto variable.other.readwrite.suto
+#                         ^ source.suto punctuation.terminator.statement.suto
+>var quad = x => x * 4;
+#^^^ source.suto storage.type.var.suto
+#   ^ source.suto
+#    ^^^^ source.suto variable.other.declaration.suto
+#        ^ source.suto
+#         ^ source.suto keyword.operator.assignment.suto
+#          ^ source.suto
+#           ^ source.suto variable.parameter.suto
+#            ^ source.suto
+#             ^^ source.suto storage.type.function.arrow.suto
+#               ^ source.suto
+#                ^ source.suto variable.other.readwrite.suto
+#                 ^ source.suto
+#                  ^ source.suto keyword.operator.arithmetic.suto
+#                   ^ source.suto
+#                    ^ source.suto constant.numeric.decimal.suto
+#                     ^ source.suto punctuation.terminator.statement.suto
+>var r = pcall(() => 21 * 2);
+#^^^ source.suto storage.type.var.suto
+#   ^ source.suto
+#    ^ source.suto variable.other.declaration.suto
+#     ^ source.suto
+#      ^ source.suto keyword.operator.assignment.suto
+#       ^ source.suto
+#        ^^^^^ source.suto support.function.builtin.suto
+#             ^ source.suto
+#              ^ source.suto punctuation.definition.parameters.begin.suto
+#               ^ source.suto punctuation.definition.parameters.end.suto
+#                ^ source.suto
+#                 ^^ source.suto storage.type.function.arrow.suto
+#                   ^ source.suto
+#                    ^^ source.suto constant.numeric.decimal.suto
+#                      ^ source.suto
+#                       ^ source.suto keyword.operator.arithmetic.suto
+#                        ^ source.suto
+#                         ^ source.suto constant.numeric.decimal.suto
+#                          ^ source.suto
+#                           ^ source.suto punctuation.terminator.statement.suto
+>var anon = fun(v) { return v; };
+#^^^ source.suto storage.type.var.suto
+#   ^ source.suto
+#    ^^^^ source.suto variable.other.declaration.suto
+#        ^ source.suto
+#         ^ source.suto keyword.operator.assignment.suto
+#          ^ source.suto
+#           ^^^ source.suto storage.type.function.suto
+#              ^ source.suto punctuation.definition.parameters.begin.suto
+#               ^ source.suto variable.parameter.suto
+#                ^ source.suto punctuation.definition.parameters.end.suto
+#                 ^^^ source.suto
+#                    ^^^^^^ source.suto keyword.control.flow.suto
+#                          ^ source.suto
+#                           ^ source.suto variable.other.readwrite.suto
+#                            ^ source.suto punctuation.terminator.statement.suto
+#                             ^^ source.suto
+#                               ^ source.suto punctuation.terminator.statement.suto
+>
+>while (count >= 1 and count != 9) count -= 1;
+#^^^^^ source.suto keyword.control.loop.suto
+#     ^^ source.suto
+#       ^^^^^ source.suto variable.other.readwrite.suto
+#            ^ source.suto
+#             ^^ source.suto keyword.operator.comparison.suto
+#               ^ source.suto
+#                ^ source.suto constant.numeric.decimal.suto
+#                 ^ source.suto
+#                  ^^^ source.suto keyword.operator.logical.suto
+#                     ^ source.suto
+#                      ^^^^^ source.suto variable.other.readwrite.suto
+#                           ^ source.suto
+#                            ^^ source.suto keyword.operator.comparison.suto
+#                              ^ source.suto
+#                               ^ source.suto constant.numeric.decimal.suto
+#                                ^^ source.suto
+#                                  ^^^^^ source.suto variable.other.readwrite.suto
+#                                       ^ source.suto
+#                                        ^^ source.suto keyword.operator.assignment.compound.suto
+#                                          ^ source.suto
+#                                           ^ source.suto constant.numeric.decimal.suto
+#                                            ^ source.suto punctuation.terminator.statement.suto
+>
+>for (var i = 0; i < 3; i = i + 1) {}
+#^^^ source.suto keyword.control.loop.suto
+#   ^^ source.suto
+#     ^^^ source.suto storage.type.var.suto
+#        ^ source.suto
+#         ^ source.suto variable.other.declaration.suto
+#          ^ source.suto
+#           ^ source.suto keyword.operator.assignment.suto
+#            ^ source.suto
+#             ^ source.suto constant.numeric.decimal.suto
+#              ^ source.suto punctuation.terminator.statement.suto
+#               ^ source.suto
+#                ^ source.suto variable.other.readwrite.suto
+#                 ^ source.suto
+#                  ^ source.suto keyword.operator.comparison.suto
+#                   ^ source.suto
+#                    ^ source.suto constant.numeric.decimal.suto
+#                     ^ source.suto punctuation.terminator.statement.suto
+#                      ^ source.suto
+#                       ^ source.suto variable.other.readwrite.suto
+#                        ^ source.suto
+#                         ^ source.suto keyword.operator.assignment.suto
+#                          ^ source.suto
+#                           ^ source.suto variable.other.readwrite.suto
+#                            ^ source.suto
+#                             ^ source.suto keyword.operator.arithmetic.suto
+#                              ^ source.suto
+#                               ^ source.suto constant.numeric.decimal.suto
+#                                ^^^^^ source.suto
+>
+>var nothing = nil; // trailing comment
+#^^^ source.suto storage.type.var.suto
+#   ^ source.suto
+#    ^^^^^^^ source.suto variable.other.declaration.suto
+#           ^ source.suto
+#            ^ source.suto keyword.operator.assignment.suto
+#             ^ source.suto
+#              ^^^ source.suto constant.language.null.suto
+#                 ^ source.suto punctuation.terminator.statement.suto
+#                  ^ source.suto
+#                   ^^ source.suto comment.line.double-slash.suto punctuation.definition.comment.suto
+#                     ^^^^^^^^^^^^^^^^^ source.suto comment.line.double-slash.suto
+>
+>/* block
+#^^ source.suto comment.block.suto punctuation.definition.comment.begin.suto
+#  ^^^^^^^ source.suto comment.block.suto
+>   comment */ var after = 1;
+#^^^^^^^^^^^ source.suto comment.block.suto
+#           ^^ source.suto comment.block.suto punctuation.definition.comment.end.suto
+#             ^ source.suto
+#              ^^^ source.suto storage.type.var.suto
+#                 ^ source.suto
+#                  ^^^^^ source.suto variable.other.declaration.suto
+#                       ^ source.suto
+#                        ^ source.suto keyword.operator.assignment.suto
+#                         ^ source.suto
+#                          ^ source.suto constant.numeric.decimal.suto
+#                           ^ source.suto punctuation.terminator.statement.suto
+>
+>var url = "http://example.com"; // not a comment inside the string
+#^^^ source.suto storage.type.var.suto
+#   ^ source.suto
+#    ^^^ source.suto variable.other.declaration.suto
+#       ^ source.suto
+#        ^ source.suto keyword.operator.assignment.suto
+#         ^ source.suto
+#          ^ source.suto string.quoted.double.suto punctuation.definition.string.begin.suto
+#           ^^^^^^^^^^^^^^^^^^ source.suto string.quoted.double.suto
+#                             ^ source.suto string.quoted.double.suto punctuation.definition.string.end.suto
+#                              ^ source.suto punctuation.terminator.statement.suto
+#                               ^ source.suto
+#                                ^^ source.suto comment.line.double-slash.suto punctuation.definition.comment.suto
+#                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.suto comment.line.double-slash.suto
+>
+>var greeting = "hi ${url} and ${[1, 2][0] + 1}, not \${this}"; // interpolation
+#^^^ source.suto storage.type.var.suto
+#   ^ source.suto
+#    ^^^^^^^^ source.suto variable.other.declaration.suto
+#            ^ source.suto
+#             ^ source.suto keyword.operator.assignment.suto
+#              ^ source.suto
+#               ^ source.suto string.quoted.double.suto punctuation.definition.string.begin.suto
+#                ^^^ source.suto string.quoted.double.suto
+#                   ^^ source.suto string.quoted.double.suto meta.embedded.line.suto punctuation.section.embedded.begin.suto
+#                     ^^^ source.suto string.quoted.double.suto meta.embedded.line.suto variable.other.readwrite.suto
+#                        ^ source.suto string.quoted.double.suto meta.embedded.line.suto punctuation.section.embedded.end.suto
+#                         ^^^^^ source.suto string.quoted.double.suto
+#                              ^^ source.suto string.quoted.double.suto meta.embedded.line.suto punctuation.section.embedded.begin.suto
+#                                ^ source.suto string.quoted.double.suto meta.embedded.line.suto
+#                                 ^ source.suto string.quoted.double.suto meta.embedded.line.suto constant.numeric.decimal.suto
+#                                  ^ source.suto string.quoted.double.suto meta.embedded.line.suto punctuation.separator.comma.suto
+#                                   ^ source.suto string.quoted.double.suto meta.embedded.line.suto
+#                                    ^ source.suto string.quoted.double.suto meta.embedded.line.suto constant.numeric.decimal.suto
+#                                     ^^ source.suto string.quoted.double.suto meta.embedded.line.suto
+#                                       ^ source.suto string.quoted.double.suto meta.embedded.line.suto constant.numeric.decimal.suto
+#                                        ^^ source.suto string.quoted.double.suto meta.embedded.line.suto
+#                                          ^ source.suto string.quoted.double.suto meta.embedded.line.suto keyword.operator.arithmetic.suto
+#                                           ^ source.suto string.quoted.double.suto meta.embedded.line.suto
+#                                            ^ source.suto string.quoted.double.suto meta.embedded.line.suto constant.numeric.decimal.suto
+#                                             ^ source.suto string.quoted.double.suto meta.embedded.line.suto punctuation.section.embedded.end.suto
+#                                              ^^^^^^ source.suto string.quoted.double.suto
+#                                                    ^^ source.suto string.quoted.double.suto constant.character.escape.suto
+#                                                      ^^^^^^ source.suto string.quoted.double.suto
+#                                                            ^ source.suto string.quoted.double.suto punctuation.definition.string.end.suto
+#                                                             ^ source.suto punctuation.terminator.statement.suto
+#                                                              ^ source.suto
+#                                                               ^^ source.suto comment.line.double-slash.suto punctuation.definition.comment.suto
+#                                                                 ^^^^^^^^^^^^^^ source.suto comment.line.double-slash.suto
+>for (item in items) print item; // for-in
+#^^^ source.suto keyword.control.loop.suto
+#   ^^ source.suto
+#     ^^^^ source.suto variable.other.declaration.suto
+#         ^ source.suto
+#          ^^ source.suto keyword.control.loop.suto
+#            ^ source.suto
+#             ^^^^^ source.suto variable.other.readwrite.suto
+#                  ^^ source.suto
+#                    ^^^^^ source.suto keyword.other.print.suto
+#                         ^ source.suto
+#                          ^^^^ source.suto variable.other.readwrite.suto
+#                              ^ source.suto punctuation.terminator.statement.suto
+#                               ^ source.suto
+#                                ^^ source.suto comment.line.double-slash.suto punctuation.definition.comment.suto
+#                                  ^^^^^^^ source.suto comment.line.double-slash.suto
+>for (var i in 0...n) print i; // range
+#^^^ source.suto keyword.control.loop.suto
+#   ^^ source.suto
+#     ^^^ source.suto storage.type.var.suto
+#        ^ source.suto
+#         ^ source.suto variable.other.declaration.suto
+#          ^ source.suto
+#           ^^ source.suto keyword.control.loop.suto
+#             ^ source.suto
+#              ^ source.suto constant.numeric.decimal.suto
+#               ^^^ source.suto keyword.operator.range.suto
+#                  ^ source.suto variable.other.readwrite.suto
+#                   ^^ source.suto
+#                     ^^^^^ source.suto keyword.other.print.suto
+#                          ^ source.suto
+#                           ^ source.suto variable.other.readwrite.suto
+#                            ^ source.suto punctuation.terminator.statement.suto
+#                             ^ source.suto
+#                              ^^ source.suto comment.line.double-slash.suto punctuation.definition.comment.suto
+#                                ^^^^^^ source.suto comment.line.double-slash.suto
+>

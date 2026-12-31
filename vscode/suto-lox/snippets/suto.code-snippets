@@ -1,0 +1,79 @@
+{
+  "Function": {
+    "prefix": "fun",
+    "body": ["fun ${1:name}(${2}) {", "\t$0", "}"],
+    "description": "Named function"
+  },
+  "Anonymous function": {
+    "prefix": "funa",
+    "body": ["fun(${1}) {", "\t$0", "}"],
+    "description": "Anonymous function expression"
+  },
+  "Arrow function": {
+    "prefix": "arrow",
+    "body": ["(${1:x}) => ${0:expr}"],
+    "description": "Arrow function with an expression body"
+  },
+  "Variable": {
+    "prefix": "var",
+    "body": ["var ${1:name} = ${0:value};"]
+  },
+  "If": {
+    "prefix": "if",
+    "body": ["if (${1:condition}) {", "\t$0", "}"]
+  },
+  "If / else": {
+    "prefix": "ife",
+    "body": ["if (${1:condition}) {", "\t$2", "} else {", "\t$0", "}"]
+  },
+  "While": {
+    "prefix": "while",
+    "body": ["while (${1:condition}) {", "\t$0", "}"]
+  },
+  "For": {
+    "prefix": "for",
+    "body": ["for (var ${1:i} = 0; $1 < ${2:n}; $1 = $1 + 1) {", "\t$0", "}"]
+  },
+  "For each array element": {
+    "prefix": "foreach",
+    "body": ["for (${1:item} in ${2:items}) {", "\t$0", "}"],
+    "description": "Loop over an array's elements"
+  },
+  "For each dictionary key": {
+    "prefix": "forkeys",
+    "body": ["for (${1:key} in ${2:dict}) {", "\tvar ${3:value} = $2[$1];", "\t$0", "}"]
+  },
+  "For each number in a range": {
+    "prefix": "forrange",
+    "body": ["for (${1:i} in ${2:0}...${3:n}) {", "\t$0", "}"],
+    "description": "a...b stops before b; a..b includes it"
+  },
+  "Record": {
+    "prefix": "record",
+    "body": ["record ${1:Name}(${2:field});"]
+  },
+  "Require module": {
+    "prefix": "require",
+    "body": ["var ${1:mod} = require(\"${2:module}.lox\");"]
+  },
+  "pcall": {
+    "prefix": "pcall",
+    "body": [
+      "var ${1:r} = pcall(() => {",
+      "\t$2",
+      "});",
+      "if (!$1[\"ok\"]) {",
+      "\tprint \"failed: \" + $1[\"error\"][\"message\"];",
+      "}$0"
+    ],
+    "description": "Protected call; r[\"ok\"], r[\"value\"], r[\"error\"]"
+  },
+  "tryCatch": {
+    "prefix": "trycatch",
+    "body": ["tryCatch(() => {", "\t$1", "}, (e) => {", "\tprint e[\"message\"];$0", "});"]
+  },
+  "Print": {
+    "prefix": "print",
+    "body": ["print ${0:value};"]
+  }
+}

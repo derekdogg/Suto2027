@@ -1,0 +1,38 @@
+# Build output
+Win32/
+Win64/
+*.dcu
+*.exe
+*.dll
+*.bpl
+*.bpi
+*.dcp
+*.map
+*.rsm
+*.tds
+*.dres
+*.res
+*.lib
+*.a
+*.o
+
+# Delphi IDE, per user
+__history/
+__recovery/
+*.dproj.local
+*.identcache
+*.stat
+*.dsk
+*.cfg
+
+# Secrets and local settings
+.env
+*.pfx
+*.pem
+*.key
+.claude/
+
+# OS files
+Thumbs.db
+Desktop.ini
+.DS_Store

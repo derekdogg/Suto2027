@@ -1,0 +1,1 @@
+"abc".Replace("", "x"); // expect runtime error: Replace() needs a non-empty string to look for.

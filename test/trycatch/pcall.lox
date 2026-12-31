@@ -1,0 +1,27 @@
+// pcall(body): result-dictionary flavour of tryCatch — Lua-style, no
+// handler closure on the happy path.
+//   success: { "ok": true,  "value": <body's return value> }
+//   error:   { "ok": false, "error": <same payload dict as tryCatch> }
+
+var r = pcall(fun() { return 21 * 2; });
+print r["ok"];    // expect: true
+print r["value"]; // expect: 42
+
+var r2 = pcall(fun() { return 1 / "x"; });
+print r2["ok"];   // expect: false
+var e = r2["error"];
+print e["message"]; // expect: Operands must be numbers.
+print e["line"];    // expect: 10
+
+// Nests with itself and with tryCatch (same restore machinery).
+var r3 = pcall(fun() {
+  var inner = pcall(fun() { return 1 / "x"; });
+  if (inner["ok"]) { return "unexpected"; }
+  return "recovered";
+});
+print r3["ok"];    // expect: true
+print r3["value"]; // expect: recovered
+
+// Bad arguments are clean runtime errors, catchable like any other.
+var m = tryCatch(fun() { pcall(42); }, fun(e2) { return e2["message"]; });
+print m; // expect: pcall() body must be a function.

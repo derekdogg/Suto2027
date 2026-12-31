@@ -1,0 +1,1 @@
+fiberYield();  // expect runtime error: Cannot yield from the main script.

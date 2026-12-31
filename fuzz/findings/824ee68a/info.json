@@ -1,0 +1,15 @@
+{
+  "id": "824ee68a",
+  "status": "wontfix",
+  "severity": "low",
+  "kind": "hang",
+  "message": "no result after the timeout",
+  "signature": "hang",
+  "build": "checked",
+  "source": "test\\closure\\recursive_closure.lox",
+  "mutations": "snippet",
+  "firstSeen": "2026-12-26 17:43",
+  "lastSeen": "2026-12-26 19:02",
+  "hits": 3,
+  "notes": "Not a hang: the checked build (DEBUG_STRESS_GC, a full GC on every allocation) finishes it correctly in 237 s; the release build runs it instantly. Each recursive fib frame keeps a 1,500-deep nested array alive, so every stress collection marks thousands of objects. Every mutant hang shares this signature, so this is also where legitimately endless mutants land (2026-12-27: fib(256) from test/function/local_recursion.lox, about 2^256 calls). Check latest.lox when its hits go up."
+}

@@ -1,0 +1,28 @@
+// arrayFindTrue returns the index of the first truthy element, or -1
+
+var a = newArrayOfSize(5, false);
+print arrayFindTrue(a); // expect: -1
+
+a[2] = true;
+print arrayFindTrue(a); // expect: 2
+
+// First truthy wins even when later ones exist
+a[4] = true;
+print arrayFindTrue(a); // expect: 2
+
+// All truthy -> index 0
+var b = newArrayOfSize(3, true);
+print arrayFindTrue(b); // expect: 0
+
+// Empty array -> -1
+var e = [];
+print arrayFindTrue(e); // expect: -1
+
+// Lox truthiness: 0, "", empty containers are TRUTHY (only false/nil are falsey)
+var mixed = [nil, false, 0, "", true];
+print arrayFindTrue(mixed); // expect: 2
+
+// Mirror of arrayFindFalse -- consistent -1 on saturation
+var full = newArrayOfSize(4, true);
+print arrayFindFalse(full); // expect: -1
+print arrayFindTrue(full); // expect: 0

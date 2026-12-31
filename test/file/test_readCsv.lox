@@ -1,0 +1,135 @@
+// ============================================================
+// test_readCsv.lox — tests for the readCsv() native
+// ============================================================
+
+var QUOTE = chr(34);
+var CRLF = chr(13) + chr(10);
+
+// --- Test 1: basic read, keys and values ---
+writeFile("rc_basic.csv", "Name,Age,City" + CRLF +
+                          "Alice,30,Melbourne" + CRLF +
+                          "Bob,25,Sydney" + CRLF);
+var rows = readCsv("rc_basic.csv");
+assert(arrayLen(rows) == 2, "should read 2 data rows");
+var r0 = rows[0];
+assert(r0["Name"] == "Alice", "row 0 Name");
+assert(r0["Age"] == "30", "row 0 Age (values are strings)");
+assert(r0["City"] == "Melbourne", "row 0 City");
+assert(rows[1]["Name"] == "Bob", "row 1 Name");
+print "PASS: basic read"; // expect: PASS: basic read
+
+// --- Test 2: header-only and empty files yield no rows ---
+writeFile("rc_hdr.csv", "A,B,C" + CRLF);
+assert(arrayLen(readCsv("rc_hdr.csv")) == 0, "header-only -> 0 rows");
+writeFile("rc_empty.csv", "");
+assert(arrayLen(readCsv("rc_empty.csv")) == 0, "empty file -> 0 rows");
+print "PASS: header-only and empty"; // expect: PASS: header-only and empty
+
+// --- Test 3: quoted fields with commas ---
+writeFile("rc_comma.csv", "Name,Note" + CRLF +
+                          "Alice," + QUOTE + "a,b,c" + QUOTE + CRLF);
+var cm = readCsv("rc_comma.csv");
+assert(cm[0]["Note"] == "a,b,c", "commas inside quotes must not split");
+print "PASS: quoted commas"; // expect: PASS: quoted commas
+
+// --- Test 4: doubled quotes unescape to one quote ---
+writeFile("rc_quote.csv", "Name,Note" + CRLF +
+                          "Alice," + QUOTE + "say " + QUOTE + QUOTE + "hi" +
+                          QUOTE + QUOTE + QUOTE + CRLF);
+var q = readCsv("rc_quote.csv");
+assert(q[0]["Note"] == "say " + QUOTE + "hi" + QUOTE, "doubled quotes unescape");
+print "PASS: escaped quotes"; // expect: PASS: escaped quotes
+
+// --- Test 5: embedded newline inside a quoted field ---
+writeFile("rc_nl.csv", "Name,Note" + CRLF +
+                       "Alice," + QUOTE + "line1" + CRLF + "line2" + QUOTE + CRLF +
+                       "Bob,plain" + CRLF);
+var nl = readCsv("rc_nl.csv");
+assert(arrayLen(nl) == 2, "embedded newline must not split the row");
+assert(nl[0]["Note"] == "line1" + CRLF + "line2", "embedded newline preserved");
+assert(nl[1]["Name"] == "Bob", "row after embedded newline still parsed");
+print "PASS: embedded newline"; // expect: PASS: embedded newline
+
+// --- Test 6: empty cells read back as nil ---
+writeFile("rc_nil.csv", "A,B,C" + CRLF + "1,,3" + CRLF);
+var nv = readCsv("rc_nil.csv");
+assert(nv[0]["A"] == "1", "A present");
+assert(nv[0]["B"] == nil, "empty cell reads as nil");
+assert(nv[0].Has("B"), "the key still exists for an empty cell");
+assert(nv[0]["C"] == "3", "C present");
+print "PASS: empty cells are nil"; // expect: PASS: empty cells are nil
+
+// --- Test 7: LF-only line endings ---
+writeFile("rc_lf.csv", "A,B" + chr(10) + "1,2" + chr(10) + "3,4" + chr(10));
+var lf = readCsv("rc_lf.csv");
+assert(arrayLen(lf) == 2, "LF-only endings parse");
+assert(lf[1]["B"] == "4", "LF-only values correct");
+print "PASS: LF line endings"; // expect: PASS: LF line endings
+
+// --- Test 8: short and long rows ---
+// Missing trailing cells are nil; cells past the header are ignored.
+writeFile("rc_ragged.csv", "A,B,C" + CRLF + "1,2" + CRLF + "4,5,6,7" + CRLF);
+var rg = readCsv("rc_ragged.csv");
+assert(rg[0]["B"] == "2", "short row: present cell");
+assert(rg[0]["C"] == nil, "short row: missing trailing cell is nil");
+assert(rg[1]["C"] == "6", "long row: mapped cells correct");
+print "PASS: ragged rows"; // expect: PASS: ragged rows
+
+// --- Test 9: no trailing newline on the final row ---
+writeFile("rc_notrail.csv", "A,B" + CRLF + "1,2");
+var nt = readCsv("rc_notrail.csv");
+assert(arrayLen(nt) == 1, "final row without newline is still read");
+assert(nt[0]["B"] == "2", "final row value");
+print "PASS: no trailing newline"; // expect: PASS: no trailing newline
+
+// --- Test 10: blank lines are skipped ---
+writeFile("rc_blank.csv", "A,B" + CRLF + "1,2" + CRLF + CRLF + "3,4" + CRLF);
+assert(arrayLen(readCsv("rc_blank.csv")) == 2, "blank lines skipped");
+print "PASS: blank lines skipped"; // expect: PASS: blank lines skipped
+
+// --- Test 11: round-trip with writeCsv ---
+// The pair must survive every character class writeCsv escapes, and nil must
+// come back as nil.
+var out = newArray();
+var w1 = [:];
+w1.Set("plain", "simple");
+w1.Set("comma", "a,b");
+w1.Set("quote", QUOTE + "quoted" + QUOTE);
+w1.Set("newline", "l1" + CRLF + "l2");
+w1.Set("empty", nil);
+arrayPush(out, w1);
+var cols = ["plain", "comma", "quote", "newline", "empty"];
+writeCsv("rc_trip.csv", out, cols);
+var back = readCsv("rc_trip.csv");
+assert(arrayLen(back) == 1, "round-trip: one row back");
+var b0 = back[0];
+assert(b0["plain"]   == "simple",                    "round-trip plain");
+assert(b0["comma"]   == "a,b",                       "round-trip comma");
+assert(b0["quote"]   == QUOTE + "quoted" + QUOTE,    "round-trip quotes");
+assert(b0["newline"] == "l1" + CRLF + "l2",          "round-trip newline");
+assert(b0["empty"]   == nil,                         "round-trip nil");
+var backKeys = back[0].Keys();
+assert(arrayLen(backKeys) == 5, "round-trip: all 5 columns present");
+print "PASS: writeCsv round-trip"; // expect: PASS: writeCsv round-trip
+
+// --- Test 12: missing file is a catchable runtime error ---
+var msg = tryCatch(() => readCsv("rc_does_not_exist.csv"),
+                   (e) => e["message"]);
+assert(indexOf(msg, "file not found") >= 0, "missing file reports not found");
+print "PASS: missing file errors"; // expect: PASS: missing file errors
+
+// --- Test 13: many rows (buffer growth) ---
+var many = newArray();
+var i = 0;
+while (i < 500) {
+  var m = [:]; m.Set("i", i); m.Set("sq", i * i);
+  arrayPush(many, m);
+  i = i + 1;
+}
+writeCsv("rc_many.csv", many, ["i", "sq"]);
+var readBack = readCsv("rc_many.csv");
+assert(arrayLen(readBack) == 500, "500 rows round-trip");
+assert(readBack[499]["sq"] == "249001", "last row value correct");
+print "PASS: 500 rows"; // expect: PASS: 500 rows
+
+print "All readCsv tests passed."; // expect: All readCsv tests passed.

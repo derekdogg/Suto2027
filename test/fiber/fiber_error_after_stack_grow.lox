@@ -1,0 +1,19 @@
+// Torture test: fiber grows its own value-stack many times via deep
+// recursion, THEN errors near the bottom. The stack has been reallocated
+// (pushStackGrow) at every doubling, so parked slot pointers were rebased.
+// If Run's finally block loaded stale parked fields, the error-reporting
+// path would walk into freed / reallocated memory.
+
+fun recurse(n) {
+  if (n == 0) {
+    return 1 / "boom";   // "Operands must be numbers."
+  }
+  return recurse(n - 1) + 1;
+}
+
+fun cb() {
+  var f = newFiber(fun() { recurse(150); });
+  fiberResume(f);        // errors after ~150 frames + several stack grows
+}
+
+invoke(cb);  // expect runtime error: Operands must be numbers.

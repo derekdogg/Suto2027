@@ -1,0 +1,2 @@
+var d = ["a": 1];
+d.Keys(1); // expect runtime error: Keys() takes no arguments.

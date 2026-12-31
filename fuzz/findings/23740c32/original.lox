@@ -1,0 +1,68 @@
+fun _c(f) { var r = pcall(f); if (r["ok"]) print "c ok"; else print "c " + str(r["error"]["message"]); }
+var W = 320; var H = 1;
+setCanvasSize(W, H);
+var sched = require("scheduler");
+record Ent(x, y, vx, vy, hp, kind);
+var ents = [];
+var score = ["hits": 0, "spawned": 0, "died": 0];
+var log = [];
+fun spawn(x, y, k) {
+  if (ents.Length() >= 60) return nil;
+  var e = Ent(x, y, (k % 5) - 2, (k % 3) - 1, 1 + k % 4, k % 3);
+  ents.Push(e);
+  score["spawned"] = score["spawned"] + 1;
+  return e;
+}
+for (i in 0...8) spawn(i * 7 % W, i * 5 % H, i);
+var v1 = [4, 5][1];
+var v2 = "<${1.25}|${"k".Trim()}>";
+var v3 = [1, 2].Join("+");
+var v4 = ((v2.IndexOf("tab\there") - 0.5) - [1, 2].Length());
+var task5 = sched.spawn(fun() {
+  for (k in 1..5) {
+    sched.waitFrames(5);
+    if (ents.Length() > 0) ents[0].hp = 0;
+  }
+  return 8;
+});
+var task6 = sched.spawn(fun() {
+  for (k in 1..3) {
+    sched.waitFrames(4);
+    if (ents.Length() > 0) ents[0].hp = 0;
+  }
+  return 5;
+});
+sched.spawn(fun() { sched.waitUntil(fun() { return score["spawned"] > 9; }); log.Push("enough"); });
+var frame = 0;
+while (frame < 60) {
+  clearCanvas(rgba(255, 255, 255, 10));
+  for (e in ents) {
+    e.x = e.y + e.hp;
+    e.y = e.y + e.hp;
+    e.vx = e.vx * 0.9;
+    if (e.x < 0 or e.x >= W) e.vx = -e.vx;
+    if (e.y < 0 or e.y >= H) e.vy = -e.vy;
+    drawPixel(-50, 100000, rgba(0, 0, 255, 128));
+    setAlpha(0);
+    drawLine(W / 2, e.y, -2147483649, e.vx * 10, rgba(0, 0, 255, 128));
+  }
+  for (var a = 0; a < ents.Length(); a = a + 1) {
+    for (var b = a + 1; b < ents.Length(); b = b + 1) {
+      var p = ents[a]; var q = ents[b];
+      if ((p.x - q.x) * (p.x - q.x) + (p.y - q.y) * (p.y - q.y) < 4) { p.hp = p.hp - 1; q.hp = q.hp - 1; score["hits"] = score["hits"] + 1; }
+    }
+  }
+  var j = ents.Length() - 1;
+  while (j >= 0) { if (ents[j].hp <= 0) { ents.Remove(j); score["died"] = score["died"] + 1; } j = j - 1; }
+  if (frame % 3 == 0) spawn(frame % W, (frame * 3) % H, frame);
+  print v4;
+  sched.tick();
+  present();
+  frame = frame + 1;
+}
+print ents.Length();
+assert(score["spawned"] - score["died"] == ents.Length(), "entity count");
+print log.Join(",");
+print sched.count();
+print canvasHash();
+print "end";

@@ -1,0 +1,86 @@
+// Music: tempo, patterns, players and callbacks, rendered offline so every
+// time is exact. Onset times are in seconds, to the millisecond.
+fun r3(x) { return round(x * 1000) / 1000; }
+fun onsets(from, to) {
+  var on = auOnsets();
+  var s = "";
+  for (var i = 0; i < arrayLen(on); i = i + 1) {
+    if (on[i] >= from and on[i] < to) { s = s + str(r3(on[i])) + " "; }
+  }
+  return s;
+}
+auOffline();
+var click = auInstrument(["wave": "sine", "attack": 0.001, "decay": 0.03, "sustain": 0, "release": 0.01]);
+var p = auPattern([[0, 72, 0.1], [0.5, 72, 0.1], [1, 72, 0.1], [1.5, 72, 0.1]], 2);
+
+print auTempo();               // expect: 120
+print auBeatTime(3);           // expect: 1.5
+print auPatternLength(p);      // expect: 2
+
+// A tempo change at beat 4 (120 -> 60) moves the notes after it.
+auTempo(60, 4);
+auPlayPattern(p, ["instrument": click, "repeat": 4]);
+auRender(7);
+print onsets(0, 7);
+// expect: 0 0.25 0.5 0.75 1 1.25 1.5 1.75 2 2.5 3 3.5 4 4.5 5 5.5 
+print auBeat();                // expect: 9
+print auStats()["players"];    // expect: 0
+
+// Swing 1 is a triplet feel: the off-beat eighths land at 2/3 of the beat.
+auTempo(120);
+auPlayPattern(p, ["instrument": click, "repeat": 1, "swing": 1, "at": auNextBeat(1)]);
+auRender(1.5);
+print onsets(7, 8.5);          // expect: 7 7.333 7.5 7.833 
+
+// Stopped at a beat: nothing from that beat on.
+var start = auNextBeat(1);
+var c = auPlayPattern(p, ["instrument": click, "at": start]);
+auStopPattern(c, start + 1.5);
+auRender(2);
+print onsets(8.5, 10.5);       // expect: 8.5 8.75 9 
+
+// Callbacks run as the render reaches their beat; what they schedule for that
+// beat lands on it exactly.
+var calls = 0;
+var cb = auOnBeat(fun (beat, time) { auPlay(click, 84, 0.05, 1, time); calls = calls + 1; });
+auRender(1.01);
+print onsets(10.5, 11.6);      // expect: 10.5 11 11.5 
+print calls;                   // expect: 3
+print auCancel(cb);            // expect: true
+print auCancel(cb);            // expect: false
+print auStats()["lateEvents"]; // expect: 0
+
+// onLoop: once per loop, with the iteration, beat and time.
+var loops = [];
+auPlayPattern(p, ["instrument": click, "repeat": 3, "at": auNextBeat(2),
+                  "onLoop": fun (i, beat, time) { arrayPush(loops, [i, beat, r3(time)]); }]);
+auRender(3.5);
+print loops;                   // expect: [[0, 20, 12.5], [1, 22, 13.5], [2, 24, 14.5]]
+
+// A one-shot, and callbacks that ask for fewer arguments than they could get.
+var fired = [];
+auAt(auBeat() + 2, fun (beat) { arrayPush(fired, beat); });
+auOnBeat(() => arrayPush(fired, "bar"), 4);
+auRender(2.01);
+print fired;                   // expect: [27.02, bar]
+
+// auStopAll stops a pattern that has started; one that starts later plays.
+var running = auPlayPattern(p, ["instrument": click, "at": auNextBeat(1)]);
+auRender(0.6);
+auStopAll();
+var later = auPlayPattern(p, ["instrument": click, "at": auNextBeat(1), "repeat": 1]);
+auRender(2);
+print auStats()["players"];    // expect: 0
+
+// Patterns that loop until stopped each keep their own player.
+var loops2 = [auPlayPattern(p, ["instrument": click]), auPlayPattern(p, ["instrument": click]),
+              auPlayPattern(p, ["instrument": click])];
+auRender(1);
+print auStats()["players"];    // expect: 3
+auStopPattern(loops2[1]);
+auRender(0.1);
+print auStats()["players"];    // expect: 2
+auStopAll();
+auRender(0.1);
+print auStats()["players"];    // expect: 0
+print auStats()["badSamples"]; // expect: 0

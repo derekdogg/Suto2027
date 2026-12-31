@@ -1,0 +1,81 @@
+// JSON["stringify"], ["pretty"] and ["stringifyWith"].
+var JSON = require("json");
+var stringify = JSON["stringify"];
+
+print stringify(1);                    // expect: 1
+print stringify(0.1 + 0.2);            // expect: 0.30000000000000004
+print stringify(-0);                   // expect: -0
+print stringify(pow(10, 21));          // expect: 1E21
+print stringify(true);                 // expect: true
+print stringify(nil);                  // expect: null
+print stringify("hi");                 // expect: "hi"
+print stringify([]);                   // expect: []
+print stringify(dictNew());            // expect: {}
+print stringify([1, "a", nil, false, [2]]); // expect: [1,"a",null,false,[2]]
+
+// Keys are sorted by bytes.
+print stringify(["b": 2, "a": 1, "C": 3, "aa": 4]); // expect: {"C":3,"a":1,"aa":4,"b":2}
+// Number keys are written as their text.
+var d = dictNew();
+d[2] = "two";
+print stringify(d);                    // expect: {"2":"two"}
+
+// Escaping: quote, backslash and control characters; everything else as-is.
+print stringify("a\"b\\c");            // expect: "a\"b\\c"
+print stringify("line\nnext\ttab\r");  // expect: "line\nnext\ttab\r"
+print stringify(chr(8) + chr(12) + chr(0) + chr(31)); // expect: "\b\f\u0000\u001f"
+print stringify("/") ;                 // expect: "/"
+print stringify(chr(233)) == "\"" + chr(233) + "\""; // expect: true
+print stringify(chr(128512)) == "\"" + chr(128512) + "\""; // expect: true
+
+// Pretty printing.
+print JSON["pretty"](["a": [1, 2], "b": dictNew(), "c": []]);
+// expect: {
+// expect:   "a": [
+// expect:     1,
+// expect:     2
+// expect:   ],
+// expect:   "b": {},
+// expect:   "c": []
+// expect: }
+print JSON["stringifyWith"](["x": [true]], ["indent": 4]);
+// expect: {
+// expect:     "x": [
+// expect:         true
+// expect:     ]
+// expect: }
+print JSON["stringifyWith"]([1, 2], ["indent": 0]);   // expect: [1,2]
+print JSON["stringifyWith"]([1], nil);                // expect: [1]
+
+// Unsortable keys: sortKeys false still writes every key.
+var big = dictNew();
+for (var i = 0; i < 50; i = i + 1) { big["k" + str(i)] = i; }
+var back = JSON["parse"](JSON["stringifyWith"](big, ["sortKeys": false]));
+print dictSize(back);                  // expect: 50
+print back["k49"];                     // expect: 49
+
+fun err(v) {
+  var r = pcall(() => stringify(v));
+  if (r["ok"]) { return "written!"; }
+  return r["error"]["message"];
+}
+print err(0 / 0);                      // expect: JSON: cannot write nan (JSON has no NaN or Infinity)
+print err(1 / 0);                      // expect: JSON: cannot write inf (JSON has no NaN or Infinity)
+print err(fun() {});                   // expect: JSON: cannot write a value of type function
+record P(x);
+print err(P(1));                       // expect: JSON: cannot write a value of type record
+var loop = [];
+arrayPush(loop, loop);
+print err(loop);                       // expect: JSON: cannot write a value that contains itself
+var self = dictNew();
+self["me"] = self;
+print err(self);                       // expect: JSON: cannot write a value that contains itself
+var bad = dictNew();
+bad[true] = 1;
+print err(bad);                        // expect: JSON: cannot write a dictionary key of type boolean
+var r = pcall(() => JSON["stringifyWith"](1, ["indent": 2.5]));
+print r["error"]["message"];           // expect: JSON: indent must be a whole number from 0 to 16
+
+// The same array twice (not nested in itself) is fine.
+var shared = [1];
+print stringify([shared, shared]);     // expect: [[1],[1]]

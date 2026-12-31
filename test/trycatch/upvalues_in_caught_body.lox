@@ -1,0 +1,25 @@
+// Matrix #9: a closure created inside the body captures a body local, then
+// the body errors. The restore must CLOSE that upvalue before cutting the
+// stack — otherwise it dangles into reclaimed slots (GC corruption; the
+// OpenUpvalues = nil assert in CompileAndRun must keep passing).
+
+var keeper = nil;
+tryCatch(fun() {
+  var local = "captured";
+  keeper = fun() { return local; };
+  var boom = 1 / "x";
+}, fun(e) { });
+print keeper(); // expect: captured
+
+// Same shape, several times over, with the handler also capturing.
+var fns = [];
+for (var i = 0; i < 5; i = i + 1) {
+  tryCatch(fun() {
+    var n = i * 10;
+    arrayPush(fns, fun() { return n; });
+    var boom = 1 / "x";
+  }, fun(e) { });
+}
+var f0 = fns[0];
+var f4 = fns[4];
+print f0() + f4(); // expect: 40

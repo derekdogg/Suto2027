@@ -1,0 +1,23 @@
+// error(message): raises a runtime error with exactly that message, which
+// tryCatch and pcall catch like any other.
+var r = pcall(() => error("bad token at 7"));
+print r["ok"];                    // expect: false
+print r["error"]["message"];      // expect: bad token at 7
+
+var m = tryCatch(fun() { error("from tryCatch"); }, (e) => e["message"]);
+print m;                          // expect: from tryCatch
+
+// A non-string message is written the way str() writes it.
+r = pcall(() => error(42));
+print r["error"]["message"];      // expect: 42
+
+// Raised deep inside calls, caught at the top.
+fun parseValue(depth) {
+  if (depth == 0) { error("too deep"); }
+  return parseValue(depth - 1);
+}
+r = pcall(() => parseValue(50));
+print r["error"]["message"];      // expect: too deep
+
+// Uncaught, it ends the run like any runtime error.
+error("uncaught"); // expect runtime error: uncaught

@@ -1,0 +1,21 @@
+// arrayJoin(array, separator): one string, built in one allocation.
+print arrayJoin(["a", "b", "c"], ",");     // expect: a,b,c
+print arrayJoin(["a", "b", "c"], "");      // expect: abc
+print arrayJoin(["only"], ", ");           // expect: only
+print strlen(arrayJoin([], ","));          // expect: 0
+print arrayJoin(["", "", ""], "-");        // expect: --
+// Non-strings are written the way str() writes them.
+print arrayJoin([1, 2.5, true, nil], " "); // expect: 1 2.5 true nil
+// Multi-byte separators and elements keep their bytes.
+var e = chr(233);
+print strlen(arrayJoin([e, e], e));        // expect: 6
+
+// Building a long string from many parts.
+var parts = [];
+for (var i = 0; i < 10000; i = i + 1) { arrayPush(parts, "x"); }
+print strlen(arrayJoin(parts, ""));        // expect: 10000
+
+var r = pcall(() => arrayJoin("abc", ","));
+print r["error"]["message"];               // expect: arrayJoin() first argument must be an array.
+r = pcall(() => arrayJoin([], 1));
+print r["error"]["message"];               // expect: arrayJoin() separator must be a string.

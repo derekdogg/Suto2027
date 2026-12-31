@@ -1,0 +1,23 @@
+// Levels: every waveform peaks at about 1 before gain; instrument gain is in
+// dB, velocity is squared, and the centre pan is -3 dB on each side.
+// (sustain 1: the default sustain is 0.8 of the peak.) -6 dB is 0.501.
+auOffline();
+var sine = auInstrument(["wave": "sine", "gain": -6, "attack": 0.01, "sustain": 1]);
+auPlay(sine, "A4", 0.5, 1.0, 0);
+auRender(0.5);
+var a = auAnalyze(0.1, 0.4);
+print round(a["peakDb"] * 100) / 100;   // expect: -9.01
+print round(a["rmsDb"] * 100) / 100;    // expect: -12.02
+print a["clipped"];                      // expect: 0
+print abs(a["dc"]) < 0.0001;             // expect: true
+
+// Half velocity is a quarter of the level: 12 dB down.
+auPlay(sine, "A4", 0.5, 0.5, 1);
+auRender(1);
+print round(auAnalyze(1.1, 1.4)["peakDb"] * 100) / 100;   // expect: -21.05
+
+// Panned hard left: everything on the left channel, at full level.
+var left = auInstrument(["wave": "sine", "gain": -6, "pan": -1, "sustain": 1]);
+auPlay(left, "A4", 0.3, 1.0, 2);
+auRender(1);
+print round(auAnalyze(2.1, 2.25)["peakDb"] * 100) / 100;  // expect: -6

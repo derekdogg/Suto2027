@@ -1,0 +1,3 @@
+// animation modes are checked
+var sheet = createSpriteSheet(createImage(8, 4), 4, 4);
+createAnimation(sheet, 10, "bounce"); // expect runtime error: createAnimation() mode must be "loop", "once" or "pingpong".
