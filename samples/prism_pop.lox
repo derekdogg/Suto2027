@@ -1,0 +1,1948 @@
+// Prism Pop: a bright, musical match-three puzzle game.
+//
+// Swap two neighbouring gems (click one, then the other, or drag) to line
+// up three or more of a colour. Lines of four make a Line gem that clears
+// its row or column; an L or T makes a Burst; five in a row makes a Prism,
+// which clears every gem of the colour you swap it with. Swap two specials
+// together for a bigger blast. Each level has goals and a number of moves:
+// score points, collect gems, thaw frost, break stones. Moves left at the
+// end become an Encore of line blasts.
+//
+// Everything that moves is a lib/scheduler.lox task: a turn is one task
+// that swaps, matches, pops, drops and cascades in order; the encore, the
+// stars on the results card and the reshuffle are tasks too. Every match
+// plays a note of a pentatonic scale over the music, a step higher with
+// each link of a cascade, so long chains play melodies.
+//
+// Mouse: play.   M: music on/off.   A: autoplay (a bot plays).   ESC: quit.
+// Run it in SutoRunner.
+
+var sched = require("scheduler");
+
+var W = 640;
+var H = 480;
+setCanvasSize(W, H);
+
+var AUTOPLAY = false;
+var N = 8;          // board size
+var T = 48;         // tile size
+var BX = 232;       // board origin
+var BY = 72;
+
+fun pick(cond, a, b) {   // Suto has no ?: operator
+  if (cond) return a;
+  return b;
+}
+
+fun argb(a, r, g, b) {
+  return floor(clamp(a, 0, 255)) * 16777216 + floor(clamp(r, 0, 255)) * 65536 +
+         floor(clamp(g, 0, 255)) * 256 + floor(clamp(b, 0, 255));
+}
+
+fun mixc(p, q, t) { return [lerp(p[0], q[0], t), lerp(p[1], q[1], t), lerp(p[2], q[2], t)]; }
+fun rgbOf(c) { return argb(255, c[0], c[1], c[2]); }
+
+fun hsv(h, s, v) {
+  h = fmod(h, 1) * 6;
+  var i = floor(h);
+  var f = h - i;
+  var p = v * (1 - s);
+  var q = v * (1 - s * f);
+  var t = v * (1 - s * (1 - f));
+  var c = [v, t, p];
+  if (i == 1) c = [q, v, p];
+  if (i == 2) c = [p, v, t];
+  if (i == 3) c = [p, q, v];
+  if (i == 4) c = [t, p, v];
+  if (i == 5) c = [v, p, q];
+  return [c[0] * 255, c[1] * 255, c[2] * 255];
+}
+
+// ---------------------------------------------------------------- gem art
+
+var GEMS = [
+  ["name": "ruby",      "shape": 0, "base": [255, 60, 95],  "light": [255, 178, 198], "dark": [160, 12, 52]],
+  ["name": "tangerine", "shape": 1, "base": [255, 146, 36], "light": [255, 218, 145], "dark": [196, 72, 8]],
+  ["name": "lemon",     "shape": 2, "base": [255, 218, 40], "light": [255, 250, 190], "dark": [204, 140, 0]],
+  ["name": "mint",      "shape": 3, "base": [52, 214, 118], "light": [188, 255, 208], "dark": [8, 130, 66]],
+  ["name": "sky",       "shape": 4, "base": [62, 150, 255], "light": [178, 216, 255], "dark": [18, 62, 192]],
+  ["name": "grape",     "shape": 5, "base": [176, 86, 255], "light": [226, 192, 255], "dark": [102, 32, 182]]
+];
+
+// Signed distance functions (negative inside), in units where the gem
+// spans about -0.9..0.9.
+fun sdCircle(x, y, r) { return sqrt(x * x + y * y) - r; }
+
+fun sdRoundBox(x, y, b, rr) {
+  var qx = abs(x) - b + rr;
+  var qy = abs(y) - b + rr;
+  var ox = max(qx, 0);
+  var oy = max(qy, 0);
+  return sqrt(ox * ox + oy * oy) + min(max(qx, qy), 0) - rr;
+}
+
+fun sdRhombus(x, y, a, b) {
+  return (abs(x) / a + abs(y) / b - 1) * a * b / sqrt(a * a + b * b);
+}
+
+fun sdHexagon(x, y, r) {
+  var px = abs(x);
+  var py = abs(y);
+  var d = min(-0.866025404 * px + 0.5 * py, 0);
+  px = px + 2 * d * 0.866025404;
+  py = py - 2 * d * 0.5;
+  px = px - clamp(px, -0.577350269 * r, 0.577350269 * r);
+  py = py - r;
+  return sqrt(px * px + py * py) * sign(py);
+}
+
+fun sdTriangle(x, y, r) {   // y up
+  var k = 1.7320508;
+  var px = abs(x) - r;
+  var py = y + r / k;
+  if (px + k * py > 0) {
+    var nx = (px - k * py) / 2;
+    var ny = (-k * px - py) / 2;
+    px = nx;
+    py = ny;
+  }
+  px = px - clamp(px, -2 * r, 0);
+  return -sqrt(px * px + py * py) * sign(py);
+}
+
+fun sdStar5(x, y, r, rf) {   // y up
+  var k1x = 0.809016994375;
+  var k1y = -0.587785252292;
+  var px = abs(x);
+  var py = y;
+  var d = max(k1x * px + k1y * py, 0);
+  px = px - 2 * d * k1x;
+  py = py - 2 * d * k1y;
+  d = max(-k1x * px + k1y * py, 0);
+  px = px + 2 * d * k1x;
+  py = py - 2 * d * k1y;
+  px = abs(px);
+  py = py - r;
+  var bax = rf * -k1y;
+  var bay = rf * k1x - 1;
+  var h = clamp((px * bax + py * bay) / (bax * bax + bay * bay), 0, r);
+  var lx = px - bax * h;
+  var ly = py - bay * h;
+  return sqrt(lx * lx + ly * ly) * sign(py * bax - px * bay);
+}
+
+fun gemSdf(shape, x, y) {
+  if (shape == 0) return sdCircle(x, y, 0.80);
+  if (shape == 1) return sdRoundBox(x, y, 0.74, 0.24);
+  if (shape == 2) return sdStar5(x, -y + 0.06, 0.93, 0.56) - 0.06;
+  if (shape == 3) return sdHexagon(x, y, 0.72) - 0.05;
+  if (shape == 4) return sdRhombus(x, y, 0.74, 0.93) - 0.03;
+  return sdTriangle(x, -y + 0.22, 0.78) - 0.08;
+}
+
+fun shapeSdf(g, special, x, y) {
+  if (special == "prism") return sdCircle(x, y, 0.80);
+  return gemSdf(g["shape"], x, y);
+}
+
+var WHITE = [255, 255, 255];
+
+// The colour of one pixel inside a gem: a diagonal gradient, a brighter
+// table facet, a dark rim, the special's markings and a highlight.
+fun shade(g, special, x, y, d) {
+  var base = nil;
+  var light = nil;
+  var dark = nil;
+  if (special == "prism") {
+    var ang = angleTo(0, 0, x, y);
+    var rr = sqrt(x * x + y * y);
+    base = hsv(ang / 6.2831853 + rr * 0.45, 0.7, 1);
+    light = mixc(base, WHITE, 0.65);
+    dark = mixc(base, [50, 0, 90], 0.55);
+  } else {
+    base = g["base"];
+    light = g["light"];
+    dark = g["dark"];
+  }
+  var t = clamp(0.5 + x * 0.30 + y * 0.42, 0, 1);
+  var c = pick(t < 0.5, mixc(light, base, t * 2), mixc(base, dark, (t - 0.5) * 2));
+  if (special != "prism" and gemSdf(g["shape"], x / 0.6, y / 0.6) * 0.6 < 0) c = mixc(c, light, 0.3);
+  if (d > -0.09) c = mixc(c, dark, 0.6);
+  if (special == "lineH" and abs(y) < 0.64 and fmod(y * 3.6 + 0.32, 1) < 0.42) c = mixc(c, WHITE, 0.62);
+  if (special == "lineV" and abs(x) < 0.64 and fmod(x * 3.6 + 0.32, 1) < 0.42) c = mixc(c, WHITE, 0.62);
+  if (special == "burst") {
+    var r2 = sqrt(x * x + y * y);
+    if (abs(r2 - 0.42) < 0.075) c = mixc(c, WHITE, 0.78);
+    if (r2 < 0.17) c = mixc(c, [255, 255, 235], 0.9);
+  }
+  var ex = (x + 0.30) / 0.31;
+  var ey = (y + 0.40) / 0.17;
+  var e = ex * ex + ey * ey;
+  if (e < 1) c = mixc(c, WHITE, pow(1 - e, 1.4) * 0.85);
+  var sx = (x - 0.30) / 0.075;
+  var sy = (y - 0.30) / 0.075;
+  if (sx * sx + sy * sy < 1) c = mixc(c, WHITE, 0.55);
+  return c;
+}
+
+// A gem image, antialiased from its distance function, with a soft drop
+// shadow.
+fun renderGem(g, special) {
+  var size = T;
+  var img = createImage(size, size);
+  var unit = 2.2 / size;
+  var aa = 1 / unit;
+  for (py in 0...size) {
+    for (px in 0...size) {
+      var x = (px + 0.5) * unit - 1.1;
+      var y = (py + 0.5) * unit - 1.1;
+      var d = shapeSdf(g, special, x, y);
+      var cov = clamp(0.5 - d * aa, 0, 1);
+      var sh = 0;
+      if (cov < 1) sh = clamp(0.5 - shapeSdf(g, special, x - 0.04, y - 0.11) * aa * 0.3, 0, 1) * 0.38;
+      var outA = cov + sh * (1 - cov);
+      if (outA > 0.004) {
+        var c = [0, 0, 0];
+        if (cov > 0) c = shade(g, special, x, y, d);
+        var k = cov / outA;
+        img.setPixel(px, py, argb(outA * 255, c[0] * k, c[1] * k, c[2] * k));
+      }
+    }
+  }
+  return img;
+}
+
+var SPECIALS = ["none", "lineH", "lineV", "burst"];
+var GEM_IMG = [];
+for (g in GEMS) {
+  var set = [];
+  for (sp in SPECIALS) set.Push(renderGem(g, sp));
+  GEM_IMG.Push(set);
+}
+var PRISM_IMG = renderGem(GEMS[0], "prism");
+
+fun gemImage(g) {
+  if (g["sp"] == "prism") return PRISM_IMG;
+  return GEM_IMG[g["t"]][SPECIALS.IndexOf(g["sp"])];
+}
+
+// Frost (two strengths) and stone (two strengths) tiles.
+fun renderFrost(level) {
+  var img = createImage(T, T);
+  setTarget(img);
+  var a = pick(level == 1, 120, 185);
+  fillRect(2, 2, T - 4, T - 4, argb(a, 175, 228, 255));
+  fillRect(2, 2, T - 4, 3, argb(200, 240, 252, 255));
+  fillRect(2, 2, 3, T - 4, argb(160, 240, 252, 255));
+  for (i in 0...5) drawLineAA(6 + i * 9, T - 6, 14 + i * 9, 8, argb(110, 255, 255, 255));
+  if (level == 2) {
+    for (i in 0...6) {
+      var x = 8 + (i * 17) % 32;
+      var y = 8 + (i * 23) % 32;
+      fillRect(x, y, 3, 3, argb(230, 255, 255, 255));
+    }
+    drawRect(3, 3, T - 6, T - 6, argb(220, 255, 255, 255));
+  }
+  setTarget(nil);
+  return img;
+}
+
+fun renderStone(hp) {
+  var img = createImage(T, T);
+  setTarget(img);
+  fillRect(3, 5, T - 6, T - 6, argb(120, 20, 10, 30));
+  fillRect(3, 2, T - 6, T - 7, rgb(128, 118, 140));
+  fillRect(3, 2, T - 6, 4, rgb(172, 164, 186));
+  fillRect(3, 2, 4, T - 7, rgb(156, 148, 170));
+  fillRect(3, T - 9, T - 6, 4, rgb(92, 84, 104));
+  for (i in 0...7) fillRect(8 + (i * 13) % 30, 9 + (i * 7) % 26, 4, 3, rgb(110, 100, 122));
+  if (hp == 1) {
+    drawLineAA(12, 8, 22, 22, rgb(60, 52, 70));
+    drawLineAA(22, 22, 18, 36, rgb(60, 52, 70));
+    drawLineAA(22, 22, 36, 28, rgb(60, 52, 70));
+  } else {
+    fillRect(T / 2 - 8, T / 2 - 6, 16, 10, rgb(150, 142, 164));
+    drawRect(T / 2 - 8, T / 2 - 6, 16, 10, rgb(92, 84, 104));
+  }
+  setTarget(nil);
+  return img;
+}
+
+var FROST_IMG = [renderFrost(1), renderFrost(2)];
+var STONE_IMG = [renderStone(1), renderStone(2)];
+
+fun renderBackground() {
+  var img = createImage(W, H);
+  setTarget(img);
+  for (y in 0...H) {
+    var t = y / H;
+    var c = pick(t < 0.55, mixc([44, 18, 100], [160, 40, 150], t / 0.55),
+                           mixc([160, 40, 150], [255, 132, 108], (t - 0.55) / 0.45));
+    fillRect(0, y, W, 1, rgbOf(c));
+  }
+  setBlendMode("add");
+  for (i in 0...34) {
+    var r = 8 + random() * 46;
+    var col = hsv(random(), 0.5, 0.13);
+    fillCircle(random() * W, random() * H, r, rgbOf(col));
+    fillCircle(random() * W, random() * H, 2, rgb(80, 70, 90));
+  }
+  setBlendMode("normal");
+  setTarget(nil);
+  return img;
+}
+
+var BG_IMG = renderBackground();
+
+// ---------------------------------------------------------------- sound
+
+auStart();
+auTempo(104);
+var MUSIC_DB = -2;
+var musicOn = true;
+
+var hall = auBus(["effects": [auEffect("reverb", ["size": 0.75, "decay": 2.6, "damping": 0.35, "predelay": 0.02])]]);
+var echo = auBus(["gain": -6, "effects": [auEffect("delay", ["beats": 0.75, "feedback": 0.3, "tone": 4200, "lowcut": 300, "pingpong": true])]]);
+var musicBus = auBus(["gain": MUSIC_DB]);
+// The band has a reverb of its own, so muting it leaves no ghost of an echo.
+var musicHall = auBus(["gain": MUSIC_DB, "effects": [auEffect("reverb", ["size": 0.7, "decay": 2.2, "damping": 0.4, "predelay": 0.02])]]);
+var drumBus = auBus(["gain": MUSIC_DB - 3, "effects": [auEffect("compressor", ["threshold": -18, "ratio": 3, "attack": 0.006, "release": 0.12, "makeup": 2])]]);
+
+// Match chimes: a glassy FM bell.
+var glass = auInstrument(["type": "fm", "algorithm": 4, "gain": -4, "sustain": 1, "release": 0.9,
+  "sends": [[hall, -7], [echo, -12]],
+  "operators": [
+    ["ratio": 3, "level": 0.45, "velocity": 0.6, "decay": 0.45, "sustain": 0, "release": 0.4],
+    ["ratio": 1, "decay": 1.4, "sustain": 0, "release": 0.9],
+    ["ratio": 9, "level": 0.16, "decay": 0.12, "sustain": 0, "release": 0.1],
+    ["ratio": 2, "level": 0.5, "detune": 4, "decay": 1.0, "sustain": 0, "release": 0.8]]]);
+var blip = auInstrument(["wave": "sine", "attack": 0.001, "decay": 0.07, "sustain": 0, "release": 0.04, "gain": -10,
+  "sends": [[hall, -14]]]);
+var pluck = auInstrument(["type": "pluck", "gain": -9, "string": ["decay": 0.9, "damping": 0.35, "brightness": 0.75],
+  "sends": [[hall, -12]]]);
+var bonk = auInstrument(["wave": "square", "attack": 0.002, "decay": 0.1, "sustain": 0, "release": 0.05, "gain": -22,
+  "filter": ["cutoff": 900]]);
+var zap = auInstrument(["wave": "saw", "mode": "mono", "attack": 0.002, "decay": 0.35, "sustain": 0.2, "release": 0.1,
+  "gain": -17, "filter": ["cutoff": 3200, "resonance": 0.5], "sends": [[echo, -8], [hall, -10]]]);
+var boom = auInstrument(["wave": "sine", "mode": "mono", "attack": 0.001, "decay": 0.45, "sustain": 0, "release": 0.1, "gain": -6]);
+var crunch = auInstrument(["wave": "noise", "attack": 0.001, "decay": 0.18, "sustain": 0, "release": 0.08, "gain": -14,
+  "filter": ["type": "lowpass", "cutoff": 1800], "sends": [[hall, -10]]]);
+
+// The band.
+var pad = auInstrument(["oscillators": [["wave": "saw"], ["wave": "saw", "detune": 8]],
+  "unison": 5, "unisonDetune": 14, "unisonWidth": 0.9, "attack": 0.6, "decay": 1, "sustain": 0.85, "release": 1.4,
+  "gain": -20, "bus": musicBus, "sends": [[musicHall, -6]], "filter": ["cutoff": 1700, "keyTrack": 0.4]]);
+var mallet = auInstrument(["type": "fm", "algorithm": 4, "gain": -12, "sustain": 1, "release": 0.3, "bus": musicBus,
+  "sends": [[musicHall, -10]],
+  "operators": [["ratio": 4, "level": 0.3, "decay": 0.12, "sustain": 0, "release": 0.1],
+                ["ratio": 1, "decay": 0.55, "sustain": 0, "release": 0.3],
+                ["ratio": 1, "level": 0], ["ratio": 1, "level": 0]]]);
+var bass = auInstrument(["oscillators": [["wave": "sine"], ["wave": "triangle", "octave": 1, "gain": -12]],
+  "attack": 0.005, "decay": 0.35, "sustain": 0.45, "release": 0.12, "gain": -8, "bus": musicBus]);
+var kick = auInstrument(["type": "fm", "algorithm": 4, "gain": -6, "bus": drumBus, "sustain": 1, "release": 0.05,
+  "operators": [["ratio": 2.5, "level": 0.6, "decay": 0.03, "sustain": 0],
+                ["ratio": 1, "decay": 0.25, "sustain": 0, "release": 0.05],
+                ["ratio": 1, "level": 0], ["ratio": 1, "level": 0]]]);
+var hat = auInstrument(["wave": "noise", "attack": 0.001, "decay": 0.035, "sustain": 0, "release": 0.02, "gain": -27,
+  "pan": 0.3, "bus": drumBus, "filter": ["type": "highpass", "cutoff": 7500]]);
+var clap = auInstrument(["wave": "noise", "attack": 0.001, "decay": 0.12, "sustain": 0, "release": 0.06, "gain": -19,
+  "bus": drumBus, "sends": [[musicHall, -10]], "filter": ["type": "bandpass", "cutoff": 1400, "resonance": 0.3]]);
+var shaker = auInstrument(["wave": "noise", "attack": 0.001, "decay": 0.02, "sustain": 0, "release": 0.02, "gain": -30,
+  "pan": -0.3, "bus": drumBus, "filter": ["type": "highpass", "cutoff": 9000]]);
+
+// Cmaj7 - Am7 - Fmaj7 - G6, two bars each: 32 beats.
+var CHORDS = [[48, 52, 55, 59], [45, 48, 52, 55], [41, 45, 48, 52], [43, 47, 50, 52]];
+var ROOTS = [36, 33, 29, 31];
+
+fun buildSong() {
+  var notes = [];
+  var order = [0, 1, 2, 3, 2, 3, 1, 2];
+  for (i in 0...4) {
+    var b0 = i * 8;
+    var ch = CHORDS[i];
+    for (n in ch) notes.Push([b0, n + 12, 7.9, 0.5, pad]);
+    for (k in 0...16) {
+      var up = pick(k >= 8, 12, 0);
+      notes.Push([b0 + k * 0.5, ch[order[k % 8]] + 24 + up, 0.45, pick(k % 2 == 0, 0.7, 0.45), mallet]);
+    }
+    for (bar in 0...2) {
+      var bb = b0 + bar * 4;
+      var root = ROOTS[i];
+      notes.Push([bb, root, 0.9, 0.9, bass]);
+      notes.Push([bb + 1.5, root + 12, 0.4, 0.6, bass]);
+      notes.Push([bb + 2.5, root, 0.4, 0.7, bass]);
+      notes.Push([bb + 3, root + 7, 0.9, 0.6, bass]);
+      notes.Push([bb, 36, 0.2, 0.95, kick]);
+      notes.Push([bb + 2.5, 36, 0.2, 0.7, kick]);
+      notes.Push([bb + 1, 60, 0.2, 0.8, clap]);
+      notes.Push([bb + 3, 60, 0.2, 0.8, clap]);
+      for (h in 0...8) notes.Push([bb + h * 0.5, 84, 0.1, pick(h % 2 == 1, 0.8, 0.4), hat]);
+    }
+  }
+  return auPattern(notes, 32);
+}
+
+fun buildTension() {
+  var notes = [];
+  for (k in 0...16) notes.Push([k * 0.25, 90, 0.1, pick(k % 4 == 2, 0.9, 0.45), shaker]);
+  return auPattern(notes, 4);
+}
+
+var SONG = buildSong();
+var TENSION = buildTension();
+var songPlayer = auPlayPattern(SONG, ["at": auNextBeat(4)]);
+var tensionPlayer = nil;
+
+fun setTension(on) {
+  if (on and tensionPlayer == nil) tensionPlayer = auPlayPattern(TENSION, ["at": auNextBeat(1)]);
+  if (!on and tensionPlayer != nil) {
+    auStopPattern(tensionPlayer);
+    tensionPlayer = nil;
+  }
+}
+
+fun toggleMusic() {
+  musicOn = !musicOn;
+  auSetBus(musicBus, "gain", pick(musicOn, MUSIC_DB, -90), 0.4);
+  auSetBus(musicHall, "gain", pick(musicOn, MUSIC_DB, -90), 0.4);
+  auSetBus(drumBus, "gain", pick(musicOn, MUSIC_DB - 3, -90), 0.4);
+}
+
+// C major pentatonic from C5: every match note fits every chord.
+var PENTA = [0, 2, 4, 7, 9];
+fun penta(i) { return 72 + 12 * floor(i / 5) + PENTA[i % 5]; }
+
+fun sfxMatch(chain, count, special) {
+  var b = min(chain - 1, 9);
+  var now = auNow();
+  auPlay(glass, penta(b), 0.6, 0.8, now);
+  if (count >= 4) auPlay(glass, penta(b + 2), 0.6, 0.55, now + 0.04);
+  if (count >= 6 or special) auPlay(glass, penta(b + 4), 0.7, 0.5, now + 0.08);
+}
+fun sfxSelect() { auPlay(blip, 88, 0.06, 0.5); }
+fun sfxSwap() { auPlay(pluck, 67, 0.2, 0.5); }
+fun sfxBonk() {
+  var now = auNow();
+  auPlay(bonk, 50, 0.1, 0.7, now);
+  auPlay(bonk, 45, 0.14, 0.7, now + 0.1);
+}
+fun sfxLine() {
+  var now = auNow();
+  var v = auNoteOn(zap, 88, 0.8, now);
+  auSet(v, "pitch", 64, 0.28, now);
+  auNoteOff(v, now + 0.3);
+}
+fun sfxBurst() {
+  var now = auNow();
+  var v = auNoteOn(boom, 52, 1, now);
+  auSet(v, "pitch", 31, 0.32, now);
+  auNoteOff(v, now + 0.35);
+  auPlay(crunch, 60, 0.2, 0.8, now);
+}
+fun sfxPrism() {
+  var now = auNow();
+  for (k in 0...12) auPlay(glass, penta(k + 2), 0.35, 0.55, now + k * 0.035);
+}
+fun sfxMade() {
+  var now = auNow();
+  for (k in 0...3) auPlay(glass, penta(10 + k), 0.4, 0.45, now + k * 0.05);
+}
+fun sfxFrost() { auPlay(glass, penta(13 + randomInt(0, 3)), 0.15, 0.3); }
+fun sfxStone() { auPlay(crunch, 40, 0.12, 0.9); }
+fun sfxStar(i) {
+  var now = auNow();
+  auPlay(glass, penta(7 + i * 2), 0.9, 0.85, now);
+  auPlay(glass, penta(9 + i * 2), 0.9, 0.6, now + 0.03);
+}
+fun sfxWin() {
+  var now = auNow();
+  var line = [0, 2, 4, 5, 7, 10];
+  for (k in 0...line.Length()) auPlay(glass, penta(line[k] + 3), 0.5, 0.8, now + k * 0.09);
+  for (n in [60, 64, 67, 72]) auPlay(pluck, n, 1.6, 0.8, now + 0.54);
+}
+fun sfxFail() {
+  var now = auNow();
+  var line = [67, 64, 62, 60];
+  for (k in 0...4) auPlay(pluck, line[k], 0.5, 0.8, now + k * 0.22);
+}
+
+// ---------------------------------------------------------------- levels
+
+// Layout: '.' a cell, '#' no cell, 'f'/'F' frost (one or two layers) under
+// a gem, 's'/'S' a stone (one or two hits).
+var LEVELS = [
+  ["name": "First Light", "moves": 20, "colors": 5, "stars": [5000, 11000, 15000],
+   "goals": [["score", 5000]],
+   "layout": ["........", "........", "........", "........", "........", "........", "........", "........"]],
+  ["name": "Ruby Rain", "moves": 22, "colors": 5, "stars": [5000, 14000, 19000],
+   "goals": [["collect", 0, 25], ["collect", 4, 25]],
+   "layout": ["........", "........", "........", "........", "........", "........", "........", "........"]],
+  ["name": "Thin Ice", "moves": 24, "colors": 5, "stars": [5000, 12000, 16000],
+   "goals": [["frost"]],
+   "layout": ["........", "........", "..ffff..", "..ffff..", "..ffff..", "..ffff..", "........", "........"]],
+  ["name": "Diamond Garden", "moves": 24, "colors": 6, "stars": [3500, 7000, 10000],
+   "goals": [["score", 3500]],
+   "layout": ["##....##", "#......#", "........", "........", "........", "........", "#......#", "##....##"]],
+  ["name": "Stone Walk", "moves": 24, "colors": 5, "stars": [5000, 11000, 15000],
+   "goals": [["stones"]],
+   "layout": ["........", "........", "........", "S.s..s.S", ".s.SS.s.", "........", "........", "........"]],
+  ["name": "Citrus Twist", "moves": 25, "colors": 6, "stars": [4000, 9000, 13000],
+   "goals": [["collect", 1, 18], ["collect", 2, 18], ["collect", 3, 18]],
+   "layout": ["........", "........", "........", "........", "........", "........", "........", "........"]],
+  ["name": "Deep Frost", "moves": 34, "colors": 5, "stars": [8000, 18000, 26000],
+   "goals": [["frost"]],
+   "layout": ["........", "........", "........", "........", "FFFFFFFF", "FFFFFFFF", "ffffffff", "ffffffff"]],
+  ["name": "Hourglass", "moves": 24, "colors": 6, "stars": [3000, 5500, 8000],
+   "goals": [["score", 3000]],
+   "layout": ["........", "#......#", "##....##", "###..###", "###..###", "##....##", "#......#", "........"]],
+  ["name": "Frozen Quarry", "moves": 24, "colors": 5, "stars": [6000, 12000, 16000],
+   "goals": [["stones"], ["frost"]],
+   "layout": ["........", "........", ".s.ff.s.", "..SFFS..", "..SFFS..", ".s.ff.s.", "........", "........"]],
+  ["name": "Grape Harvest", "moves": 28, "colors": 6, "stars": [3000, 7000, 10000],
+   "goals": [["collect", 5, 22]],
+   "layout": ["#......#", "........", "...##...", "........", "........", "...##...", "........", "#......#"]],
+  ["name": "Glacier", "moves": 32, "colors": 5, "stars": [10000, 22000, 30000],
+   "goals": [["frost"]],
+   "layout": ["ffffffff", "ffffffff", "ffFFFFff", "ffFFFFff", "ffFFFFff", "ffFFFFff", "ffffffff", "ffffffff"]],
+  ["name": "Prism Peak", "moves": 42, "colors": 5, "stars": [10000, 22000, 30000],
+   "goals": [["stones"], ["frost"], ["collect", 4, 30]],
+   "layout": ["FF....FF", "F......F", "..S..S..", "...ss...", "...ss...", "..S..S..", "F......F", "FF....FF"]]
+];
+
+// One tip per level, shown on its intro card.
+var TIPS = [
+  "Click a gem, then a neighbour - or just drag it.",
+  "Four in a row makes a LINE gem that clears a line.",
+  "Match gems on frost to thaw it. An L or T makes a BURST.",
+  "Five in a row makes a PRISM that clears a colour.",
+  "Match right next to a stone to crack it.",
+  "Swap two special gems together for a bigger blast.",
+  "Bright frost needs two hits. LINE gems reach far.",
+  "Matches low on the board start longer cascades.",
+  "Line and burst blasts crack stones too.",
+  "Swap a PRISM with a grape to collect every one.",
+  "Swap a PRISM with a LINE gem and see what happens.",
+  "Moves you have left become an Encore of extra points."
+];
+
+// ---------------------------------------------------------------- state
+var screen = "title";   // title, map, intro, play, won, failed
+var levelNo = 0;
+var level = LEVELS[0];
+var unlocked = 1;
+var bestStars = [];
+for (i in 0...LEVELS.Length()) bestStars.Push(0);
+var resultStars = 0;
+var shownStars = 0;
+
+var kind = [];
+var frost = [];
+var stone = [];
+var gems = [];
+var colors = 5;
+var moves = 0;
+var score = 0;
+var shownScore = 0;
+var goals = [];
+var busy = false;
+var selected = nil;
+var dragFrom = nil;
+var idle = 0;
+var hint = nil;
+var bestChain = 0;
+var boardImg = nil;
+
+var dying = [];
+var particles = [];
+var beams = [];
+var rings = [];
+var rays = [];
+var popups = [];
+var words = [];
+var flyers = [];
+var floaters = [];
+var shake = 0;
+var owned = [];
+var buttons = [];
+var clockT = 0;
+
+fun go(fn) {
+  if (owned.Length() > 200) {
+    var keep = [];
+    for (t in owned) if (!sched.isDone(t)) keep.Push(t);
+    owned = keep;
+  }
+  var t = sched.spawn(fn);
+  owned.Push(t);
+  return t;
+}
+
+fun cancelAll() {
+  for (t in owned) sched.cancel(t);
+  owned = [];
+}
+
+// ---------------------------------------------------------------- the board
+
+fun cxOf(c) { return BX + c * T + T / 2; }
+fun cyOf(r) { return BY + r * T + T / 2; }
+fun inBoard(r, c) { return r >= 0 and r < N and c >= 0 and c < N; }
+fun isCell(r, c) { return inBoard(r, c) and kind[r][c] == "cell"; }
+
+fun gemAt(r, c) {
+  if (!isCell(r, c)) return nil;
+  return gems[r][c];
+}
+
+fun colorAt(r, c) {
+  var g = gemAt(r, c);
+  if (g == nil or g["sp"] == "prism") return -1;
+  return g["t"];
+}
+
+fun newGem(t, sp, r, c) {
+  return ["t": t, "sp": sp, "x": cxOf(c), "y": cyOf(r), "vy": 0, "scale": 1, "alpha": 1,
+          "land": 0, "born": 0, "pop": 0, "tween": false];
+}
+
+fun randomColor() { return randomInt(0, colors); }
+
+fun grid(value) {
+  var g = [];
+  for (r in 0...N) {
+    var row = [];
+    for (c in 0...N) row.Push(value);
+    g.Push(row);
+  }
+  return g;
+}
+
+// A gem whose colour makes no line with the two gems left of it or above it.
+fun safeColor(r, c) {
+  var t = randomColor();
+  var tries = 0;
+  while (tries < 20 and ((colorAt(r, c - 1) == t and colorAt(r, c - 2) == t) or
+                         (colorAt(r - 1, c) == t and colorAt(r - 2, c) == t))) {
+    t = randomColor();
+    tries = tries + 1;
+  }
+  return t;
+}
+
+fun fillBoard() {
+  var ok = false;
+  while (!ok) {
+    for (r in 0...N) for (c in 0...N) {
+      gems[r][c] = nil;
+      if (kind[r][c] == "cell") {
+        var g = newGem(safeColor(r, c), "none", r, c);
+        g["y"] = BY - (N - r) * T - c * 10 - 20;   // drop in from above
+        gems[r][c] = g;
+      }
+    }
+    ok = findGroups().Length() == 0 and findMove() != nil;
+  }
+}
+
+fun startLevel(i) {
+  cancelAll();
+  levelNo = i;
+  level = LEVELS[i];
+  colors = level["colors"];
+  moves = level["moves"];
+  score = 0;
+  shownScore = 0;
+  bestChain = 0;
+  kind = grid("cell");
+  frost = grid(0);
+  stone = grid(0);
+  gems = grid(nil);
+  for (r in 0...N) {
+    var row = level["layout"][r];
+    for (c in 0...N) {
+      var ch = row[c];
+      if (ch == "#") kind[r][c] = "hole";
+      if (ch == "f") frost[r][c] = 1;
+      if (ch == "F") frost[r][c] = 2;
+      if (ch == "s" or ch == "S") {
+        kind[r][c] = "stone";
+        stone[r][c] = pick(ch == "s", 1, 2);
+      }
+    }
+  }
+  goals = [];
+  for (g in level["goals"]) {
+    var goal = ["kind": g[0], "gem": -1, "need": 0, "have": 0];
+    if (g[0] == "score") goal["need"] = g[1];
+    if (g[0] == "collect") {
+      goal["gem"] = g[1];
+      goal["need"] = g[2];
+    }
+    if (g[0] == "frost") goal["need"] = frostLeft();
+    if (g[0] == "stones") goal["need"] = stonesLeft();
+    goals.Push(goal);
+  }
+  boardImg = renderBoard();
+  dying = [];
+  particles = [];
+  beams = [];
+  rings = [];
+  rays = [];
+  popups = [];
+  words = [];
+  flyers = [];
+  shake = 0;
+  busy = false;
+  selected = nil;
+  dragFrom = nil;
+  hint = nil;
+  idle = 0;
+  fillBoard();
+  setTension(false);
+  screen = "intro";
+}
+
+fun frostLeft() {
+  var n = 0;
+  for (r in 0...N) for (c in 0...N) n = n + frost[r][c];
+  return n;
+}
+
+fun stonesLeft() {
+  var n = 0;
+  for (r in 0...N) for (c in 0...N) if (kind[r][c] == "stone") n = n + 1;
+  return n;
+}
+
+fun renderBoard() {
+  var img = createImage(N * T + 16, N * T + 16);
+  setTarget(img);
+  for (r in 0...N) for (c in 0...N) {
+    if (kind[r][c] != "hole") fillRect(c * T + 2, r * T + 2, T + 12, T + 12, argb(150, 24, 8, 44));
+  }
+  for (r in 0...N) for (c in 0...N) {
+    if (kind[r][c] != "hole") {
+      var light = (r + c) % 2 == 0;
+      fillRect(c * T + 8, r * T + 8, T, T, pick(light, argb(70, 255, 230, 255), argb(36, 255, 230, 255)));
+    }
+  }
+  setTarget(nil);
+  return img;
+}
+
+// ---------------------------------------------------------------- matching
+
+fun findGroups() {
+  var runs = [];
+  for (r in 0...N) {
+    var c = 0;
+    while (c < N) {
+      var t = colorAt(r, c);
+      var e = c + 1;
+      while (t >= 0 and e < N and colorAt(r, e) == t) e = e + 1;
+      if (t >= 0 and e - c >= 3) {
+        var cells = [];
+        for (k in c...e) cells.Push([r, k]);
+        runs.Push(["cells": cells, "dir": "h", "t": t]);
+      }
+      c = e;
+    }
+  }
+  for (c in 0...N) {
+    var r = 0;
+    while (r < N) {
+      var t = colorAt(r, c);
+      var e = r + 1;
+      while (t >= 0 and e < N and colorAt(e, c) == t) e = e + 1;
+      if (t >= 0 and e - r >= 3) {
+        var cells = [];
+        for (k in r...e) cells.Push([k, c]);
+        runs.Push(["cells": cells, "dir": "v", "t": t]);
+      }
+      r = e;
+    }
+  }
+  // Runs that share a cell (an L, a T, a cross) make one group.
+  var owner = newArrayOfSize(N * N, -1);
+  var groups = [];
+  for (run in runs) {
+    var gi = -1;
+    for (cell in run["cells"]) {
+      var o = owner[cell[0] * N + cell[1]];
+      if (o >= 0) gi = o;
+    }
+    if (gi < 0) {
+      gi = groups.Length();
+      groups.Push(["runs": [], "cells": [], "t": run["t"]]);
+    }
+    var grp = groups[gi];
+    grp["runs"].Push(run);
+    for (cell in run["cells"]) {
+      var k = cell[0] * N + cell[1];
+      if (owner[k] != gi) {
+        owner[k] = gi;
+        grp["cells"].Push(cell);
+      }
+    }
+  }
+  return groups;
+}
+
+fun sameCell(a, b) { return a[0] == b[0] and a[1] == b[1]; }
+
+fun crossing(grp) {
+  var seen = newArrayOfSize(N * N, 0);
+  for (run in grp["runs"]) for (cell in run["cells"]) seen[cell[0] * N + cell[1]] = seen[cell[0] * N + cell[1]] + 1;
+  for (cell in grp["cells"]) if (seen[cell[0] * N + cell[1]] > 1) return cell;
+  return nil;
+}
+
+fun plainAt(cell) {
+  var g = gems[cell[0]][cell[1]];
+  return g != nil and g["sp"] == "none";
+}
+
+// The special a group makes, and where: [r, c, special] or nil.
+fun groupSpecial(grp, prefer) {
+  var maxLen = 0;
+  var longest = nil;
+  var hasH = false;
+  var hasV = false;
+  for (run in grp["runs"]) {
+    var n = run["cells"].Length();
+    if (n > maxLen) {
+      maxLen = n;
+      longest = run;
+    }
+    if (run["dir"] == "h") hasH = true;
+    else hasV = true;
+  }
+  var sp = "none";
+  if (maxLen >= 5) sp = "prism";
+  else if (hasH and hasV) sp = "burst";
+  else if (maxLen == 4) sp = pick(longest["dir"] == "h", "lineH", "lineV");
+  if (sp == "none") return nil;
+  var at = nil;
+  if (prefer != nil) {
+    for (p in prefer) for (cell in grp["cells"]) if (at == nil and sameCell(p, cell) and plainAt(cell)) at = cell;
+  }
+  if (at == nil and sp == "burst") {
+    var x = crossing(grp);
+    if (x != nil and plainAt(x)) at = x;
+  }
+  if (at == nil) {
+    var mid = longest["cells"][floor(longest["cells"].Length() / 2)];
+    if (plainAt(mid)) at = mid;
+  }
+  if (at == nil) for (cell in grp["cells"]) if (at == nil and plainAt(cell)) at = cell;
+  if (at == nil) return nil;
+  return [at[0], at[1], sp];
+}
+
+// How good swapping (r1, c1) with (r2, c2) would be; 0 if it does nothing.
+fun lineValue(r, c) {
+  var t = colorAt(r, c);
+  if (t < 0) return 0;
+  var h = 1;
+  var k = c - 1;
+  while (colorAt(r, k) == t) { h = h + 1; k = k - 1; }
+  k = c + 1;
+  while (colorAt(r, k) == t) { h = h + 1; k = k + 1; }
+  var v = 1;
+  k = r - 1;
+  while (colorAt(k, c) == t) { v = v + 1; k = k - 1; }
+  k = r + 1;
+  while (colorAt(k, c) == t) { v = v + 1; k = k + 1; }
+  if (h >= 5 or v >= 5) return 10;
+  if (h >= 3 and v >= 3) return 7;
+  if (h == 4 or v == 4) return 5;
+  if (h >= 3 or v >= 3) return 3;
+  return 0;
+}
+
+fun moveValue(r1, c1, r2, c2) {
+  var a = gemAt(r1, c1);
+  var b = gemAt(r2, c2);
+  if (a == nil or b == nil) return 0;
+  if (a["sp"] == "prism" or b["sp"] == "prism") return 9 + pick(a["sp"] != "none" and b["sp"] != "none", 4, 0);
+  if (a["sp"] != "none" and b["sp"] != "none") return 8;
+  gems[r1][c1] = b;
+  gems[r2][c2] = a;
+  var v = lineValue(r1, c1) + lineValue(r2, c2);
+  gems[r1][c1] = a;
+  gems[r2][c2] = b;
+  return v;
+}
+
+// The best swap on the board, as [r1, c1, r2, c2], or nil if there is none.
+fun findMove() {
+  var best = nil;
+  var bestValue = 0;
+  for (r in 0...N) for (c in 0...N) {
+    for (d in [[0, 1], [1, 0]]) {
+      var r2 = r + d[0];
+      var c2 = c + d[1];
+      var v = moveValue(r, c, r2, c2);
+      if (v > 0) {
+        v = v + r * 0.05 + random() * 0.5;   // lower moves cascade more
+        if (v > bestValue) {
+          bestValue = v;
+          best = [r, c, r2, c2];
+        }
+      }
+    }
+  }
+  return best;
+}
+
+// ---------------------------------------------------------------- effects
+
+fun gemColor(t) {
+  if (t < 0) return hsv(random(), 0.6, 1);
+  return GEMS[t]["base"];
+}
+
+fun burstParticles(x, y, color, n, speed) {
+  for (i in 0...n) {
+    var a = random() * 6.2831853;
+    var s = speed * (0.4 + random() * 0.8);
+    particles.Push(["x": x, "y": y, "vx": cos(a) * s, "vy": sin(a) * s - 60, "life": 0.5 + random() * 0.4,
+                    "max": 0.9, "color": rgbOf(mixc(color, WHITE, random() * 0.4)), "size": 2 + random() * 3]);
+  }
+}
+
+fun addPopup(x, y, text, color, scale) {
+  popups.Push(["x": x, "y": y, "text": text, "color": color, "life": 1, "scale": scale]);
+}
+
+var CHAIN_WORDS = ["", "", "", "Nice!", "Lovely!", "Brilliant!", "Dazzling!", "Prismatic!"];
+
+fun sayWord(text, color) {
+  words = [["text": text, "life": 1.4, "color": color]];   // one at a time, so they never overlap
+}
+
+fun addScore(points, x, y) {
+  score = score + points;
+  if (x > 0) addPopup(x - 12, y - 8, str(points), 0xFFFFFF, 2);
+}
+
+fun collect(t, x, y) {
+  for (i in 0...goals.Length()) {
+    var goal = goals[i];
+    if (goal["kind"] == "collect" and goal["gem"] == t and goal["have"] < goal["need"]) {
+      goal["have"] = goal["have"] + 1;
+      var to = goalIconPos(i);
+      flyers.Push(["img": GEM_IMG[t][0], "x0": x, "y0": y, "x1": to[0], "y1": to[1], "t": 0]);
+    }
+  }
+}
+
+fun hitFrost(r, c) {
+  if (frost[r][c] > 0) {
+    frost[r][c] = frost[r][c] - 1;
+    burstParticles(cxOf(c), cyOf(r), [200, 240, 255], 8, 160);
+    sfxFrost();
+  }
+}
+
+fun hitStone(r, c) {
+  if (kind[r][c] != "stone") return;
+  stone[r][c] = stone[r][c] - 1;
+  burstParticles(cxOf(c), cyOf(r), [150, 140, 160], 10, 200);
+  sfxStone();
+  shake = max(shake, 3);
+  if (stone[r][c] <= 0) {
+    kind[r][c] = "cell";
+    gems[r][c] = nil;
+    boardImg = renderBoard();
+  }
+}
+
+fun hitStonesNear(cells) {
+  var hit = newArrayOfSize(N * N, false);
+  for (cell in cells) {
+    for (d in [[0, 1], [1, 0], [0, -1], [-1, 0]]) {
+      var r = cell[0] + d[0];
+      var c = cell[1] + d[1];
+      if (inBoard(r, c) and kind[r][c] == "stone" and !hit[r * N + c]) {
+        hit[r * N + c] = true;
+        hitStone(r, c);
+      }
+    }
+  }
+}
+
+fun popGem(r, c, g) {
+  gems[r][c] = nil;
+  g["pop"] = 0;
+  dying.Push(g);
+  burstParticles(g["x"], g["y"], gemColor(g["t"]), 6, 150);
+  hitFrost(r, c);
+  if (g["t"] >= 0) collect(g["t"], g["x"], g["y"]);
+}
+
+fun commonColor() {
+  var counts = newArrayOfSize(GEMS.Length(), 0);
+  var best = 0;
+  for (r in 0...N) for (c in 0...N) {
+    var t = colorAt(r, c);
+    if (t >= 0) counts[t] = counts[t] + 1;
+  }
+  for (i in 0...GEMS.Length()) if (counts[i] > counts[best]) best = i;
+  return best;
+}
+
+fun cellsOfColor(t) {
+  var out = [];
+  for (r in 0...N) for (c in 0...N) if (colorAt(r, c) == t) out.Push([r, c]);
+  return out;
+}
+
+fun allCells() {
+  var out = [];
+  for (r in 0...N) for (c in 0...N) out.Push([r, c]);
+  return out;
+}
+
+fun specialArea(g, r, c) {
+  var out = [];
+  var sp = g["sp"];
+  if (sp == "lineH") for (k in 0...N) out.Push([r, k]);
+  if (sp == "lineV") for (k in 0...N) out.Push([k, c]);
+  if (sp == "burst") {
+    for (dr in -2..2) for (dc in -2..2) if (abs(dr) + abs(dc) <= 3) out.Push([r + dr, c + dc]);
+  }
+  if (sp == "prism") {
+    out = cellsOfColor(commonColor());
+    prismRays(g["x"], g["y"], out);
+  }
+  return out;
+}
+
+fun prismRays(x, y, cells) {
+  for (cell in cells) {
+    rays.Push(["x0": x, "y0": y, "x1": cxOf(cell[1]), "y1": cyOf(cell[0]), "life": 0.6, "hue": random()]);
+  }
+}
+
+fun specialFx(g, r, c) {
+  var sp = g["sp"];
+  var color = rgbOf(mixc(gemColor(g["t"]), WHITE, 0.3));
+  if (sp == "lineH") {
+    beams.Push(["dir": "h", "pos": cyOf(r), "life": 1, "color": color]);
+    sfxLine();
+    shake = max(shake, 4);
+  }
+  if (sp == "lineV") {
+    beams.Push(["dir": "v", "pos": cxOf(c), "life": 1, "color": color]);
+    sfxLine();
+    shake = max(shake, 4);
+  }
+  if (sp == "burst") {
+    rings.Push(["x": g["x"], "y": g["y"], "r": 10, "life": 1, "color": color]);
+    burstParticles(g["x"], g["y"], gemColor(g["t"]), 24, 320);
+    sfxBurst();
+    shake = max(shake, 9);
+  }
+  if (sp == "prism") {
+    rings.Push(["x": g["x"], "y": g["y"], "r": 10, "life": 1, "color": 0xFFFFFF]);
+    sfxPrism();
+    shake = max(shake, 6);
+  }
+}
+
+// Clears cells in waves: a special that is cleared sets off its own area,
+// which clears a moment later, and so on.
+fun detonate(cells, chain) {
+  var done = newArrayOfSize(N * N, false);
+  var wave = cells;
+  var waveNo = 0;
+  while (wave.Length() > 0) {
+    var next = [];
+    var popped = 0;
+    for (cell in wave) {
+      var r = cell[0];
+      var c = cell[1];
+      if (inBoard(r, c) and !done[r * N + c]) {
+        done[r * N + c] = true;
+        if (kind[r][c] == "stone" and waveNo > 0) hitStone(r, c);
+        var g = gemAt(r, c);
+        if (g != nil) {
+          popGem(r, c, g);
+          popped = popped + 1;
+          if (g["sp"] != "none") {
+            for (x in specialArea(g, r, c)) next.Push(x);
+            specialFx(g, r, c);
+          }
+        }
+      }
+    }
+    if (waveNo > 0) addScore(popped * 30 * chain, 0, 0);
+    waveNo = waveNo + 1;
+    if (next.Length() > 0) sched.sleep(0.1);
+    wave = next;
+  }
+}
+
+fun createSpecial(m) {
+  var r = m[0];
+  var c = m[1];
+  var g = gems[r][c];
+  if (g == nil) {
+    g = newGem(m[3], "none", r, c);
+    gems[r][c] = g;
+  }
+  g["sp"] = m[2];
+  if (m[2] == "prism") g["t"] = -1;
+  g["born"] = 1;
+  rings.Push(["x": cxOf(c), "y": cyOf(r), "r": 6, "life": 0.7, "color": 0xFFFFFF]);
+  burstParticles(cxOf(c), cyOf(r), [255, 255, 255], 10, 120);
+  var label = ["lineH": "LINE!", "lineV": "LINE!", "burst": "BURST!", "prism": "PRISM!"][m[2]];
+  addPopup(cxOf(c) - 22, cyOf(r) - 30, label, 0xFFF0A0, 2);
+}
+
+// ---------------------------------------------------------------- moving gems
+
+// Drops gems into the gaps below them, column by column, and fills the top
+// with new ones. Gems fall straight through holes and stones.
+fun fall() {
+  for (c in 0...N) {
+    var slots = [];
+    for (r in 0...N) if (kind[r][c] == "cell") slots.Push(r);
+    var write = slots.Length() - 1;
+    var i = slots.Length() - 1;
+    while (i >= 0) {
+      var r = slots[i];
+      var g = gems[r][c];
+      if (g != nil) {
+        var to = slots[write];
+        if (to != r) {
+          gems[to][c] = g;
+          gems[r][c] = nil;
+        }
+        write = write - 1;
+      }
+      i = i - 1;
+    }
+    var k = 0;
+    while (write >= 0) {
+      var r2 = slots[write];
+      var g2 = newGem(randomColor(), "none", r2, c);
+      g2["y"] = BY - T / 2 - k * T - 6;
+      gems[r2][c] = g2;
+      write = write - 1;
+      k = k + 1;
+    }
+  }
+}
+
+fun settled() {
+  if (dying.Length() > 0) return false;
+  for (r in 0...N) for (c in 0...N) {
+    var g = gems[r][c];
+    if (g != nil and (g["tween"] or g["y"] < cyOf(r) - 0.5)) return false;
+  }
+  return true;
+}
+
+fun waitSettled() { sched.waitUntil(settled); }
+
+fun tweenTo(list, seconds) {
+  for (e in list) e[0]["tween"] = true;
+  var start = sched.time();
+  var t = 0;
+  while (t < 1) {
+    t = clamp((sched.time() - start) / seconds, 0, 1);
+    var k = t * t * (3 - 2 * t);
+    for (e in list) {
+      e[0]["x"] = lerp(e[1], e[3], k);
+      e[0]["y"] = lerp(e[2], e[4], k);
+    }
+    sched.yield();
+  }
+  for (e in list) e[0]["tween"] = false;
+}
+
+fun animateSwap(r1, c1, r2, c2) {
+  var a = gems[r1][c1];
+  var b = gems[r2][c2];
+  tweenTo([[a, cxOf(c1), cyOf(r1), cxOf(c2), cyOf(r2)], [b, cxOf(c2), cyOf(r2), cxOf(c1), cyOf(r1)]], 0.15);
+  gems[r1][c1] = b;
+  gems[r2][c2] = a;
+}
+
+// ---------------------------------------------------------------- a turn
+
+// Matches until the board is still. The first pass puts new specials on
+// the swapped cells. Returns how long the chain was.
+fun cascade(prefer) {
+  var chain = 0;
+  var going = true;
+  while (going) {
+    waitSettled();
+    var groups = findGroups();
+    if (groups.Length() == 0) {
+      going = false;
+    } else {
+      chain = chain + 1;
+      var clear = [];
+      var creates = [];
+      var total = 0;
+      for (grp in groups) {
+        var made = groupSpecial(grp, prefer);
+        var sx = 0;
+        var sy = 0;
+        for (cell in grp["cells"]) {
+          sx = sx + cxOf(cell[1]);
+          sy = sy + cyOf(cell[0]);
+          if (made == nil or !sameCell(cell, made)) clear.Push(cell);
+        }
+        var n = grp["cells"].Length();
+        if (made != nil) {
+          creates.Push([made[0], made[1], made[2], grp["t"]]);
+          hitFrost(made[0], made[1]);
+          collect(grp["t"], cxOf(made[1]), cyOf(made[0]));
+        }
+        var bonus = 0;
+        if (made != nil) bonus = ["lineH": 120, "lineV": 120, "burst": 200, "prism": 400][made[2]];
+        addScore((n * 20 + (n - 3) * 40 + bonus) * min(chain, 4), sx / n, sy / n);
+        hitStonesNear(grp["cells"]);
+        total = total + n;
+      }
+      sfxMatch(chain, total, creates.Length() > 0);
+      if (chain >= 3) sayWord(CHAIN_WORDS[min(chain, CHAIN_WORDS.Length() - 1)], rgbOf(hsv(chain * 0.13, 0.5, 1)));
+      bestChain = max(bestChain, chain);
+      detonate(clear, min(chain, 4));
+      for (m in creates) createSpecial(m);
+      if (creates.Length() > 0) sfxMade();
+      prefer = nil;
+      sched.sleep(0.08);
+      fall();
+    }
+  }
+  return chain;
+}
+
+// Swapping a prism, or two specials, sets them off together.
+fun comboSwap(r1, c1, r2, c2) {
+  var a = gems[r2][c2];   // the gem that was dragged, now at (r2, c2)
+  var b = gems[r1][c1];
+  var spA = a["sp"];
+  var spB = b["sp"];
+  var area = [];
+  if (spA == "prism" and spB == "prism") {
+    area = allCells();
+    prismRays(a["x"], a["y"], area);
+    sfxPrism();
+    sayWord("Supernova!", 0xFFFFFF);
+    shake = 14;
+  } else if (spA == "prism" or spB == "prism") {
+    var prism = pick(spA == "prism", a, b);
+    var other = pick(spA == "prism", b, a);
+    var targets = cellsOfColor(other["t"]);
+    sfxPrism();
+    if (other["sp"] != "none") {
+      // Every gem of that colour becomes the same special, then they all go.
+      for (cell in targets) {
+        var g = gems[cell[0]][cell[1]];
+        if (g["sp"] == "none") {
+          g["sp"] = pick(other["sp"] == "burst", "burst", pick(random() < 0.5, "lineH", "lineV"));
+          g["born"] = 1;
+          auPlay(glass, penta(8 + randomInt(0, 5)), 0.2, 0.4);
+          sched.sleep(0.04);
+        }
+      }
+      sched.sleep(0.3);
+      sayWord("Spectacular!", 0xFFE070);
+    }
+    prismRays(prism["x"], prism["y"], targets);
+    prism["sp"] = "none";
+    prism["t"] = -1;
+    area = targets;
+    area.Push([r1, c1]);
+    area.Push([r2, c2]);
+  } else {
+    var r = r2;
+    var c = c2;
+    var lines = 0;
+    if (spA == "lineH" or spA == "lineV") lines = lines + 1;
+    if (spB == "lineH" or spB == "lineV") lines = lines + 1;
+    if (lines == 2) {
+      for (k in 0...N) { area.Push([r, k]); area.Push([k, c]); }
+      beams.Push(["dir": "h", "pos": cyOf(r), "life": 1, "color": 0xFFFFFF]);
+      beams.Push(["dir": "v", "pos": cxOf(c), "life": 1, "color": 0xFFFFFF]);
+      sfxLine();
+      sayWord("Crossfire!", 0xA0E0FF);
+    } else if (lines == 1) {
+      for (d in -1..1) for (k in 0...N) { area.Push([r + d, k]); area.Push([k, c + d]); }
+      for (d in -1..1) {
+        beams.Push(["dir": "h", "pos": cyOf(r + d), "life": 1, "color": 0xFFFFFF]);
+        beams.Push(["dir": "v", "pos": cxOf(c + d), "life": 1, "color": 0xFFFFFF]);
+      }
+      sfxLine();
+      sfxBurst();
+      sayWord("Megablast!", 0xFFC0A0);
+    } else {
+      for (dr in -3..3) for (dc in -3..3) area.Push([r + dr, c + dc]);
+      rings.Push(["x": cxOf(c), "y": cyOf(r), "r": 10, "life": 1.3, "color": 0xFFFFFF]);
+      sfxBurst();
+      sayWord("Kaboom!", 0xFFB070);
+    }
+    a["sp"] = "none";
+    b["sp"] = "none";
+    area.Push([r1, c1]);
+    area.Push([r2, c2]);
+    shake = 12;
+  }
+  addScore(area.Length() * 40, cxOf(c2), cyOf(r2));
+  detonate(area, 1);
+  sched.sleep(0.1);
+  fall();
+}
+
+fun playerSwap(r1, c1, r2, c2) {
+  if (busy) return;
+  busy = true;
+  selected = nil;
+  dragFrom = nil;
+  hint = nil;
+  idle = 0;
+  go(fun() {
+    var a = gems[r1][c1];
+    var b = gems[r2][c2];
+    sfxSwap();
+    animateSwap(r1, c1, r2, c2);
+    var special = a["sp"] == "prism" or b["sp"] == "prism" or (a["sp"] != "none" and b["sp"] != "none");
+    if (!special and findGroups().Length() == 0) {
+      sfxBonk();
+      animateSwap(r1, c1, r2, c2);
+      busy = false;
+      return;
+    }
+    moves = moves - 1;
+    if (special) comboSwap(r1, c1, r2, c2);
+    cascade([[r1, c1], [r2, c2]]);
+    afterTurn();
+    busy = false;
+  });
+}
+
+fun goalDone(goal) {
+  if (goal["kind"] == "score") return score >= goal["need"];
+  if (goal["kind"] == "collect") return goal["have"] >= goal["need"];
+  if (goal["kind"] == "frost") return frostLeft() == 0;
+  return stonesLeft() == 0;
+}
+
+fun allGoalsDone() {
+  for (g in goals) if (!goalDone(g)) return false;
+  return true;
+}
+
+fun afterTurn() {
+  setTension(moves <= 5 and moves > 0);
+  if (allGoalsDone()) {
+    encore();
+    finishLevel(true);
+  } else if (moves <= 0) {
+    finishLevel(false);
+  } else if (findMove() == nil) {
+    reshuffle();
+  }
+}
+
+// Moves left become line gems, one by one, then everything goes off.
+fun encore() {
+  setTension(false);
+  if (moves > 0) {
+    sayWord("Encore!", 0xFFE070);
+    sched.sleep(0.9);
+  }
+  var step = 0;
+  while (moves > 0) {
+    var plain = [];
+    for (r in 0...N) for (c in 0...N) if (gemAt(r, c) != nil and plainAt([r, c])) plain.Push([r, c]);
+    if (plain.Length() == 0) {
+      moves = 0;
+    } else {
+      var cell = plain[randomInt(0, plain.Length())];
+      var g = gems[cell[0]][cell[1]];
+      g["sp"] = pick(random() < 0.5, "lineH", "lineV");
+      g["born"] = 1;
+      auPlay(glass, penta(min(step, 12)), 0.3, 0.6);
+      addScore(250, g["x"], g["y"]);
+      moves = moves - 1;
+      step = step + 1;
+      sched.sleep(0.16);
+    }
+  }
+  sched.sleep(0.3);
+  var going = true;
+  while (going) {
+    var specials = [];
+    for (r in 0...N) for (c in 0...N) {
+      var g = gemAt(r, c);
+      if (g != nil and g["sp"] != "none") specials.Push([r, c]);
+    }
+    if (specials.Length() == 0) {
+      going = false;
+    } else {
+      // A few at a time, so it plays out as a show.
+      detonate([specials[0]], 1);
+      fall();
+      cascade(nil);
+    }
+  }
+}
+
+fun finishLevel(won) {
+  waitSettled();
+  sched.sleep(0.4);
+  setTension(false);
+  if (won) {
+    resultStars = 1;
+    if (score >= level["stars"][1]) resultStars = 2;
+    if (score >= level["stars"][2]) resultStars = 3;
+    bestStars[levelNo] = max(bestStars[levelNo], resultStars);
+    unlocked = max(unlocked, min(levelNo + 2, LEVELS.Length()));
+    shownStars = 0;
+    screen = "won";
+    sfxWin();
+    go(fun() {
+      sched.sleep(0.7);
+      for (i in 0...resultStars) {
+        shownStars = i + 1;
+        sfxStar(i);
+        burstParticles(W / 2 - 70 + i * 70, 196, [255, 230, 120], 22, 260);
+        sched.sleep(0.45);
+      }
+    });
+  } else {
+    screen = "failed";
+    sfxFail();
+  }
+}
+
+// No moves left: shrink every plain gem, deal out new colours, grow them.
+fun reshuffle() {
+  sayWord("Shuffle!", 0xC0E0FF);
+  sched.sleep(0.6);
+  var cells = [];
+  for (r in 0...N) for (c in 0...N) if (gemAt(r, c) != nil and plainAt([r, c])) cells.Push([r, c]);
+  shrinkAll(cells, 1, 0);
+  var tries = 0;
+  var ok = false;
+  while (!ok and tries < 60) {
+    for (cell in cells) gems[cell[0]][cell[1]]["t"] = randomColor();
+    ok = findGroups().Length() == 0 and findMove() != nil;
+    tries = tries + 1;
+  }
+  shrinkAll(cells, 0, 1);
+}
+
+fun shrinkAll(cells, from, to) {
+  var start = sched.time();
+  var t = 0;
+  while (t < 1) {
+    t = clamp((sched.time() - start) / 0.25, 0, 1);
+    for (cell in cells) gems[cell[0]][cell[1]]["scale"] = lerp(from, to, t);
+    sched.yield();
+  }
+}
+
+// ---------------------------------------------------------------- input
+
+fun boardCell(x, y) {
+  var c = floor((x - BX) / T);
+  var r = floor((y - BY) / T);
+  if (!isCell(r, c) or gems[r][c] == nil) return nil;
+  return [r, c];
+}
+
+fun boardDown(x, y) {
+  var cell = boardCell(x, y);
+  idle = 0;
+  hint = nil;
+  if (cell == nil) {
+    selected = nil;
+    return;
+  }
+  if (selected != nil and abs(selected[0] - cell[0]) + abs(selected[1] - cell[1]) == 1) {
+    playerSwap(selected[0], selected[1], cell[0], cell[1]);
+    return;
+  }
+  dragFrom = [cell[0], cell[1], x, y];   // even a deselecting press may start a drag
+  if (selected != nil and sameCell(selected, cell)) {
+    selected = nil;
+    return;
+  }
+  selected = cell;
+  sfxSelect();
+}
+
+onMouseDown(fun(btn, x, y) {
+  for (b in buttons) {
+    if (x >= b[0] and x < b[0] + b[2] and y >= b[1] and y < b[1] + b[3]) {
+      sfxSelect();
+      b[4]();
+      return;
+    }
+  }
+  if (screen == "play" and !busy) boardDown(x, y);
+});
+
+onMouseMove(fun(x, y) {
+  if (dragFrom == nil or busy or screen != "play") return;
+  var dx = x - dragFrom[2];
+  var dy = y - dragFrom[3];
+  if (abs(dx) < T * 0.4 and abs(dy) < T * 0.4) return;
+  var r = dragFrom[0];
+  var c = dragFrom[1];
+  var r2 = r;
+  var c2 = c;
+  if (abs(dx) > abs(dy)) c2 = c + sign(dx);
+  else r2 = r + sign(dy);
+  dragFrom = nil;
+  if (gemAt(r2, c2) != nil) playerSwap(r, c, r2, c2);
+});
+
+onMouseUp(fun(btn, x, y) { dragFrom = nil; });
+
+onKeyPressed(fun(key) {
+  if (key == "escape") stopGameLoop();
+  if (key == "m") toggleMusic();
+  if (key == "a") AUTOPLAY = !AUTOPLAY;
+});
+
+// The bot: plays the best move it can see, and clicks through the menus.
+sched.spawn(fun() {
+  while (true) {
+    sched.sleep(0.75);
+    if (AUTOPLAY) {
+      if (screen == "title") screen = "map";
+      else if (screen == "map") startLevel(min(unlocked - 1, LEVELS.Length() - 1));
+      else if (screen == "intro") screen = "play";
+      else if (screen == "play" and !busy) {
+        var m = findMove();
+        if (m != nil) playerSwap(m[0], m[1], m[2], m[3]);
+      } else if (screen == "won") {
+        sched.sleep(2);
+        if (screen == "won") startLevel((levelNo + 1) % LEVELS.Length());
+      } else if (screen == "failed") {
+        sched.sleep(1.5);
+        if (screen == "failed") startLevel(levelNo);
+      }
+    }
+  }
+});
+
+// ---------------------------------------------------------------- drawing
+
+var OUTLINE = [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, 1], [-1, 1], [1, -1]];
+
+fun txt(x, y, s, scale, color) {
+  var o = max(1, floor(scale / 2));
+  for (d in OUTLINE) drawText(x + d[0] * o, y + d[1] * o, s, scale, 0x1C0830);
+  drawText(x, y, s, scale, color);
+}
+
+fun txtC(x, y, s, scale, color) { txt(x - measureText(s, scale) / 2, y, s, scale, color); }
+
+fun button(x, y, w, h, label, color, action) {
+  var hover = mouseX() >= x and mouseX() < x + w and mouseY() >= y and mouseY() < y + h;
+  fillRect(x + 2, y + 4, w, h, argb(140, 20, 0, 40));
+  fillRect(x, y, w, h, pick(hover, rgbOf(mixc(color, WHITE, 0.25)), rgbOf(color)));
+  fillRect(x, y, w, floor(h / 2), argb(60, 255, 255, 255));
+  drawRect(x, y, w, h, argb(200, 255, 255, 255));
+  txtC(x + w / 2, y + h / 2 - 7, label, 2, 0xFFFFFF);
+  buttons.Push([x, y, w, h, action]);
+}
+
+fun panel(x, y, w, h) {
+  fillRect(x + 3, y + 5, w, h, argb(90, 20, 0, 40));
+  fillRect(x, y, w, h, argb(170, 30, 10, 60));
+  drawRect(x, y, w, h, argb(120, 255, 210, 255));
+}
+
+fun drawLogo(x, y, scale, bob) {
+  var word = "PRISM POP";
+  var w = measureText(word, scale);
+  var cx = x - w / 2;
+  for (i in 0...9) {
+    var ch = word[i];
+    var off = 0;
+    if (bob) off = sin(clockT * 3 + i * 0.6) * 4;
+    var col = GEMS[i % 6]["base"];
+    txt(cx + i * 6 * scale, y + off, ch, scale, rgbOf(mixc(col, WHITE, 0.15)));
+  }
+}
+
+fun drawGem(g, r, c) {
+  var img = gemImage(g);
+  var wig = 0;
+  if (hint != nil and ((hint[0] == r and hint[1] == c) or (hint[2] == r and hint[3] == c))) wig = sin(clockT * 18) * 3;
+  var s = g["scale"] * (1 + g["born"] * 0.4);
+  var sx = s * (1 + g["land"] * 0.16);
+  var sy = s * (1 - g["land"] * 0.14);
+  if (selected != nil and selected[0] == r and selected[1] == c) {
+    sx = sx * (1.1 + sin(clockT * 8) * 0.04);
+    sy = sx;
+  }
+  if (g["sp"] == "burst" or g["sp"] == "prism") {
+    setBlendMode("add");
+    fillCircle(g["x"], g["y"], 22 + sin(clockT * 6) * 3, pick(g["sp"] == "prism", 0x302838, rgbOf(mixc(gemColor(g["t"]), [0, 0, 0], 0.75))));
+    setBlendMode("normal");
+  }
+  var opts = ["origin": "center", "scaleX": sx, "scaleY": sy];
+  if (g["sp"] == "prism") opts["angle"] = fmod(clockT * 60, 360);
+  if (sx > 0.01) drawImageEx(img, g["x"] + wig, g["y"] + g["land"] * 3, opts);
+}
+
+fun drawBoard() {
+  var sx = (random() - 0.5) * shake;
+  var sy = (random() - 0.5) * shake;
+  setCamera(sx, sy);
+  drawImage(boardImg, BX - 8, BY - 8);
+  for (r in 0...N) for (c in 0...N) {
+    if (frost[r][c] > 0) drawImage(FROST_IMG[frost[r][c] - 1], BX + c * T, BY + r * T);
+    if (kind[r][c] == "stone") drawImage(STONE_IMG[clamp(stone[r][c], 1, 2) - 1], BX + c * T, BY + r * T);
+  }
+  setClipRect(BX - 8 - sx, BY - 4 - sy, N * T + 16, N * T + 12);
+  for (r in 0...N) for (c in 0...N) {
+    var g = gems[r][c];
+    if (g != nil) drawGem(g, r, c);
+  }
+  for (g in dying) {
+    var opts = ["origin": "center", "scale": 1 + g["pop"] * 0.6, "alpha": floor(255 * (1 - g["pop"]))];
+    drawImageEx(gemImage(g), g["x"], g["y"], opts);
+  }
+  clearClipRect();
+  if (selected != nil) {
+    var x = BX + selected[1] * T;
+    var y = BY + selected[0] * T;
+    drawRect(x + 1, y + 1, T - 2, T - 2, 0xFFFFFF);
+    drawRect(x + 2, y + 2, T - 4, T - 4, argb(160, 255, 255, 255));
+  }
+  setBlendMode("add");
+  for (b in beams) {
+    var th = 6 + 26 * b["life"];
+    if (b["dir"] == "h") {
+      fillRect(BX - 8, b["pos"] - th / 2, N * T + 16, th, rgbOf(mixc([0, 0, 0], [140, 140, 160], b["life"])));
+      fillRect(BX - 8, b["pos"] - 3, N * T + 16, 6, rgbOf(mixc([0, 0, 0], WHITE, b["life"])));
+    } else {
+      fillRect(b["pos"] - th / 2, BY - 8, th, N * T + 16, rgbOf(mixc([0, 0, 0], [140, 140, 160], b["life"])));
+      fillRect(b["pos"] - 3, BY - 8, 6, N * T + 16, rgbOf(mixc([0, 0, 0], WHITE, b["life"])));
+    }
+  }
+  for (ring in rings) {
+    var k = ring["life"];
+    var col = rgbOf(mixc([0, 0, 0], WHITE, k));
+    drawCircle(ring["x"], ring["y"], ring["r"], col);
+    drawCircle(ring["x"], ring["y"], ring["r"] * 0.8, col);
+    drawCircle(ring["x"], ring["y"], ring["r"] * 0.6, rgbOf(mixc([0, 0, 0], [180, 120, 255], k)));
+  }
+  for (ray in rays) {
+    var col = rgbOf(mixc([0, 0, 0], hsv(ray["hue"], 0.6, 1), clamp(ray["life"] / 0.6, 0, 1)));
+    drawLineAA(ray["x0"], ray["y0"], ray["x1"], ray["y1"], col);
+  }
+  for (p in particles) {
+    var k = clamp(p["life"] / p["max"], 0, 1);
+    fillCircle(p["x"], p["y"], p["size"] * k + 0.5, p["color"]);
+  }
+  setBlendMode("normal");
+  setCamera(0, 0);
+}
+
+fun goalIconPos(i) { return [44, BY + 194 + i * 38]; }
+
+fun drawGoalIcon(goal, x, y) {
+  var k = goal["kind"];
+  if (k == "collect") drawImageEx(GEM_IMG[goal["gem"]][0], x, y, ["origin": "center", "scale": 0.7]);
+  if (k == "frost") drawImageEx(FROST_IMG[1], x, y, ["origin": "center", "scale": 0.6]);
+  if (k == "stones") drawImageEx(STONE_IMG[1], x, y, ["origin": "center", "scale": 0.6]);
+  if (k == "score") drawImageEx(PRISM_IMG, x, y, ["origin": "center", "scale": 0.6]);
+}
+
+fun goalText(goal) {
+  var k = goal["kind"];
+  if (k == "score") return "${floor(min(shownScore, goal["need"]))}/${goal["need"]}";
+  if (k == "collect") return "${goal["have"]}/${goal["need"]}";
+  if (k == "frost") return "${goal["need"] - frostLeft()}/${goal["need"]}";
+  return "${goal["need"] - stonesLeft()}/${goal["need"]}";
+}
+
+fun drawHud() {
+  drawLogo(BX + N * T / 2, 22, 4, false);
+  panel(14, BY - 8, 200, N * T + 16);
+  txtC(114, BY + 4, "LEVEL ${levelNo + 1}", 2, 0xFFE8A0);
+  txtC(114, BY + 26, level["name"], 1, 0xE8D8FF);
+  // Moves: big, and red and pulsing near the end.
+  var low = moves <= 5;
+  var ms = 5;
+  if (low) ms = 5 + floor(sin(clockT * 8) + 1) / 2;
+  txtC(114, BY + 48, str(moves), floor(ms), pick(low, 0xFF7070, 0xFFFFFF));
+  txtC(114, BY + 90, "moves", 1, 0xC8B8E8);
+  // Score with its star marks.
+  txtC(114, BY + 112, str(floor(shownScore)), 2, 0xFFFFFF);
+  var top = level["stars"][2] * 1.1;
+  fillRect(30, BY + 136, 168, 10, argb(160, 10, 0, 30));
+  fillRect(30, BY + 136, 168 * clamp(shownScore / top, 0, 1), 10, rgbOf(hsv(clockT * 0.1, 0.45, 1)));
+  for (i in 0...3) {
+    var x = 30 + 168 * level["stars"][i] / top;
+    var got = shownScore >= level["stars"][i];
+    fillRect(x - 1, BY + 132, 3, 18, pick(got, 0xFFE070, 0x806890));
+  }
+  txtC(114, BY + 160, "GOALS", 1, 0xC8B8E8);
+  for (i in 0...goals.Length()) {
+    var p = goalIconPos(i);
+    var goal = goals[i];
+    drawGoalIcon(goal, p[0], p[1]);
+    if (goalDone(goal)) txt(p[0] + 26, p[1] - 6, "done!", 2, 0x90F0A0);
+    else txt(p[0] + 26, p[1] - 6, goalText(goal), 2, 0xFFFFFF);
+  }
+  if (screen == "play" and !busy) {
+    button(26, BY + N * T - 34, 84, 30, "MAP", [120, 80, 200], fun() { screen = "map"; cancelAll(); setTension(false); });
+  }
+  button(118, BY + N * T - 34, 84, 30, pick(musicOn, "MUSIC", "MUTED"), pick(musicOn, [60, 150, 120], [110, 90, 120]), toggleMusic);
+  for (f in flyers) {
+    var t = f["t"];
+    var x = lerp(f["x0"], f["x1"], t);
+    var y = lerp(f["y0"], f["y1"], t) - sin(t * 3.1416) * 60;
+    drawImageEx(f["img"], x, y, ["origin": "center", "scale": 0.8 - t * 0.3]);
+  }
+  for (p in popups) {
+    var a = clamp(p["life"] * 2, 0, 1);
+    setAlpha(floor(255 * a));
+    txt(p["x"], p["y"], p["text"], p["scale"], p["color"]);
+    setAlpha(255);
+  }
+  for (w in words) {
+    var age = 1.4 - w["life"];
+    var s = 3 + floor(clamp(age * 12, 0, 2));
+    setAlpha(floor(255 * clamp(w["life"] * 2, 0, 1)));
+    txtC(BX + N * T / 2, BY + N * T / 2 - 20 - age * 20, w["text"], s, w["color"]);
+    setAlpha(255);
+  }
+}
+
+fun drawStar(x, y, r, on) {
+  var pts = [];
+  for (i in 0...10) {
+    var a = -1.5708 + i * 0.6283;
+    var rr = pick(i % 2 == 0, r, r * 0.45);
+    pts.Push([x + cos(a) * rr, y + sin(a) * rr]);
+  }
+  var col = pick(on, 0xFFD84A, 0x5A4870);
+  for (i in 0...10) {
+    var p = pts[i];
+    var q = pts[(i + 1) % 10];
+    fillTriangle(x, y, p[0], p[1], q[0], q[1], col);
+  }
+  if (on) fillCircle(x - r * 0.25, y - r * 0.3, r * 0.18, 0xFFFFE0);
+}
+
+fun drawCard(title, color) {
+  fillRect(0, 0, W, H, argb(150, 10, 0, 30));
+  panel(W / 2 - 170, 110, 340, 270);
+  txtC(W / 2, 128, title, 3, color);
+}
+
+fun drawIntro() {
+  drawCard(level["name"], 0xFFE8A0);
+  txtC(W / 2, 168, "Level ${levelNo + 1}  -  ${level["moves"]} moves", 2, 0xFFFFFF);
+  for (i in 0...goals.Length()) {
+    var goal = goals[i];
+    var y = 210 + i * 40;
+    drawGoalIcon(goal, W / 2 - 110, y + 6);
+    var k = goal["kind"];
+    var line = "";
+    if (k == "score") line = "Score ${goal["need"]}";
+    if (k == "collect") line = "Collect ${goal["need"]} ${GEMS[goal["gem"]]["name"]}";
+    if (k == "frost") line = "Thaw all the frost";
+    if (k == "stones") line = "Break every stone";
+    txt(W / 2 - 80, y, line, 2, 0xFFFFFF);
+  }
+  txtC(W / 2, 300 + pick(goals.Length() > 2, 18, 0), TIPS[levelNo], 1, 0xFFD8F0);
+  button(W / 2 - 70, 334, 140, 36, "PLAY", [230, 70, 140], fun() { screen = "play"; });
+}
+
+fun drawWon() {
+  drawCard("Level complete!", 0x90F0A0);
+  for (i in 0...3) drawStar(W / 2 - 70 + i * 70, 196, pick(i < shownStars, 28, 24), i < shownStars);
+  txtC(W / 2, 240, "Score ${score}", 2, 0xFFFFFF);
+  txtC(W / 2, 266, "Best chain ${bestChain}", 1, 0xD8C8F0);
+  if (levelNo + 1 < LEVELS.Length()) {
+    button(W / 2 - 150, 320, 96, 36, "MAP", [120, 80, 200], fun() { screen = "map"; });
+    button(W / 2 - 48, 320, 96, 36, "AGAIN", [60, 150, 200], fun() { startLevel(levelNo); });
+    button(W / 2 + 54, 320, 96, 36, "NEXT", [230, 70, 140], fun() { startLevel(levelNo + 1); });
+  } else {
+    txtC(W / 2, 290, "You've climbed Prism Peak!", 2, 0xFFE070);
+    button(W / 2 - 100, 330, 96, 36, "MAP", [120, 80, 200], fun() { screen = "map"; });
+    button(W / 2 + 4, 330, 96, 36, "AGAIN", [60, 150, 200], fun() { startLevel(levelNo); });
+  }
+}
+
+fun drawFailed() {
+  drawCard("Out of moves", 0xFF9090);
+  txtC(W / 2, 176, "So close! Still to do:", 2, 0xFFFFFF);
+  var y = 214;
+  for (goal in goals) {
+    if (!goalDone(goal)) {
+      drawGoalIcon(goal, W / 2 - 60, y + 6);
+      txt(W / 2 - 30, y, goalText(goal), 2, 0xFFFFFF);
+      y = y + 38;
+    }
+  }
+  button(W / 2 - 110, 330, 100, 36, "MAP", [120, 80, 200], fun() { screen = "map"; });
+  button(W / 2 + 10, 330, 100, 36, "RETRY", [230, 70, 140], fun() { startLevel(levelNo); });
+}
+
+fun nodePos(i) {
+  var row = floor(i / 4);
+  var col = i % 4;
+  if (row % 2 == 1) col = 3 - col;
+  return [140 + col * 120, 170 + row * 100];
+}
+
+fun drawMap() {
+  drawLogo(W / 2, 40, 5, true);
+  txtC(W / 2, 92, "Choose a level", 2, 0xFFE8FF);
+  for (i in 0...(LEVELS.Length() - 1)) {
+    var a = nodePos(i);
+    var b = nodePos(i + 1);
+    var col = pick(i + 1 < unlocked, 0xFFE8A0, 0x6A5080);
+    for (k in 0...3) drawLineAA(a[0], a[1] + k - 1, b[0], b[1] + k - 1, col);
+  }
+  for (i in 0...LEVELS.Length()) {
+    var p = nodePos(i);
+    var open = i < unlocked;
+    if (open) {
+      var g = ["t": i % 6, "sp": "none"];
+      var s = 1.15 + pick(i == unlocked - 1, sin(clockT * 4) * 0.08, 0);
+      drawImageEx(GEM_IMG[i % 6][0], p[0], p[1], ["origin": "center", "scale": s]);
+      txtC(p[0], p[1] - 7, str(i + 1), 2, 0xFFFFFF);
+      for (k in 0...3) drawStar(p[0] - 18 + k * 18, p[1] + 36, 7, k < bestStars[i]);
+      var hit = i;
+      buttons.Push([p[0] - 26, p[1] - 26, 52, 52, fun() { startLevel(hit); }]);
+    } else {
+      fillCircle(p[0], p[1], 20, rgb(60, 40, 80));
+      drawCircle(p[0], p[1], 20, rgb(110, 90, 130));
+      txtC(p[0], p[1] - 7, str(i + 1), 2, 0x9080A8);
+    }
+  }
+  button(W - 130, H - 52, 110, 34, pick(musicOn, "MUSIC", "MUTED"), pick(musicOn, [60, 150, 120], [110, 90, 120]), toggleMusic);
+}
+
+// Gems drifting up behind the title.
+var floatersReady = false;
+fun drawTitle() {
+  if (!floatersReady) {
+    for (i in 0...18) floaters.Push(["x": random() * W, "y": random() * H, "v": 20 + random() * 40, "t": i % 6, "a": random() * 6]);
+    floatersReady = true;
+  }
+  for (f in floaters) {
+    f["y"] = f["y"] - f["v"] / 60;
+    if (f["y"] < -30) {
+      f["y"] = H + 30;
+      f["x"] = random() * W;
+    }
+    drawImageEx(GEM_IMG[f["t"]][0], f["x"] + sin(clockT + f["a"]) * 12, f["y"], ["origin": "center", "scale": 0.9, "alpha": 170]);
+  }
+  drawLogo(W / 2, 140, 9, true);
+  txtC(W / 2, 236, "Swap gems. Make lines. Make music.", 2, 0xFFFFFF);
+  button(W / 2 - 80, 290, 160, 44, "PLAY", [230, 70, 140], fun() { screen = "map"; });
+  txtC(W / 2, 400, "M music on/off    A autoplay    ESC quit", 1, 0xE8D8FF);
+}
+
+// ---------------------------------------------------------------- the frame
+
+fun step(dt) {
+  clockT = clockT + dt;
+  shownScore = approach(shownScore, score, max(40, (score - shownScore) * 6) * dt);
+  shake = max(0, shake - dt * 30);
+  if (screen == "play" and !busy) {
+    idle = idle + dt;
+    if (idle > 5 and hint == nil) hint = findMove();
+  }
+  for (r in 0...N) for (c in 0...N) {
+    var g = nil;
+    if (gems.Length() > 0) g = gems[r][c];
+    if (g != nil and !g["tween"]) {
+      var ty = cyOf(r);
+      g["x"] = cxOf(c);
+      if (g["y"] < ty) {
+        g["vy"] = g["vy"] + 2600 * dt;
+        g["y"] = g["y"] + g["vy"] * dt;
+        if (g["y"] >= ty) {
+          g["y"] = ty;
+          if (g["vy"] > 300) g["land"] = 1;
+          g["vy"] = 0;
+        }
+      } else {
+        g["y"] = ty;
+        g["vy"] = 0;
+      }
+      g["land"] = max(0, g["land"] - dt * 7);
+      g["born"] = max(0, g["born"] - dt * 3);
+    }
+  }
+  var still = [];
+  for (g in dying) {
+    g["pop"] = g["pop"] + dt * 6;
+    if (g["pop"] < 1) still.Push(g);
+  }
+  dying = still;
+  var keep = [];
+  for (p in particles) {
+    p["life"] = p["life"] - dt;
+    p["vy"] = p["vy"] + 500 * dt;
+    p["x"] = p["x"] + p["vx"] * dt;
+    p["y"] = p["y"] + p["vy"] * dt;
+    if (p["life"] > 0) keep.Push(p);
+  }
+  particles = keep;
+  beams = fade(beams, dt * 3);
+  rays = fade(rays, dt);
+  popups = fade(popups, dt * 1.2);
+  words = fade(words, dt);
+  for (p in popups) p["y"] = p["y"] - 30 * dt;
+  for (ring in rings) ring["r"] = ring["r"] + 260 * dt;
+  rings = fade(rings, dt * 2);
+  var flying = [];
+  for (f in flyers) {
+    f["t"] = f["t"] + dt * 1.6;
+    if (f["t"] < 1) flying.Push(f);
+  }
+  flyers = flying;
+}
+
+fun fade(list, amount) {
+  var keep = [];
+  for (e in list) {
+    e["life"] = e["life"] - amount;
+    if (e["life"] > 0) keep.Push(e);
+  }
+  return keep;
+}
+
+onFrame(fun(dt) {
+  dt = min(dt, 0.05);
+  auPoll();
+  sched.tick();
+  step(dt);
+  buttons = [];
+  drawImage(BG_IMG, 0, 0);
+  if (screen == "title") drawTitle();
+  else if (screen == "map") drawMap();
+  else {
+    drawBoard();
+    drawHud();
+    if (screen == "intro") drawIntro();
+    if (screen == "won") drawWon();
+    if (screen == "failed") drawFailed();
+  }
+  if (AUTOPLAY) txt(W - 70, H - 14, "autoplay", 1, 0xFFE8A0);
+  present();
+});
+
+runGameLoop();

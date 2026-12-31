@@ -59,7 +59,20 @@ sched.spawn(fun() {
 sched.run();
 ```
 
+## Samples
+
+| Sample | What it shows | Run with |
+|---|---|---|
+| [cheatsheet.lox](samples/cheatsheet.lox) | The language in one runnable file, with the expected output beside each line. Start here. | SutoCli |
+| [boids.lox](samples/boids.lox) | A flock that steers itself and avoids your mouse | SutoRunner |
+| [scheduler_boss.lox](samples/scheduler_boss.lox) | A boss fight written as one script that reads top to bottom, on fibers | SutoRunner |
+| [prism_pop.lox](samples/prism_pop.lox) | A complete match-three game: graphics, music and the scheduler together | SutoRunner |
+| [groove.lox](samples/groove.lox) | A song in about 100 lines: patterns, effects and mixing | SutoCli |
+| [keyboard.lox](samples/keyboard.lox) | Play the computer keyboard like a piano, with an echo game | SutoRunner |
+| [intern_table_observer.lox](samples/intern_table_observer.lox) | The VM's string table growing, filling with tombstones and cleaning up | SutoCli |
+
 ## Features
+
 ### Language & VM
 
 - **Scanner & Compiler** — Single-pass Pratt parser compiling to bytecode
@@ -133,6 +146,8 @@ There are about 370 native functions. The VS Code extension documents them as yo
 | `vscode/suto-lox/` | The VS Code extension |
 | `test/`, `tools/` | Tests and what runs them |
 | `fuzz/` | The fuzzer and its findings |
+| `samples/` | A few programs worth reading (see [Samples](#samples)) |
+
 ## NaN Boxing
 
 All Lox values are represented as a single `UInt64` (`TValue`):

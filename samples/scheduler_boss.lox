@@ -1,0 +1,128 @@
+// A scripted boss fight driven by lib/scheduler.lox.
+//
+// The boss's behaviour is one task that reads top to bottom: move, wait,
+// fire, move again. No state machine, no timers to juggle: sched.sleep()
+// and the helpers below suspend the task and the frame loop carries on.
+// A second task spawns drifting stars every 0.2 seconds with sched.every().
+//
+// The frame callback just calls sched.tick() once per frame, then moves and
+// draws. Run it in SutoRunner.
+//
+// Keys: ESC quit
+
+var sched = require("scheduler");
+
+var W = 640;
+var H = 400;
+setCanvasSize(W, H);
+
+var boss = ["x": W / 2, "y": 80, "flash": 0];
+var bullets = [];
+var stars = [];
+var caption = "";
+
+// Glide the boss to (x, y) over `seconds`, one step per frame.
+fun moveTo(x, y, seconds) {
+  var fromX = boss["x"];
+  var fromY = boss["y"];
+  var start = sched.time();
+  var t = 0;
+  while (t < 1) {
+    t = (sched.time() - start) / seconds;
+    if (t > 1) t = 1;
+    var ease = t * t * (3 - 2 * t);
+    boss["x"] = fromX + (x - fromX) * ease;
+    boss["y"] = fromY + (y - fromY) * ease;
+    sched.yield();
+  }
+}
+
+// A fan of `count` bullets aimed downwards.
+fun fireSpread(count, speed) {
+  boss["flash"] = 6;
+  for (i in 0...count) {
+    var angle = 0.5 + 2.14 * i / (count - 1);
+    bullets.Push(["x": boss["x"], "y": boss["y"] + 20,
+                  "dx": cos(angle) * speed, "dy": sin(angle) * speed]);
+  }
+}
+
+// The boss script: the whole fight, in order.
+sched.spawn(fun() {
+  while (true) {
+    caption = "phase 1: sweep";
+    moveTo(120, 90, 1.2);
+    fireSpread(7, 160);
+    sched.sleep(0.4);
+    moveTo(W - 120, 90, 1.2);
+    fireSpread(7, 160);
+    sched.sleep(0.6);
+
+    caption = "phase 2: barrage";
+    moveTo(W / 2, 130, 0.8);
+    for (volley in 1..5) {
+      fireSpread(5 + volley, 120 + volley * 30);
+      sched.sleep(0.25);
+    }
+    sched.sleep(1);
+
+    caption = "phase 3: dive";
+    moveTo(W / 2, H - 120, 0.6);
+    fireSpread(12, 200);
+    sched.sleep(0.3);
+    moveTo(W / 2, 80, 1);
+    sched.sleep(0.8);
+  }
+});
+
+// Background: a star every 0.2 seconds, forever.
+sched.every(0.2, fun() {
+  stars.Push(["x": random() * W, "y": -4, "speed": 40 + random() * 80]);
+});
+
+onKeyPressed(fun(key) {
+  if (key == "escape") stopGameLoop();
+});
+
+fun moveAll(items, dt, isBullet) {
+  var kept = [];
+  for (it in items) {
+    if (isBullet) {
+      it["x"] = it["x"] + it["dx"] * dt;
+      it["y"] = it["y"] + it["dy"] * dt;
+    } else {
+      it["y"] = it["y"] + it["speed"] * dt;
+    }
+    if (it["x"] > -10 and it["x"] < W + 10 and it["y"] > -10 and it["y"] < H + 10)
+      kept.Push(it);
+  }
+  return kept;
+}
+
+onFrame(fun(dt) {
+  sched.tick();
+  bullets = moveAll(bullets, dt, true);
+  stars = moveAll(stars, dt, false);
+
+  clearCanvas();
+  setColor(90, 90, 120);
+  for (s in stars) fillRect(s["x"], s["y"], 2, 2);
+
+  if (boss["flash"] > 0) {
+    setColor(255, 255, 255);
+    boss["flash"] = boss["flash"] - 1;
+  } else {
+    setColor(200, 60, 80);
+  }
+  fillRect(boss["x"] - 30, boss["y"] - 18, 60, 36);
+
+  setColor(255, 210, 90);
+  for (b in bullets) fillRect(b["x"] - 3, b["y"] - 3, 6, 6);
+
+  setColor(220, 220, 220);
+  drawText(12, 12, caption);
+  drawText(12, H - 24, "tasks: ${sched.count()}   bullets: ${bullets.Length()}   ESC quits");
+  present();
+});
+
+runGameLoop();

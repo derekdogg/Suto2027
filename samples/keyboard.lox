@@ -1,0 +1,318 @@
+// Synth Keyboard - play the computer keyboard like a piano, and a game of
+// Echo: the keyboard plays a tune, you play it back, and each round it adds
+// a note and speeds up.
+//
+// Keys (like a DAW's typing keyboard):
+//   A S D F G H J K L   white keys, C to D
+//   W E   T Y U   O P   black keys
+//   Z / X               octave down / up
+//   1 - 6               sound: piano, organ, synth, guitar, strings, bells
+//   Space               start a game of Echo (again to stop it)
+//   Esc                 quit
+//
+// Run it in SutoRunner (it needs a window). Notes sound while a key is held
+// (auNoteOn on key down, auNoteOff on key up), through a shared hall reverb;
+// the guitar goes through an amp (the drive effect). The game schedules its
+// tunes on the audio clock with auPlay, and lights the keys from auNow(), so
+// the lights follow the sound.
+
+setCanvasSize(640, 360);
+var W = canvasWidth();
+var H = canvasHeight();
+auStart();
+auMaster(["gain": 3]);
+
+// ---- sounds ----------------------------------------------------------------------
+
+var hall = auBus(["effects": [auEffect("reverb", ["size": 0.7, "decay": 2.2, "damping": 0.4, "predelay": 0.02])]]);
+var amp = auBus(["gain": -4, "effects": [
+  auEffect("drive", ["drive": 24, "type": "tube", "lowcut": 120, "tone": 5000, "cabinet": true]),
+  auEffect("delay", ["time": 0.32, "feedback": 0.25, "mix": 0.18, "tone": 3000])]]);
+
+var SOUNDS = [
+  ["name": "Piano", "ins": auInstrument(["type": "fm", "algorithm": 4, "gain": -10, "sustain": 1, "release": 0.4,
+    "sends": [[hall, -12]],
+    "operators": [
+      ["ratio": 1, "level": 0.45, "velocity": 0.7, "decay": 0.9, "sustain": 0.1, "release": 0.4],
+      ["ratio": 1, "decay": 2.2, "sustain": 0, "release": 0.4],
+      ["ratio": 7, "level": 0.12, "velocity": 1, "decay": 0.08, "sustain": 0, "release": 0.1],
+      ["ratio": 1, "level": 0.5, "detune": 3, "decay": 1.8, "sustain": 0, "release": 0.4]]])],
+  ["name": "Organ", "ins": auInstrument(["type": "fm", "algorithm": 7, "gain": -18, "attack": 0.02, "sustain": 1,
+    "release": 0.1, "sends": [[hall, -14]], "lfo": ["rate": 6, "pitch": 8, "delay": 0.3, "fade": 0.4],
+    "operators": [["ratio": 0.5, "level": 0.6], ["ratio": 1, "level": 1], ["ratio": 2, "level": 0.5], ["ratio": 4, "level": 0.25]]])],
+  ["name": "Synth", "ins": auInstrument(["oscillators": [["wave": "saw"], ["wave": "saw", "detune": 9]],
+    "attack": 0.005, "decay": 0.4, "sustain": 0.6, "release": 0.25, "gain": -15, "sends": [[hall, -12]],
+    "filter": ["cutoff": 700, "resonance": 0.35, "envelope": 2.5, "velocity": 1, "decay": 0.3, "sustain": 0.3, "keyTrack": 0.5]])],
+  ["name": "Guitar", "ins": auInstrument(["type": "pluck", "gain": -6, "bus": amp,
+    "string": ["decay": 5, "damping": 0.25, "brightness": 0.75],
+    "lfo": ["rate": 5.2, "pitch": 12, "delay": 0.4, "fade": 0.3]])],
+  ["name": "Strings", "ins": auInstrument(["oscillators": [["wave": "saw"], ["wave": "saw", "detune": 8]],
+    "unison": 5, "unisonDetune": 14, "unisonWidth": 0.9, "attack": 0.35, "decay": 1, "sustain": 0.9, "release": 0.9,
+    "gain": -20, "sends": [[hall, -8]], "filter": ["cutoff": 2200, "keyTrack": 0.4]])],
+  ["name": "Bells", "ins": auInstrument(["type": "fm", "algorithm": 4, "gain": -14, "sustain": 1, "release": 2,
+    "sends": [[hall, -6]],
+    "operators": [
+      ["ratio": 3.5, "level": 0.5, "velocity": 0.5, "decay": 1.5, "sustain": 0, "release": 1.5],
+      ["ratio": 1, "decay": 4, "sustain": 0, "release": 2],
+      ["ratio": 5.19, "level": 0.25, "decay": 0.8, "sustain": 0, "release": 0.8],
+      ["ratio": 2, "level": 0.45, "detune": 2, "decay": 3, "sustain": 0, "release": 2]]])]
+];
+var sound = 0;
+var buzz = auInstrument(["wave": "square", "attack": 0.005, "decay": 0.5, "sustain": 0, "release": 0.1, "gain": -20,
+  "filter": ["cutoff": 900]]);
+
+// ---- the keyboard ----------------------------------------------------------------
+
+// Each computer key, and its semitone above the octave's C.
+var KEYMAP = ["a": 0, "w": 1, "s": 2, "e": 3, "d": 4, "f": 5, "t": 6, "g": 7, "y": 8, "h": 9, "u": 10,
+              "j": 11, "k": 12, "o": 13, "l": 14, "p": 15];
+var octave = 60;            // the C the A key plays
+var held = [:];             // key -> voice
+var lit = [:];              // semitone -> true while the player holds it
+var DIGITS = ["1": 0, "2": 1, "3": 2, "4": 3, "5": 4, "6": 5];
+var NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+
+// The drawing: ten white keys (C to E), black keys between.
+var WHITE = [0, 2, 4, 5, 7, 9, 11, 12, 14, 16];
+var BLACK = [1, 3, 6, 8, 10, 13, 15];
+var KW = 56;
+var KH = 170;
+var KX = (W - KW * arrayLen(WHITE)) / 2;
+var KY = 150;
+var BW = 34;
+var BH = 104;
+var LABEL = [:];
+var keys = dictKeys(KEYMAP);
+for (var i = 0; i < arrayLen(keys); i = i + 1) { LABEL[KEYMAP[keys[i]]] = upper(keys[i]); }
+
+// Left edge of a key on screen.
+fun keyX(semi) {
+  var w = 0;
+  for (var i = 0; i < arrayLen(WHITE); i = i + 1) {
+    if (WHITE[i] == semi) { return KX + i * KW; }
+    if (WHITE[i] < semi) { w = i; }
+  }
+  // A black key sits over the line after the white key below it.
+  return KX + (w + 1) * KW - BW / 2;
+}
+
+// Notes rising off the keys as they play.
+var sparks = [];
+fun spark(semi, r, g, b) {
+  var bx = keyX(semi);
+  var wd = BW;
+  for (var i = 0; i < arrayLen(WHITE); i = i + 1) { if (WHITE[i] == semi) { wd = KW; } }
+  arrayPush(sparks, ["x": bx + wd / 2, "y": KY - 6, "age": 0, "r": r, "g": g, "b": b]);
+}
+
+// ---- the game of Echo ---------------------------------------------------------------
+
+var GAME_NOTES = [0, 2, 4, 5, 7, 9, 11, 12];   // the white keys A to K
+var mode = "free";          // free, listen, play, fail
+var tune = [];
+var pos = 0;
+var best = 0;
+var message = "";
+var showing = [];           // [start, end, semitone] the computer is playing
+var listenUntil = 0;
+var failAt = 0;
+
+fun gap() { return max(0.26, 0.62 - 0.025 * arrayLen(tune)); }
+
+// Plays the tune so far on the audio clock, starting a moment from now.
+fun playTune() {
+  var t = auNow() + 0.6;
+  var g = gap();
+  showing = [];
+  for (var i = 0; i < arrayLen(tune); i = i + 1) {
+    var at = t + i * g;
+    auPlay(SOUNDS[sound]["ins"], octave + tune[i], g * 0.8, 0.85, at);
+    arrayPush(showing, [at, at + g * 0.8, tune[i]]);
+  }
+  listenUntil = t + arrayLen(tune) * g;
+  mode = "listen";
+  pos = 0;
+  message = "Listen...";
+}
+
+fun nextRound() {
+  arrayPush(tune, GAME_NOTES[randomInt(0, arrayLen(GAME_NOTES))]);
+  playTune();
+}
+
+fun startGame() {
+  tune = [];
+  nextRound();
+}
+
+fun stopGame() {
+  mode = "free";
+  showing = [];
+  message = "";
+}
+
+// The player played `semi` during their turn.
+fun answer(semi) {
+  if (semi == tune[pos]) {
+    pos = pos + 1;
+    if (pos == arrayLen(tune)) {
+      if (arrayLen(tune) > best) { best = arrayLen(tune); }
+      message = "Yes! " + str(arrayLen(tune)) + " notes";
+      nextRound();
+    }
+  } else {
+    var t = auNow() + 0.05;
+    auPlay(buzz, octave - 24, 0.5, 1, t);
+    auPlay(buzz, octave - 23, 0.5, 1, t);
+    message = "Oops - it was " + NAMES[tune[pos] - floor(tune[pos] / 12) * 12] + " (" + LABEL[tune[pos]] + "). You got " +
+              str(arrayLen(tune) - 1) + ". Space to try again.";
+    mode = "fail";
+    failAt = auNow();
+    // Show the note it should have been.
+    showing = [[t, t + 0.8, tune[pos]]];
+  }
+}
+
+// ---- input -----------------------------------------------------------------------
+
+fun keyDown(key) {
+  if (key == "escape") { stopGameLoop(); return; }
+  if (key == "space") {
+    if (mode == "free" or mode == "fail") { startGame(); } else { stopGame(); }
+    return;
+  }
+  if (key == "z" and octave > 36) { octave = octave - 12; return; }
+  if (key == "x" and octave < 84) { octave = octave + 12; return; }
+  if (dictHas(DIGITS, key)) { sound = DIGITS[key]; return; }
+  if (!dictHas(KEYMAP, key) or dictHas(held, key)) { return; }
+  var semi = KEYMAP[key];
+  held[key] = [auNoteOn(SOUNDS[sound]["ins"], octave + semi, 0.85), semi];
+  lit[semi] = true;
+  spark(semi, 255, 190, 60);
+  if (mode == "play") { answer(semi); }
+}
+
+fun keyUp(key) {
+  if (!dictHas(held, key)) { return; }
+  auNoteOff(held[key][0]);
+  dictDelete(lit, held[key][1]);
+  dictDelete(held, key);
+}
+
+onKeyPressed(keyDown);
+onKeyReleased(keyUp);
+
+// ---- drawing -----------------------------------------------------------------------
+
+fun litByGame(semi, now) {
+  for (var i = 0; i < arrayLen(showing); i = i + 1) {
+    if (showing[i][2] == semi and now >= showing[i][0] and now < showing[i][1]) { return true; }
+  }
+  return false;
+}
+
+var shownSparks = [:];      // which game notes have had their spark
+
+fun drawKey(semi, x, w, h, black, now) {
+  var you = dictHas(lit, semi);
+  var game = litByGame(semi, now);
+  var playable = dictHas(LABEL, semi);
+  if (you) { setColor(255, 190, 60); }
+  else if (game) { setColor(90, 200, 255); }
+  else if (black) { setColor(30, 30, 36); }
+  else if (playable) { setColor(240, 240, 235); }
+  else { setColor(150, 150, 155); }          // drawn for the shape, but no key plays it
+  fillRect(x, KY, w, h);
+  setColor(20, 20, 24);
+  drawRect(x, KY, w, h);
+  // The note at the top (with its octave on the Cs), the computer key below.
+  var p = octave + semi;
+  var name = NAMES[p - floor(p / 12) * 12];
+  if (name == "C") { name = name + str(floor(p / 12) - 1); }
+  var nc = rgb(90, 90, 100);
+  if (black) { nc = rgb(200, 200, 210); }
+  if (you or game) { nc = rgb(20, 20, 30); }
+  // Black keys: at their top. White keys: just below the black keys, where
+  // the whole width shows.
+  var ny = KY + 8;
+  if (!black) { ny = KY + BH + 10; }
+  drawText(x + (w - measureText(name, 2)) / 2, ny, name, 2, nc);
+  if (playable) {
+    var c = rgb(170, 170, 175);
+    if (black) { c = rgb(120, 120, 130); }
+    if (you or game) { c = rgb(40, 40, 50); }
+    drawText(x + (w - measureText(LABEL[semi], 2)) / 2, KY + h - 18, LABEL[semi], 2, c);
+  }
+}
+
+fun frame(dt) {
+  var now = auNow();
+
+  // The game moves on when the tune has played.
+  if (mode == "listen" and now >= listenUntil) {
+    mode = "play";
+    message = "Your turn: " + str(arrayLen(tune)) + " notes";
+  }
+  // A spark for each game note as it sounds.
+  for (var i = 0; i < arrayLen(showing); i = i + 1) {
+    var id = str(showing[i][0]);
+    if (now >= showing[i][0] and !dictHas(shownSparks, id)) {
+      shownSparks[id] = true;
+      spark(showing[i][2], 90, 200, 255);
+    }
+  }
+
+  clearCanvas(18, 20, 30);
+  setColor(230, 230, 240);
+  drawTextCentered(14, "SYNTH KEYBOARD", 3);
+  setColor(150, 150, 170);
+  drawTextCentered(44, "Sound " + str(sound + 1) + ": " + SOUNDS[sound]["name"] + "    Octave C" +
+    str(floor(octave / 12) - 1) + "  (Z / X)    1-6 change sound", 1);
+
+  // Sparks rise and fade.
+  var keep = [];
+  for (var i = 0; i < arrayLen(sparks); i = i + 1) {
+    var s = sparks[i];
+    s["age"] = s["age"] + dt;
+    if (s["age"] < 1.2) {
+      var f = 1 - s["age"] / 1.2;
+      setColor(floor(s["r"] * f), floor(s["g"] * f), floor(s["b"] * f));
+      var y = s["y"] - s["age"] * 60;
+      fillRect(s["x"] - 6, y - 10, 12, 10);
+      arrayPush(keep, s);
+    }
+  }
+  sparks = keep;
+
+  for (var i = 0; i < arrayLen(WHITE); i = i + 1) {
+    drawKey(WHITE[i], KX + i * KW, KW, KH, false, now);
+  }
+  for (var i = 0; i < arrayLen(BLACK); i = i + 1) {
+    drawKey(BLACK[i], keyX(BLACK[i]), BW, BH, true, now);
+  }
+
+  // The game panel.
+  setColor(90, 200, 255);
+  if (mode == "free") {
+    drawTextCentered(70, "Play anything - or press SPACE for a game of ECHO", 2);
+  } else {
+    drawTextCentered(70, message, 2);
+    setColor(150, 150, 170);
+    var progress = "";
+    if (mode == "play") {
+      for (var i = 0; i < arrayLen(tune); i = i + 1) {
+        if (i < pos) { progress = progress + "o "; } else { progress = progress + ". "; }
+      }
+    }
+    drawTextCentered(100, progress, 2);
+  }
+  setColor(150, 150, 170);
+  drawText(12, H - 18, "Best: " + str(best), 1);
+  drawText(W - 150, H - 18, "Esc quits", 1);
+  if (mode == "fail") { setColor(255, 90, 90); drawText(12, H - 34, "Game over", 1); }
+  present();
+}
+
+onFrame(frame);
+runGameLoop(60);
+auStopAll();

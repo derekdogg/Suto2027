@@ -1,0 +1,369 @@
+// ============================================================================
+// SUTO CHEAT SHEET
+//
+// The whole language in one file you can run:
+//
+//   Win64\Release\SutoCli.exe samples\cheatsheet.lox
+//
+// The comment after each print shows what it prints:   print 1 + 1;   // -> 2
+//
+//    1. Values and variables       8. Records
+//    2. Operators                  9. Truth and equality
+//    3. Strings                   10. Errors
+//    4. Control flow              11. Fibers
+//    5. Functions, arrows,        12. Tasks (scheduler)
+//       closures                  13. Modules and JSON
+//    6. Arrays                    14. Useful natives
+//    7. Dictionaries
+//
+// If you know JavaScript, the surprises are: 0 and "" are true, there is no
+// break, continue, ++ or ?:, there are no classes (use records and closures),
+// and reading a missing dictionary key is an error, not nil.
+// ============================================================================
+
+
+// ---- 1. Values and variables -----------------------------------------------
+
+var count = 42;              // numbers are 64-bit floats
+var name = "Suto";
+var ready = true;
+var nothing;                 // nil until assigned
+
+print count;                 // -> 42
+print nothing;               // -> nil
+print 0xFF;                  // -> 255
+print 1.5e3;                 // -> 1500
+
+print type(count);           // -> number
+print type(name);            // -> string
+print type(nothing);         // -> nil
+
+// Variables belong to the block that declares them. An inner one can reuse a
+// name without touching the outer one.
+{
+  var count = 1;
+  print count;               // -> 1
+}
+print count;                 // -> 42
+
+
+// ---- 2. Operators ----------------------------------------------------------
+
+print 7 + 3 * 2;             // -> 13
+print 10 / 4;                // -> 2.5
+print 10 % 3;                // -> 1
+print 5 > 3 and !false;      // -> true
+print 1 == 2 or 3 != 4;      // -> true
+
+var n = 10;
+n += 5;                      // also -=  *=  /=
+n *= 2;
+print n;                     // -> 30
+
+
+// ---- 3. Strings ------------------------------------------------------------
+
+// ${...} inserts the text of any expression.
+print "hello ${name}, ${6 * 7}";       // -> hello Suto, 42
+print "escapes: \"quotes\" \\ \${}";   // -> escapes: "quotes" \ ${}
+
+// + joins strings only. Convert with str() and num().
+print "total: " + str(99);   // -> total: 99
+print num("12") + 1;         // -> 13
+
+var s = "Hello, World";
+print s.Length();            // -> 12
+print s[0];                  // -> H
+print s[-1];                 // -> d
+print s[0..4];               // -> Hello
+print s.Upper();             // -> HELLO, WORLD
+print s.IndexOf("World");    // -> 7
+print s.Contains("lo, W");   // -> true
+print s.StartsWith("Hell");  // -> true
+print s.Replace("World", name);        // -> Hello, Suto
+print s.Split(", ")[1];      // -> World
+print "  trim me ".Trim();   // -> trim me
+print "ab".Repeat(3);        // -> ababab
+// Also: Lower, EndsWith, Substr, CharAt, CharCode, Compare
+
+// Strings are UTF-8. Length and [i] count bytes; for-in gives characters.
+print "café".Length();       // -> 5
+var letters = 0;
+for (ch in "café") letters += 1;
+print letters;               // -> 4
+
+
+// ---- 4. Control flow -------------------------------------------------------
+
+if (n > 20) {
+  print "big";               // -> big
+} else {
+  print "small";
+}
+
+var countdown = 3;
+while (countdown > 0) countdown -= 1;
+print countdown;             // -> 0
+
+// for-in over a range: a..b includes b, a...b stops before it.
+var sum = 0;
+for (i in 1..4) sum += i;
+print sum;                   // -> 10
+sum = 0;
+for (i in 0...4) sum += i;
+print sum;                   // -> 6
+
+// for-in over an array (and over a dictionary's keys, or a string).
+var line = "";
+for (word in ["fee", "fi", "fo"]) line += word + " ";
+print line.Trim();           // -> fee fi fo
+
+// The C-style loop is there when you need a step or to count down.
+line = "";
+for (var i = 10; i > 0; i -= 3) line += "${i} ";
+print line.Trim();           // -> 10 7 4 1
+
+
+// ---- 5. Functions, arrow functions and closures ----------------------------
+
+fun greet(who) {
+  return "hello ${who}";
+}
+print greet("dev");          // -> hello dev
+
+fun fib(x) {
+  if (x < 2) return x;
+  return fib(x - 1) + fib(x - 2);
+}
+print fib(20);               // -> 6765
+
+// Functions are values: store them, pass them, return them.
+var double = fun(x) { return x * 2; };           // anonymous function
+print double(5);             // -> 10
+
+// Arrow functions are the short way to write one.
+var triple = x => x * 3;                         // one parameter
+var add = (a, b) => a + b;                       // several
+var roll = () => 4;                              // none
+var biggest = (a, b) => {                        // a body needs return
+  if (a > b) return a;
+  return b;
+};
+print triple(5);             // -> 15
+print add(2, 3);             // -> 5
+print roll();                // -> 4
+print biggest(3, 8);         // -> 8
+
+fun apply(f, value) { return f(value); }
+print apply(x => x * x, 9);  // -> 81
+
+// An inner function keeps the variables around it alive: private state.
+fun makeCounter() {
+  var total = 0;
+  return () => { total += 1; return total; };
+}
+var next = makeCounter();
+next();
+next();
+print next();                // -> 3
+
+// Each time round a loop has its own variable, so closures don't share it.
+var jobs = [];
+for (i in 1..3) jobs.Push(() => i * 100);
+print jobs[0]();             // -> 100
+print jobs[2]();             // -> 300
+
+
+// ---- 6. Arrays -------------------------------------------------------------
+
+var xs = [10, 20, 30];
+xs[1] = 25;
+xs.Push(40);
+print xs;                    // -> [10, 25, 30, 40]
+print xs.Length();           // -> 4
+print xs[-1];                // -> 40
+
+// A slice is a copy. Its ends can count from the back.
+print xs[1..2];              // -> [25, 30]
+print xs[1..-1];             // -> [25, 30, 40]
+
+print xs.Pop();              // -> 40
+xs.Insert(0, 99);            // at index 0
+xs.Remove(1);                // the element at index 1
+print xs;                    // -> [99, 25, 30]
+xs.Sort();                   // in place: all numbers, or all strings
+print xs;                    // -> [25, 30, 99]
+print xs.Contains(30);       // -> true
+print xs.IndexOf(7);         // -> -1
+print ["a", "b", "c"].Join("-");       // -> a-b-c
+// Also: Reverse, Fill, Clear
+
+// Assigning shares the array; slicing the whole of it copies it.
+var shared = xs;
+var copy = xs[0..-1];
+xs[0] = 0;
+print shared[0];             // -> 0
+print copy[0];               // -> 25
+
+
+// ---- 7. Dictionaries -------------------------------------------------------
+
+var ada = ["name": "Ada", "born": 1815];         // [:] is an empty one
+print ada["name"];           // -> Ada
+ada["field"] = "maths";      // add or replace
+ada["born"] += 1;
+print ada["born"];           // -> 1816
+print ada.Size();            // -> 3
+
+// A missing key is an error, so ask first.
+print ada.Has("died");       // -> false
+ada.Delete("field");
+print ada.Has("field");      // -> false
+
+// for-in gives the keys, in no particular order: sort them if it matters.
+var keys = ada.Keys();
+keys.Sort();
+for (key in keys) print "${key}: ${ada[key]}";
+// (prints  born: 1816  then  name: Ada)
+
+// Keys can be numbers and other values, and dictionaries can nest.
+var grid = [1: ["x": 5], 2: ["x": 6]];
+print grid[2]["x"];          // -> 6
+// Also: Values, Get, Set, Equals
+
+
+// ---- 8. Records ------------------------------------------------------------
+
+// A record has a fixed set of named fields. Use one when you know the shape.
+record Point(x, y);
+
+var p = Point(3, 4);
+p.x += 10;
+print p.x;                   // -> 13
+print p;                     // -> Point(x: 13, y: 4)
+
+fun distance(a) { return sqrt(a.x * a.x + a.y * a.y); }
+print distance(Point(3, 4)); // -> 5
+
+// Like arrays and dictionaries, records are shared, not copied.
+fun moveRight(point) { point.x += 1; }
+moveRight(p);
+print p.x;                   // -> 14
+
+
+// ---- 9. Truth and equality -------------------------------------------------
+
+// Only false and nil are false.
+if (0) print "0 is true";    // -> 0 is true
+if ("") print "so is \"\"";  // -> so is ""
+
+// and / or give back one of their values, so `or` supplies a default.
+print nil or "default";      // -> default
+print n > 20 and "big" or "small";     // -> big
+
+// == compares numbers and strings by value, everything else by identity.
+print "a" + "b" == "ab";     // -> true
+print 1 == "1";              // -> false
+print [1] == [1];            // -> false
+print ["a": 1].Equals(["a": 1]);       // -> true
+
+
+// ---- 10. Errors ------------------------------------------------------------
+
+// A runtime error stops the script unless a protected call catches it.
+// tryCatch(body, handler) gives body's result, or handler's if it failed.
+print tryCatch(() => 1 + "one", e => "caught: ${e["message"]}");
+// (prints  caught: Operands must be two numbers or two strings.)
+
+// error() raises your own.
+fun withdraw(balance, amount) {
+  if (amount > balance) error("not enough money");
+  return balance - amount;
+}
+print tryCatch(() => withdraw(50, 80), e => e["message"]);   // -> not enough money
+
+// pcall(body) gives a dictionary to inspect instead.
+var attempt = pcall(() => withdraw(50, 20));
+print attempt["ok"];         // -> true
+print attempt["value"];      // -> 30
+print pcall(() => withdraw(1, 2))["error"]["message"];       // -> not enough money
+
+assert(1 + 1 == 2, "maths is broken"); // an error if the first part is false
+// abort("message") ends the script at once. Nothing can catch it.
+
+
+// ---- 11. Fibers ------------------------------------------------------------
+
+// A fiber is a function that can pause. fiberYield hands a value out and
+// waits; fiberResume carries on from there and can hand a value in.
+var talk = newFiber(fun() {
+  var reply = fiberYield("ready?");
+  return "you said ${reply}";
+});
+print fiberResume(talk);         // -> ready?
+print fiberResume(talk, "yes");  // -> you said yes
+print fiberIsDone(talk);         // -> true
+
+// That makes a generator easy: work out each value only when it's wanted.
+var squares = newFiber(fun() {
+  var k = 1;
+  while (true) { fiberYield(k * k); k += 1; }
+});
+fiberResume(squares);
+fiberResume(squares);
+print fiberResume(squares);      // -> 9
+
+
+// ---- 12. Tasks (scheduler) -------------------------------------------------
+
+// lib/scheduler.lox runs many fibers at once. A task that sleeps lets the
+// others carry on, so each one reads from top to bottom.
+var sched = require("scheduler");
+
+var events = [];
+sched.spawn(fun() {
+  events.Push("kettle on");
+  sched.sleep(0.05);
+  events.Push("tea ready");
+});
+sched.spawn(fun() {
+  events.Push("toast in");
+  sched.sleep(0.01);
+  events.Push("toast up");
+});
+sched.run();                     // until every task has finished
+print events.Join(", ");         // -> kettle on, toast in, toast up, tea ready
+
+// A game calls sched.tick() once a frame instead: see scheduler_boss.lox.
+
+
+// ---- 13. Modules and JSON --------------------------------------------------
+
+// require("x") runs x.lox once and gives a dictionary of its top-level names.
+// It looks beside this script first, then in the library folder (lib).
+var JSON = require("json");
+
+var order = JSON.parse("{\"item\": \"tea\", \"sizes\": [1, 2, 3]}");
+print order["sizes"][-1];        // -> 3
+print JSON.stringify([1, true, nil, "x"]);       // -> [1,true,null,"x"]
+// Also in lib: http, audio, table, git. See lib/README.md.
+
+
+// ---- 14. Useful natives ----------------------------------------------------
+
+print floor(3.9);                // -> 3
+print abs(-5);                   // -> 5
+print max(2, 7);                 // -> 7
+print clamp(12, 0, 10);          // -> 10
+print pow(2, 10);                // -> 1024
+// Also: ceil, round, sqrt, min, sin, cos, lerp, random, randomInt, pick
+
+print dateFormat(dateParse("2027-01-01"), "yyyy-mm-dd");     // -> 2027-01-01
+// Also: now, today, clock (seconds, for timing)
+
+print fileExists(scriptDir() + "\\cheatsheet.lox");          // -> true
+// Also: readFile, readLines, writeFile, appendFile, readCsv, listFiles, env
+
+// There are about 370 natives, for files, HTTP, SQL, graphics and sound. The
+// VS Code extension completes them and shows what each one does. The other
+// samples show the graphics and sound.

@@ -1,0 +1,103 @@
+// A song the engine plays by itself, live: drums, bass and chords as
+// patterns, arranged with lib/audio.lox, plus a callback that answers each
+// bar with a melody note.
+//
+// Patterns run on the engine clock, so they keep perfect time whatever the
+// script does. Callbacks run on the script's thread a little before their
+// beat; auWait() runs them here, and a game would call auPoll() from onFrame.
+//
+// The mix uses buses: a room reverb and an echo on sends, and the chords
+// ducking under the kick.
+
+var music = require("audio");
+
+auStart();
+auMaster(["gain": 3]);
+auTempo(118);
+
+// The mix: a small room for the drums and chords, a dotted-eighth echo for
+// the bell, and the chords ducking under the kick (their bus's compressor
+// listens to the kick's bus).
+var room = auBus(["effects": [auEffect("reverb", ["size": 0.45, "decay": 1.2, "damping": 0.5, "predelay": 0.012])]]);
+var echo = auBus(["effects": [auEffect("delay", ["beats": 0.75, "feedback": 0.35, "pingpong": true, "tone": 5000])]]);
+var kickBus = auBus();
+var chordBus = auBus(["effects": [auEffect("compressor", ["key": kickBus, "threshold": -26, "ratio": 6,
+                                                          "attack": 0.003, "release": 0.18])]]);
+var kick = auInstrument(["bus": kickBus, "wave": "sine", "attack": 0.001, "decay": 0.22, "sustain": 0, "release": 0.03, "gain": -8]);
+var snare = auInstrument(["sends": [[room, -8]], "wave": "noise", "attack": 0.001, "decay": 0.12, "sustain": 0, "release": 0.05, "gain": -18,
+                          "filter": ["type": "bandpass", "cutoff": 1800, "resonance": 0.3]]);
+var hat = auInstrument(["sends": [[room, -18]], "wave": "noise", "attack": 0.001, "decay": 0.04, "sustain": 0, "release": 0.02, "gain": -26,
+                        "pan": 0.3, "filter": ["type": "highpass", "cutoff": 7000]]);
+var bass = auInstrument(["wave": "saw", "mode": "legato", "glide": 0.04, "attack": 0.003, "decay": 0.25,
+                         "sustain": 0.6, "release": 0.05, "gain": -15,
+                         "filter": ["cutoff": 260, "resonance": 0.55, "envelope": 2.5, "decay": 0.12, "sustain": 0.1]]);
+var keys = auInstrument(["bus": chordBus, "sends": [[room, -12]], "oscillators": [["wave": "saw"], ["wave": "saw", "detune": 9]], "unison": 3,
+                         "attack": 0.02, "decay": 0.4, "sustain": 0.5, "release": 0.6, "gain": -27, "pan": -0.3,
+                         "filter": ["cutoff": 1400, "keyTrack": 0.5]]);
+var bell = auInstrument(["sends": [[room, -10], [echo, -8]], "type": "fm", "algorithm": 4, "gain": -20, "pan": 0.35, "operators": [
+                          ["ratio": 3.5, "level": 0.5, "decay": 0.8, "sustain": 0],
+                          ["ratio": 1, "decay": 1.6, "sustain": 0, "release": 0.8],
+                          ["ratio": 1, "level": 0, "decay": 0, "sustain": 0],
+                          ["ratio": 1, "level": 0, "decay": 0, "sustain": 0]]]);
+
+// One bar of drums, swung sixteenths on the hats.
+var beat = music.drums([
+  [kick,  "C2",  "x.....x...x....."],
+  [snare, "C4",  "....x.......x..."],
+  [hat,   "C6",  "x.x.x.x.x.x.x.xX"]
+]);
+var fill = music.drums([
+  [kick,  "C2",  "x.....x...x.x.x."],
+  [snare, "C4",  "....x...x.xxXxXX"],
+  [hat,   "C6",  "x.x.x.x........."]
+]);
+
+// Am - F - C - G: bass and chords, two bars a chord.
+var roots = ["A1", "F1", "C2", "G1"];
+var chords = [music.chord("A3", "m7"), music.chord("F3", "maj7"), music.chord("C4", "maj"), music.invert(music.chord("G3", "7"), 1)];
+var bassNotes = [];
+var padNotes = [];
+for (var c = 0; c < 4; c = c + 1) {
+  var bar = c * 8;
+  var line = music.stepsWith("x..x..x_x.x..x.x", roots[c], ["offset": bar, "gate": 0.7]);
+  for (var i = 0; i < arrayLen(line); i = i + 1) { arrayPush(bassNotes, line[i]); }
+  // An octave jump on the last eighth of each two bars.
+  arrayPush(bassNotes, [bar + 7.5, auNote(roots[c]) + 12, 0.4, 0.9]);
+  for (var n = 0; n < arrayLen(chords[c]); n = n + 1) {
+    arrayPush(padNotes, [bar, chords[c][n], 3.6, 0.6]);
+    arrayPush(padNotes, [bar + 4, chords[c][n], 3.6, 0.5]);
+  }
+}
+var bassLine = auPattern(bassNotes, 32);
+var pads = auPattern(padNotes, 32);
+
+// Intro (drums only), then everything, with a fill at the end of each half.
+var start = auNextBeat(4);
+var song = music.playSongAt([
+  [[beat, 3], [fill, 1], [beat, 7], [fill, 1], [beat, 7], [fill, 1]],
+  [[nil, 16], [bassLine, 2, ["instrument": bass]]],
+  [[nil, 16], [pads, 2, ["instrument": keys]]]
+], start);
+
+// The callback: on each bar after the intro, a bell note from the scale,
+// chosen as the bar comes up.
+var scaleNotes = music.scale("A4", "minorPentatonic");
+var bars = 0;
+var answer = auOnBeat(fun (b, time) {
+  if (b < start + 16 or b >= song["end"]) { return; }
+  // Every third note of the scale, wrapping: a little tune that walks.
+  var k = floor((b - start) / 4) * 3;
+  var n = scaleNotes[k - floor(k / 5) * 5];
+  // On the "and" of beat 2 of the bar (time is beat b; this is b + 1.5).
+  auPlay(bell, n, 0.5, 0.7, auBeatTime(b + 1.5));
+  bars = bars + 1;
+}, 4, start);
+
+print "Playing " + str(round(song["end"] - start)) + " beats at " + str(auTempo()) + " BPM...";
+auWait(auBeatTime(song["end"]) - auNow() + 1.5);
+auCancel(answer);
+
+var s = auStats();
+print "  " + str(bars) + " bell notes from the callback; " + str(s["peakVoices"]) + " voices at most";
+print "  late events " + str(s["lateEvents"]) + ", missed callbacks " + str(s["missedCallbacks"]) +
+      ", underruns " + str(s["underruns"]);
