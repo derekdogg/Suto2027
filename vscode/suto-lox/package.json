@@ -562,7 +562,7 @@
     "package": "vsce package"
   },
   "devDependencies": {
-    "@vscode/vsce": "^3.2.0",
+    "@vscode/vsce": "^4.1.1",
     "vscode-tmgrammar-test": "^0.1.3"
   }
 }
