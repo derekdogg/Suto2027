@@ -1,0 +1,65 @@
+// A tilemap keeps the images its cells show, however those change, even when
+// the script itself has let go of them.
+fun tile(color) {
+  var img = createImage(2, 2);
+  img.clear(color);
+  return img;
+}
+fun churn() {
+  for (i in 0...200) createImage(256, 256);
+}
+fun row(map) {
+  var out = "";
+  for (c in 0...4) {
+    var img = map.get(c, 0);
+    if (img == nil) out += "- ";
+    else out += "${img.getPixel(0, 0)} ";
+  }
+  return trim(out);
+}
+
+var map = createTilemap(4, 1, 2, 2);
+map.set(0, 0, tile(1));
+map.set(1, 0, tile(2));
+map.fill(2, 0, 3, 0, tile(3));
+churn();
+print row(map);                 // expect: 1 2 3 3
+
+// One of two cells changes: the other keeps the image.
+map.set(2, 0, tile(4));
+churn();
+print row(map);                 // expect: 1 2 4 3
+
+// A cell set to the image it already shows, which only the map holds.
+map.set(0, 0, map.get(0, 0));
+map.fill(0, 0, 0, 0, map.get(0, 0));
+churn();
+print row(map);                 // expect: 1 2 4 3
+
+// Emptied cells, then new images in their place.
+map.set(1, 0, nil);
+map.fill(3, 0, 3, 0, nil);
+churn();
+print row(map);                 // expect: 1 - 4 -
+map.set(3, 0, tile(5));
+map.set(1, 0, tile(6));
+churn();
+print row(map);                 // expect: 1 6 4 5
+
+// An image moved to another cell and back.
+var moved = map.get(0, 0);
+map.fill(0, 0, 3, 0, moved);
+print row(map);                 // expect: 1 1 1 1
+map.fill(0, 0, 3, 0, nil);
+map.set(2, 0, moved);
+print row(map);                 // expect: - - 1 -
+print map.get(2, 0) == moved;   // expect: true
+
+// A fill outside the map changes nothing.
+map.fill(10, 10, 20, 20, tile(7));
+churn();
+print row(map);                 // expect: - - 1 -
+
+// What is drawn is what get() says.
+drawTilemap(map, 0, 0);
+print getPixel(4, 0);           // expect: 1

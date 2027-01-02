@@ -1,0 +1,10 @@
+// The size is checked
+for (size in [3, 513, 0 / 0]) {
+  print pcall(fun() { systemFont("Arial", size); })["error"]["message"];
+}
+// expect: systemFont() size must be from 4 to 512 pixels.
+// expect: systemFont() size must be from 4 to 512 pixels.
+// expect: systemFont() size must be from 4 to 512 pixels.
+print systemFont("Arial", 4) != nil;   // expect: true
+print systemFont("Arial", 512) != nil; // expect: true
+systemFont("Arial", -16); // expect runtime error: systemFont() size must be from 4 to 512 pixels.

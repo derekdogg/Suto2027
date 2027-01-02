@@ -30,6 +30,7 @@ const
   GC_HEAP_GROW_FACTOR = 2;
   GC_NEXT_MIN = 1024;              // floor for NextGC after collection
   GC_NEXT_INITIAL = 1024 * 1024;   // initial threshold before first GC
+  GC_NATIVE_MIN = 16 * 1024 * 1024; // floor for NextNativeGC
   GRAY_STACK_INITIAL_CAPACITY = 8;
   ARRAY_START_CAPACITY = 8;        // initial element capacity for ObjArray
   MAX_BYTE_OPERAND = 255;          // max value encodable in a single byte operand
@@ -588,6 +589,11 @@ type
     CreatedObjects  : pObj;
     BytesAllocated  : NativeInt;   // can pass 2 GB, so not integer
     NextGC          : NativeInt;
+    // Memory held outside the VM (TrackNativeMemory). It has a threshold of its
+    // own: images are large, and in BytesAllocated they would put collections
+    // so far apart that each one stalls a game for several frames.
+    NativeBytes     : NativeInt;
+    NextNativeGC    : NativeInt;
     GrayCount       : integer;
     GrayCapacity    : integer;
     GrayStack       : ^pObj;
@@ -1038,6 +1044,11 @@ function newRecordType(name : pObjString; fieldCount : integer; fieldNames : ppO
 function newRecord(recType : pObjRecordType; MemTracker : pMemTracker) : pObjRecord;
 function isNativeObject(value : TValue) : boolean; inline;
 function isNativeClass(value : TValue) : boolean; inline;
+// Counts memory that a native object holds outside the VM, such as an image's
+// pixels, so that the garbage collector runs in time: it can't see past the
+// small wrapper. Call it after the wrapper is made, and with the same size
+// negated when the memory is freed, before FreeVM returns.
+procedure TrackNativeMemory(Bytes : NativeInt);
 function newNativeObject(instance : Pointer; classInfo : pNativeClassInfo; MemTracker : pMemTracker; AOwnsInstance : Boolean = True) : pObjNativeObject;
 function newNativeClass(classInfo : pNativeClassInfo; MemTracker : pMemTracker) : pObjNativeClass;
 function findNativeMethod(classInfo : pNativeClassInfo; methodName : pObjString; out found : TNativeMethodFn) : boolean;
@@ -2032,6 +2043,8 @@ begin
   MemTracker.Roots.Stack := nil;
   MemTracker.BytesAllocated := 0;
   MemTracker.NextGC := GC_NEXT_INITIAL;
+  MemTracker.NativeBytes := 0;
+  MemTracker.NextNativeGC := GC_NATIVE_MIN;
   MemTracker.GrayCount := 0;
   MemTracker.GrayCapacity := 0;
   MemTracker.GrayStack := nil;
@@ -2086,6 +2099,14 @@ begin
   Inc(memtracker.BytesAllocated, Amount);
   {$IFOPT C+}
     AssertMemTrackerBytesAllocatedIsGreaterOrEqualToZero(MemTracker);
+  {$ENDIF}
+end;
+
+procedure TrackNativeMemory(Bytes : NativeInt);
+begin
+  Inc(VM.MemTracker.NativeBytes, Bytes);
+  {$IFOPT C+}
+  Assert(VM.MemTracker.NativeBytes >= 0, 'Native bytes underflow');
   {$ENDIF}
 end;
 
@@ -2160,7 +2181,8 @@ begin
     {$IFDEF DEBUG_STRESS_GC}
     CollectGarbage;
     {$ENDIF}
-    if MemTracker.BytesAllocated + Delta > MemTracker.NextGC then
+    if (MemTracker.BytesAllocated + Delta > MemTracker.NextGC) or
+       (MemTracker.NativeBytes > MemTracker.NextNativeGC) then
     begin
       CollectGarbage;
       {$IFOPT C+}
@@ -10401,7 +10423,7 @@ begin
     FreeMem(VM.MemTracker.GrayStack);
   VM.MemTracker.GrayStack := nil;
 //  Assert(VM.MemTracker.BytesAllocated = 0, 'VM has not disposed of all mem allocation');
-  if VM.MemTracker.BytesAllocated <> 0 then
+  if (VM.MemTracker.BytesAllocated <> 0) or (VM.MemTracker.NativeBytes <> 0) then
   begin
     raise Exception.Create('Mem Tracker has not disposed all bytes');
   end;
@@ -11088,6 +11110,9 @@ begin
   VM.MemTracker.NextGC := VM.MemTracker.BytesAllocated * GC_HEAP_GROW_FACTOR;
   if VM.MemTracker.NextGC < GC_NEXT_MIN then
     VM.MemTracker.NextGC := GC_NEXT_MIN;
+  VM.MemTracker.NextNativeGC := VM.MemTracker.NativeBytes * GC_HEAP_GROW_FACTOR;
+  if VM.MemTracker.NextNativeGC < GC_NATIVE_MIN then
+    VM.MemTracker.NextNativeGC := GC_NATIVE_MIN;
 
   {$IFDEF DEBUG_LOG_GC}
   GCLog(Format('-- gc end   collected %d bytes (from %d to %d) next at %d',

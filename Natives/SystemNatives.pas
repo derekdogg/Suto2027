@@ -25,7 +25,8 @@ unit SystemNatives;
 //     Optional message string is included in the error.
 //
 //   bytesAllocated() -> number
-//     Current VM heap usage in bytes (tracked allocations only).
+//     Current VM heap usage in bytes (tracked allocations only, which
+//     include the pixels of images and fonts).
 //
 //   processMemoryBytes() -> number
 //     Current process working set in bytes (same "RAM used" number Task
@@ -55,7 +56,8 @@ unit SystemNatives;
 //     Maximum value stack slots (compile-time constant).
 //
 //   gcNextThreshold() -> number
-//     Byte threshold at which the next GC cycle will trigger.
+//     Script memory, in bytes, at which the next GC cycle will trigger. Images
+//     and fonts, which bytesAllocated() includes, have a threshold of their own.
 //
 //   gcCollectionCount() -> number
 //     Total number of GC cycles that have run this session.
@@ -171,7 +173,7 @@ end;
 
 function bytesAllocatedNative(argCount: integer; args: pValue): TValue;
 begin
-  Result := CreateNumber(VM.MemTracker.BytesAllocated);
+  Result := CreateNumber(VM.MemTracker.BytesAllocated + VM.MemTracker.NativeBytes);
 end;
 
 // Returns 0 if the psapi call fails rather than raising -- a meter script

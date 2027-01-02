@@ -1,0 +1,63 @@
+// What a script drops is freed: images, tiles and fonts count towards the
+// garbage collector's total, pixels included.
+var MB = 1048576;
+
+// A new image counts its pixels.
+var before = bytesAllocated();
+var big = createImage(1024, 1024);
+print bytesAllocated() - before >= 4 * MB;              // expect: true
+// A region shares its parent's pixels.
+before = bytesAllocated();
+var part = big.region(0, 0, 512, 512);
+print bytesAllocated() - before < MB;                   // expect: true
+big = nil;
+part = nil;
+
+// What the process uses stays near where it began.
+var start = processMemoryBytes();
+var peak = 0;
+fun note() {
+  peak = max(peak, processMemoryBytes() - start);
+}
+
+// Discarded images.
+for (i in 0...600) {
+  createImage(512, 512);
+  note();
+}
+print peak < 200 * MB;                                  // expect: true
+
+// Images that one tile showed for a while.
+peak = 0;
+var map = createTilemap(2, 1, 8, 8);
+for (i in 0...600) {
+  map.set(0, 0, createImage(512, 512));
+  note();
+}
+print peak < 200 * MB;                                  // expect: true
+
+// The same through fill().
+peak = 0;
+for (i in 0...600) {
+  map.fill(0, 0, 1, 0, createImage(512, 512));
+  note();
+}
+print peak < 200 * MB;                                  // expect: true
+
+// Many fonts: the last one still draws.
+peak = 0;
+setCanvasSize(64, 32);
+for (i in 0...6000) {
+  setFont(systemFont("Arial", 16));
+  note();
+}
+print peak < 200 * MB;                                  // expect: true
+clearCanvas();
+setColor(255, 255, 255);
+drawTextEx(0, 0, "W");
+var lit = 0;
+for (y in 0...32) for (x in 0...64) if (getPixel(x, y) != 0) lit += 1;
+print lit > 20;                                         // expect: true
+
+// The font and the target are still in use when the script ends.
+setTarget(createImage(64, 64));
