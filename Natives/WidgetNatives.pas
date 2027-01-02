@@ -162,7 +162,7 @@ procedure RegisterWidgetNatives;
 implementation
 
 uses
-  System.SysUtils, System.Generics.Collections, Suto, LoxWidgets,
+  System.SysUtils, System.Math, System.Generics.Collections, Suto, LoxWidgets,
   NativeRegistry;
 
 // -- Widget-callback storage ------------------------------------------
@@ -268,19 +268,33 @@ end;
 //    delegate, return TValue. These helpers own the coercion + error
 //    handling so the delegation stays a one-liner.
 
-function ArgNumOrErr(args: pValue; idx: Integer; const NativeName, ArgLabel: string;
+// A widget id, item index or length: must be a whole number.
+function ArgWholeOrErr(args: pValue; idx: Integer; const NativeName, ArgLabel: string;
   out Value: Integer): Boolean;
 begin
-  if not isNumber(args[idx]) then
+  Result := ArgWhole(args[idx], NativeName + '() ' + ArgLabel, Value);
+end;
+
+// A position or size in pixels: a fraction is dropped, so that layouts can
+// be computed with division, but the number must fit in an Integer.
+function ArgPixelOrErr(args: pValue; idx: Integer; const NativeName, ArgLabel: string;
+  out Value: Integer): Boolean;
+var
+  d: Double;
+begin
+  Value := 0;
+  if isNumber(args[idx]) then
   begin
-    RuntimeError(NativeName + '() argument ' + ArgLabel + ' must be a number.');
-    Result := False;
-  end
-  else
-  begin
-    Value := Trunc(GetNumber(args[idx]));
-    Result := True;
+    d := GetNumber(args[idx]);
+    if not IsNan(d) and (d >= Low(Integer)) and (d <= High(Integer)) then
+    begin
+      Value := Trunc(d);
+      Exit(True);
+    end;
   end;
+  RuntimeError(NativeName + '() ' + ArgLabel +
+    ' must be a number that fits in 32 bits, got ' + ValueToStr(args[idx]) + '.');
+  Result := False;
 end;
 
 // Widget handlers are always dispatched with either 0 args or 1 arg
@@ -315,10 +329,10 @@ begin
     RuntimeError('createButton() takes 5 or 6 arguments (x, y, w, h, caption [, onClick]).');
     Exit(CreateNilValue);
   end;
-  if not ArgNumOrErr(args, 0, 'createButton', 'x', x) then Exit(CreateNilValue);
-  if not ArgNumOrErr(args, 1, 'createButton', 'y', y) then Exit(CreateNilValue);
-  if not ArgNumOrErr(args, 2, 'createButton', 'w', w) then Exit(CreateNilValue);
-  if not ArgNumOrErr(args, 3, 'createButton', 'h', h) then Exit(CreateNilValue);
+  if not ArgPixelOrErr(args, 0, 'createButton', 'x', x) then Exit(CreateNilValue);
+  if not ArgPixelOrErr(args, 1, 'createButton', 'y', y) then Exit(CreateNilValue);
+  if not ArgPixelOrErr(args, 2, 'createButton', 'w', w) then Exit(CreateNilValue);
+  if not ArgPixelOrErr(args, 3, 'createButton', 'h', h) then Exit(CreateNilValue);
   if not isString(args[4]) then
   begin
     RuntimeError('createButton() caption must be a string.');
@@ -383,7 +397,7 @@ begin
     RuntimeError(NativeName + '() takes 2 arguments (id, fn).');
     Exit;
   end;
-  if not ArgNumOrErr(args, 0, NativeName, 'id', id) then Exit;
+  if not ArgWholeOrErr(args, 0, NativeName, 'id', id) then Exit;
   // Validate the kind BEFORE looking at args[1] so wrong-kind ids
   // error even when detaching with nil — a slot mis-attached in the
   // wrong widget shouldn't be quietly “cleared” either.
@@ -430,7 +444,7 @@ begin
     RuntimeError('setWidgetCaption() takes 2 arguments (id, caption).');
     Exit(CreateNilValue);
   end;
-  if not ArgNumOrErr(args, 0, 'setWidgetCaption', 'id', id) then Exit(CreateNilValue);
+  if not ArgWholeOrErr(args, 0, 'setWidgetCaption', 'id', id) then Exit(CreateNilValue);
   if not isString(args[1]) then
   begin
     RuntimeError('setWidgetCaption() caption must be a string.');
@@ -450,11 +464,11 @@ begin
     RuntimeError('setWidgetBounds() takes 5 arguments (id, x, y, w, h).');
     Exit(CreateNilValue);
   end;
-  if not ArgNumOrErr(args, 0, 'setWidgetBounds', 'id', id) then Exit(CreateNilValue);
-  if not ArgNumOrErr(args, 1, 'setWidgetBounds', 'x',  x)  then Exit(CreateNilValue);
-  if not ArgNumOrErr(args, 2, 'setWidgetBounds', 'y',  y)  then Exit(CreateNilValue);
-  if not ArgNumOrErr(args, 3, 'setWidgetBounds', 'w',  w)  then Exit(CreateNilValue);
-  if not ArgNumOrErr(args, 4, 'setWidgetBounds', 'h',  h)  then Exit(CreateNilValue);
+  if not ArgWholeOrErr(args, 0, 'setWidgetBounds', 'id', id) then Exit(CreateNilValue);
+  if not ArgPixelOrErr(args, 1, 'setWidgetBounds', 'x',  x)  then Exit(CreateNilValue);
+  if not ArgPixelOrErr(args, 2, 'setWidgetBounds', 'y',  y)  then Exit(CreateNilValue);
+  if not ArgPixelOrErr(args, 3, 'setWidgetBounds', 'w',  w)  then Exit(CreateNilValue);
+  if not ArgPixelOrErr(args, 4, 'setWidgetBounds', 'h',  h)  then Exit(CreateNilValue);
   WidgetsSetBounds(id, x, y, w, h);
   Result := CreateNilValue;
 end;
@@ -468,7 +482,7 @@ begin
     RuntimeError('setWidgetEnabled() takes 2 arguments (id, enabled).');
     Exit(CreateNilValue);
   end;
-  if not ArgNumOrErr(args, 0, 'setWidgetEnabled', 'id', id) then Exit(CreateNilValue);
+  if not ArgWholeOrErr(args, 0, 'setWidgetEnabled', 'id', id) then Exit(CreateNilValue);
   // Any Lox value is coerceable to boolean via IsFalsey, matching how
   // the rest of the codebase treats "truthy" arguments (e.g. assert).
   WidgetsSetEnabled(id, not IsFalsey(args[1]));
@@ -484,7 +498,7 @@ begin
     RuntimeError('setWidgetVisible() takes 2 arguments (id, visible).');
     Exit(CreateNilValue);
   end;
-  if not ArgNumOrErr(args, 0, 'setWidgetVisible', 'id', id) then Exit(CreateNilValue);
+  if not ArgWholeOrErr(args, 0, 'setWidgetVisible', 'id', id) then Exit(CreateNilValue);
   WidgetsSetVisible(id, not IsFalsey(args[1]));
   Result := CreateNilValue;
 end;
@@ -498,7 +512,7 @@ begin
     RuntimeError('freeWidget() takes 1 argument (id).');
     Exit(CreateNilValue);
   end;
-  if not ArgNumOrErr(args, 0, 'freeWidget', 'id', id) then Exit(CreateNilValue);
+  if not ArgWholeOrErr(args, 0, 'freeWidget', 'id', id) then Exit(CreateNilValue);
   WidgetsFree(id);
   RemoveCallbackSlot(id);
   Result := CreateNilValue;
@@ -525,7 +539,7 @@ begin
     RuntimeError('widgetExists() takes 1 argument (id).');
     Exit(CreateNilValue);
   end;
-  if not ArgNumOrErr(args, 0, 'widgetExists', 'id', id) then Exit(CreateNilValue);
+  if not ArgWholeOrErr(args, 0, 'widgetExists', 'id', id) then Exit(CreateNilValue);
   Result := CreateBoolean(WidgetsExists(id));
 end;
 
@@ -623,7 +637,7 @@ begin
     RuntimeError(NativeName + '() takes 1 argument (id).');
     Exit(CreateNilValue);
   end;
-  if not ArgNumOrErr(args, 0, NativeName, 'id', id) then Exit(CreateNilValue);
+  if not ArgWholeOrErr(args, 0, NativeName, 'id', id) then Exit(CreateNilValue);
   Result := CreateBoolean(Query(id));
 end;
 
@@ -654,7 +668,7 @@ begin
     RuntimeError(NativeName + '() takes 1 argument (id).');
     Exit;
   end;
-  if not ArgNumOrErr(args, 0, NativeName, 'id', id) then Exit;
+  if not ArgWholeOrErr(args, 0, NativeName, 'id', id) then Exit;
   if WidgetsExists(id) and
      not RequireKind(id, Kind, NativeName, KindDesc) then Exit;
   Result := CreateBoolean(Query(id));
@@ -698,10 +712,10 @@ begin
     RuntimeError('createEdit() takes 4 or 5 arguments (x, y, w, h [, text]).');
     Exit(CreateNilValue);
   end;
-  if not ArgNumOrErr(args, 0, 'createEdit', 'x', x) then Exit(CreateNilValue);
-  if not ArgNumOrErr(args, 1, 'createEdit', 'y', y) then Exit(CreateNilValue);
-  if not ArgNumOrErr(args, 2, 'createEdit', 'w', w) then Exit(CreateNilValue);
-  if not ArgNumOrErr(args, 3, 'createEdit', 'h', h) then Exit(CreateNilValue);
+  if not ArgPixelOrErr(args, 0, 'createEdit', 'x', x) then Exit(CreateNilValue);
+  if not ArgPixelOrErr(args, 1, 'createEdit', 'y', y) then Exit(CreateNilValue);
+  if not ArgPixelOrErr(args, 2, 'createEdit', 'w', w) then Exit(CreateNilValue);
+  if not ArgPixelOrErr(args, 3, 'createEdit', 'h', h) then Exit(CreateNilValue);
   text := '';
   if argCount = 5 then
   begin
@@ -725,7 +739,7 @@ begin
     RuntimeError('getEditText() takes 1 argument (id).');
     Exit(CreateNilValue);
   end;
-  if not ArgNumOrErr(args, 0, 'getEditText', 'id', id) then Exit(CreateNilValue);
+  if not ArgWholeOrErr(args, 0, 'getEditText', 'id', id) then Exit(CreateNilValue);
   if WidgetsExists(id) and not WidgetsIsKind(id, wkEdit) then
   begin
     RuntimeError('getEditText(): widget ' + IntToStr(id) +
@@ -747,7 +761,7 @@ begin
     RuntimeError('setEditText() takes 2 arguments (id, text).');
     Exit;
   end;
-  if not ArgNumOrErr(args, 0, 'setEditText', 'id', id) then Exit;
+  if not ArgWholeOrErr(args, 0, 'setEditText', 'id', id) then Exit;
   if not isString(args[1]) then
   begin
     RuntimeError('setEditText() text must be a string.');
@@ -767,8 +781,8 @@ begin
     RuntimeError('setEditMaxLength() takes 2 arguments (id, maxLength).');
     Exit;
   end;
-  if not ArgNumOrErr(args, 0, 'setEditMaxLength', 'id', id) then Exit;
-  if not ArgNumOrErr(args, 1, 'setEditMaxLength', 'maxLength', maxLen) then Exit;
+  if not ArgWholeOrErr(args, 0, 'setEditMaxLength', 'id', id) then Exit;
+  if not ArgWholeOrErr(args, 1, 'setEditMaxLength', 'maxLength', maxLen) then Exit;
   if RequireEdit(id, 'setEditMaxLength') then
     WidgetsSetMaxLength(id, maxLen);
 end;
@@ -803,7 +817,7 @@ begin
     RuntimeError(NativeName + '() takes 2 arguments (id, text).');
     Exit;
   end;
-  if not ArgNumOrErr(args, 0, NativeName, 'id', id) then Exit;
+  if not ArgWholeOrErr(args, 0, NativeName, 'id', id) then Exit;
   if not isString(args[1]) then
   begin
     RuntimeError(NativeName + '() text must be a string.');
@@ -825,7 +839,7 @@ begin
     RuntimeError(NativeName + '() takes 1 argument (id).');
     Exit;
   end;
-  if not ArgNumOrErr(args, 0, NativeName, 'id', id) then Exit;
+  if not ArgWholeOrErr(args, 0, NativeName, 'id', id) then Exit;
   if RequireKind(id, Kind, NativeName, KindDesc) then
     WidgetsListClearItems(id);
 end;
@@ -842,7 +856,7 @@ begin
     RuntimeError(NativeName + '() takes 1 argument (id).');
     Exit;
   end;
-  if not ArgNumOrErr(args, 0, NativeName, 'id', id) then Exit;
+  if not ArgWholeOrErr(args, 0, NativeName, 'id', id) then Exit;
   if WidgetsExists(id) and
      not RequireKind(id, Kind, NativeName, KindDesc) then Exit;
   // Stale ids: WidgetsListItemCount returns 0 for an unknown widget,
@@ -863,7 +877,7 @@ begin
     RuntimeError(NativeName + '() takes 1 argument (id).');
     Exit;
   end;
-  if not ArgNumOrErr(args, 0, NativeName, 'id', id) then Exit;
+  if not ArgWholeOrErr(args, 0, NativeName, 'id', id) then Exit;
   if WidgetsExists(id) and
      not RequireKind(id, Kind, NativeName, KindDesc) then Exit;
   // Stale ids: WidgetsGetListIndex returns -1 (the documented "no
@@ -883,8 +897,8 @@ begin
     RuntimeError(NativeName + '() takes 2 arguments (id, index).');
     Exit;
   end;
-  if not ArgNumOrErr(args, 0, NativeName, 'id', id) then Exit;
-  if not ArgNumOrErr(args, 1, NativeName, 'index', index) then Exit;
+  if not ArgWholeOrErr(args, 0, NativeName, 'id', id) then Exit;
+  if not ArgWholeOrErr(args, 1, NativeName, 'index', index) then Exit;
   if RequireKind(id, Kind, NativeName, KindDesc) then
     WidgetsSetListIndex(id, index);
 end;
@@ -899,7 +913,7 @@ begin
     RuntimeError(NativeName + '() takes 1 argument (id).');
     Exit(CreateNilValue);
   end;
-  if not ArgNumOrErr(args, 0, NativeName, 'id', id) then Exit(CreateNilValue);
+  if not ArgWholeOrErr(args, 0, NativeName, 'id', id) then Exit(CreateNilValue);
   if WidgetsExists(id) and not WidgetsIsKind(id, Kind) then
   begin
     RuntimeError(NativeName + '(): widget ' + IntToStr(id) +
@@ -921,10 +935,10 @@ begin
     RuntimeError('createCombo() takes 4 arguments (x, y, w, h).');
     Exit(CreateNilValue);
   end;
-  if not ArgNumOrErr(args, 0, 'createCombo', 'x', x) then Exit(CreateNilValue);
-  if not ArgNumOrErr(args, 1, 'createCombo', 'y', y) then Exit(CreateNilValue);
-  if not ArgNumOrErr(args, 2, 'createCombo', 'w', w) then Exit(CreateNilValue);
-  if not ArgNumOrErr(args, 3, 'createCombo', 'h', h) then Exit(CreateNilValue);
+  if not ArgPixelOrErr(args, 0, 'createCombo', 'x', x) then Exit(CreateNilValue);
+  if not ArgPixelOrErr(args, 1, 'createCombo', 'y', y) then Exit(CreateNilValue);
+  if not ArgPixelOrErr(args, 2, 'createCombo', 'w', w) then Exit(CreateNilValue);
+  if not ArgPixelOrErr(args, 3, 'createCombo', 'h', h) then Exit(CreateNilValue);
   id := WidgetsCreateCombo(x, y, w, h);
   Result := CreateNumber(id);
 end;
@@ -988,10 +1002,10 @@ begin
     RuntimeError('createRadioGroup() takes 5 arguments (x, y, w, h, caption).');
     Exit(CreateNilValue);
   end;
-  if not ArgNumOrErr(args, 0, 'createRadioGroup', 'x', x) then Exit(CreateNilValue);
-  if not ArgNumOrErr(args, 1, 'createRadioGroup', 'y', y) then Exit(CreateNilValue);
-  if not ArgNumOrErr(args, 2, 'createRadioGroup', 'w', w) then Exit(CreateNilValue);
-  if not ArgNumOrErr(args, 3, 'createRadioGroup', 'h', h) then Exit(CreateNilValue);
+  if not ArgPixelOrErr(args, 0, 'createRadioGroup', 'x', x) then Exit(CreateNilValue);
+  if not ArgPixelOrErr(args, 1, 'createRadioGroup', 'y', y) then Exit(CreateNilValue);
+  if not ArgPixelOrErr(args, 2, 'createRadioGroup', 'w', w) then Exit(CreateNilValue);
+  if not ArgPixelOrErr(args, 3, 'createRadioGroup', 'h', h) then Exit(CreateNilValue);
   if not isString(args[4]) then
   begin
     RuntimeError('createRadioGroup() caption must be a string.');
@@ -1063,7 +1077,7 @@ begin
     WidgetsSetFocus(0);
     Exit;
   end;
-  if not ArgNumOrErr(args, 0, 'focusWidget', 'id', id) then Exit;
+  if not ArgWholeOrErr(args, 0, 'focusWidget', 'id', id) then Exit;
   WidgetsSetFocus(id);
 end;
 

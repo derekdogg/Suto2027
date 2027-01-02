@@ -658,14 +658,14 @@ function simulateMouseDownNative(argCount: integer; args: pValue): TValue;
 var
   btn, x, y: Integer;
 begin
-  if (argCount <> 3) or not isNumber(args[0]) or not isNumber(args[1]) or not isNumber(args[2]) then
+  if argCount <> 3 then
   begin
-    RuntimeError('simulateMouseDown() takes 3 number arguments (btn, x, y).');
+    RuntimeError('simulateMouseDown() takes 3 arguments (btn, x, y).');
     Exit(CreateNilValue);
   end;
-  btn := Trunc(GetNumber(args[0]));
-  x := Trunc(GetNumber(args[1]));
-  y := Trunc(GetNumber(args[2]));
+  if not ArgWhole(args[0], 'simulateMouseDown() btn', btn) then Exit(CreateNilValue);
+  if not ArgWhole(args[1], 'simulateMouseDown() x', x) then Exit(CreateNilValue);
+  if not ArgWhole(args[2], 'simulateMouseDown() y', y) then Exit(CreateNilValue);
   ActiveEngine.QueueMouseDown(btn, x, y);
   CanvasSimulateMouseButton(btn, True, x, y);
   Result := CreateNilValue;
@@ -675,14 +675,14 @@ function simulateMouseUpNative(argCount: integer; args: pValue): TValue;
 var
   btn, x, y: Integer;
 begin
-  if (argCount <> 3) or not isNumber(args[0]) or not isNumber(args[1]) or not isNumber(args[2]) then
+  if argCount <> 3 then
   begin
-    RuntimeError('simulateMouseUp() takes 3 number arguments (btn, x, y).');
+    RuntimeError('simulateMouseUp() takes 3 arguments (btn, x, y).');
     Exit(CreateNilValue);
   end;
-  btn := Trunc(GetNumber(args[0]));
-  x := Trunc(GetNumber(args[1]));
-  y := Trunc(GetNumber(args[2]));
+  if not ArgWhole(args[0], 'simulateMouseUp() btn', btn) then Exit(CreateNilValue);
+  if not ArgWhole(args[1], 'simulateMouseUp() x', x) then Exit(CreateNilValue);
+  if not ArgWhole(args[2], 'simulateMouseUp() y', y) then Exit(CreateNilValue);
   ActiveEngine.QueueMouseUp(btn, x, y);
   CanvasSimulateMouseButton(btn, False, x, y);
   Result := CreateNilValue;
@@ -692,13 +692,13 @@ function simulateMouseMoveNative(argCount: integer; args: pValue): TValue;
 var
   x, y: Integer;
 begin
-  if (argCount <> 2) or not isNumber(args[0]) or not isNumber(args[1]) then
+  if argCount <> 2 then
   begin
-    RuntimeError('simulateMouseMove() takes 2 number arguments (x, y).');
+    RuntimeError('simulateMouseMove() takes 2 arguments (x, y).');
     Exit(CreateNilValue);
   end;
-  x := Trunc(GetNumber(args[0]));
-  y := Trunc(GetNumber(args[1]));
+  if not ArgWhole(args[0], 'simulateMouseMove() x', x) then Exit(CreateNilValue);
+  if not ArgWhole(args[1], 'simulateMouseMove() y', y) then Exit(CreateNilValue);
   ActiveEngine.QueueMouseMove(x, y);
   CanvasSimulateMouseMove(x, y);
   Result := CreateNilValue;

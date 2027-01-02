@@ -1,0 +1,16 @@
+// Mouse buttons and positions are whole numbers, as real events give them.
+fun msg(f) { var r = pcall(f); if (r["ok"]) return "ok: " + str(r["value"]); return r["error"]["message"]; }
+var events = 0;
+onMouseDown(fun(btn, x, y) { events += 1; print [btn, x, y]; });
+onMouseUp(fun(btn, x, y) { events += 1; });
+onMouseMove(fun(x, y) { events += 1; });
+
+print msg(fun() { simulateMouseDown(0.5, 1, 1); });   // expect: simulateMouseDown() btn must be a whole number, got 0.5.
+print msg(fun() { simulateMouseDown(0, 0/0, 1); });   // expect: simulateMouseDown() x must be a whole number, got nan.
+print msg(fun() { simulateMouseUp(0, 1, 1/0); });     // expect: simulateMouseUp() y must be a whole number, got inf.
+print msg(fun() { simulateMouseMove(1.5, 1); });      // expect: simulateMouseMove() x must be a whole number, got 1.5.
+processEvents();
+print events;                                         // expect: 0
+
+simulateMouseDown(0, 10, 4294967297);
+processEvents();                                      // expect: [0, 10, 2147483647]
