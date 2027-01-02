@@ -177,7 +177,7 @@ var
   ScriptPath, Arg: string;
   Source: AnsiString;
   CheckOnly, FromStdin: Boolean;
-  i: Integer;
+  i, NulPos, Line: Integer;
 begin
   SetConsoleOutputCP(CP_UTF8);
   Console := TConsole.Create;
@@ -221,8 +221,18 @@ begin
       if FromStdin then
         Source := TextBytesToUtf8(ReadStdinBytes)
       else
-        Source := ReadScriptFile(ScriptPath);
-      if CheckOnly then
+        Source := ReadTextFileUtf8(ScriptPath);
+      // The compiler would stop there and take the rest as not written.
+      NulPos := Pos(AnsiChar(#0), Source);
+      if NulPos > 0 then
+      begin
+        Line := 1;
+        for i := 1 to NulPos do
+          if Source[i] = #10 then Inc(Line);
+        ReportError(Console, ScriptPath, 'The file contains a NUL character. [line ' + IntToStr(Line) + ']');
+        ExitCode := EXIT_COMPILE;
+      end
+      else if CheckOnly then
         ExitCode := CheckSource(Console, ScriptPath, Source)
       else
         ExitCode := RunSource(Console, ScriptPath, Source);

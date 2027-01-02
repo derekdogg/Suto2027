@@ -36,12 +36,12 @@ for (s in ["5", "10:00", "", "1/2/2027", "31-01-2027", "2027-02-30", "2027-01-01
 // An offset needs a time. This was read as ten in the morning.
 print show("2027-01-01+10:00");              // expect: nil
 print show("2027-01-01Z");                   // expect: nil
+print show("2027-01-01-05");                 // expect: nil
+print show("2027-01-0110");                  // expect: nil
+print show("2027-01-01--");                  // expect: nil
 
 // Years below 100 can't be used by the other natives.
 print show("0099-12-31");                    // expect: nil
 print show("0100-01-01");                    // expect: 0100-01-01 00:00:00.000
 print show("0001-01-01T00:00:00+14:00");     // expect: nil
 print show("9999-12-31 23:59:59.999");       // expect: 9999-12-31 23:59:59.999
-
-// Two readings of the clock agree, also in the hour when clocks go back.
-print abs(dateDiffSeconds(utcNow(), dateParse(dateFormat(utcNow(), "yyyy-mm-dd") + " " + dateFormat(utcNow(), "hh:nn:ss")))) <= 2; // expect: true

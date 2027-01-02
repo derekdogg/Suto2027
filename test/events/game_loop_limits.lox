@@ -16,7 +16,7 @@ onFrame(fun(dt) {
 });
 runGameLoop();
 
-// With a frame cap, input from one frame is still there in the next.
+// With a frame cap, a simulated key shows in the next frame, and only there.
 var frame = 0;
 onFrame(fun(dt) {
   frame = frame + 1;

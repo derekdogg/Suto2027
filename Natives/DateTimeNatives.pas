@@ -40,6 +40,7 @@ function TryParseDateTime(const s: string; out dt: TDateTime): Boolean;
 var
   fs : TFormatSettings;
   datePart, time : string;
+  parts : TArray<string>;
   split, point, last, i : Integer;
   zoned : Boolean;
 begin
@@ -60,7 +61,14 @@ begin
   // Without this, 2027-01-01+10:00 is read as ten in the morning.
   for i := 1 to Length(datePart) do
     if not CharInSet(datePart[i], ['0'..'9', '-']) then Exit;
-  if (Length(datePart) < 8) or (datePart.IndexOf('-') in [0..3]) then Exit;
+  parts := datePart.Split(['-']);
+  if Length(parts) = 1 then
+  begin
+    if Length(datePart) <> 8 then Exit;
+  end
+  else if (Length(parts) <> 3) or (Length(parts[0]) <> 4) or
+          not (Length(parts[1]) in [1, 2]) or not (Length(parts[2]) in [1, 2]) then
+    Exit;
 
   // Exactly three decimals: SQL Server's datetime2 has seven.
   point := time.IndexOfAny(['.', ',']) + 1;

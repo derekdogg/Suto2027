@@ -941,7 +941,7 @@
   "signature": "dateAddDays(d, days)",
   "doc": "Returns number.",
   "source": "Natives/DateTimeNatives.pas",
-  "line": 248,
+  "line": 256,
   "gui": false
  },
  {
@@ -950,7 +950,7 @@
   "signature": "dateAddSeconds(d, secs)",
   "doc": "Returns number.",
   "source": "Natives/DateTimeNatives.pas",
-  "line": 214,
+  "line": 222,
   "gui": false
  },
  {
@@ -959,7 +959,7 @@
   "signature": "dateDiffDays(a, b)",
   "doc": "Returns number. fractional days.",
   "source": "Natives/DateTimeNatives.pas",
-  "line": 292,
+  "line": 300,
   "gui": false
  },
  {
@@ -968,7 +968,7 @@
   "signature": "dateDiffSeconds(a, b)",
   "doc": "Returns number. rounded to whole seconds.",
   "source": "Natives/DateTimeNatives.pas",
-  "line": 272,
+  "line": 280,
   "gui": false
  },
  {
@@ -977,7 +977,7 @@
   "signature": "dateFormat(d, fmt)",
   "doc": "Returns string. Delphi FormatDateTime picture.",
   "source": "Natives/DateTimeNatives.pas",
-  "line": 187,
+  "line": 195,
   "gui": false
  },
  {
@@ -986,7 +986,7 @@
   "signature": "dateParse(s)",
   "doc": "Returns number|nil ISO-8601 or SQL Server text, e.g. 2027-01-31 10:00:00.5 +10:00; nil on fail.",
   "source": "Natives/DateTimeNatives.pas",
-  "line": 165,
+  "line": 173,
   "gui": false
  },
  {
@@ -1949,7 +1949,7 @@
   "signature": "now()",
   "doc": "Returns number. current local datetime.",
   "source": "Natives/DateTimeNatives.pas",
-  "line": 145,
+  "line": 153,
   "gui": false
  },
  {
@@ -2397,9 +2397,9 @@
   "name": "require",
   "arity": 1,
   "signature": "require(path)",
-  "doc": "Returns dict Loads, compiles, executes, and caches the named .lox file (or a registered native module) and returns its exported names as a dict. - Everything defined at a module's top level (var / fun / record) is exported. - Re-requiring the same canonical path returns the same dict object. - Cycles are legal: a re-entrant require of a module that is still loading returns its (partially populated) dict immediately. - Paths resolve relative to the importing file's directory (or the host-set script dir / CWD for the top-level script). '.lox' is appended only when the request has no extension at all. - A module whose load fails is marked Failed and is re-attempted on the next require (failures don't poison the cache).",
+  "doc": "Returns dict Loads, compiles, executes, and caches the named .lox file (or a registered native module) and returns its exported names as a dict. - Everything defined at a module's top level (var / fun / record) is exported. - Re-requiring the same canonical path returns the same dict object. - Cycles are legal: a re-entrant require of a module that is still loading returns its (partially populated) dict immediately. - Paths resolve relative to the directory of the file whose code calls require (or the host-set script dir / CWD for the top-level script), whenever it is called. A module function given a relative path looks beside the module, not beside its caller: pass a full path, made with scriptDir(), for a file of the caller's. '.lox' is appended only when the request has no extension at all. - A module whose load fails is marked Failed and is re-attempted on the next require (failures don't poison the cache).",
   "source": "Natives/ImportNatives.pas",
-  "line": 206,
+  "line": 209,
   "gui": false
  },
  {
@@ -2471,7 +2471,7 @@
   "signature": null,
   "doc": "---- scriptDir() ----------------------------------------------------------- Exposes the host-set base directory (the folder holding the top-level .lox script) to Lox. Scripts pair readFile()/writeFile()/sqlExec() with scriptDir() to open sibling data files without depending on CWD.",
   "source": "Natives/ImportNatives.pas",
-  "line": 337,
+  "line": 340,
   "gui": false
  },
  {
@@ -3101,7 +3101,7 @@
   "signature": "today()",
   "doc": "Returns number. current date, time 00:00:00.",
   "source": "Natives/DateTimeNatives.pas",
-  "line": 155,
+  "line": 163,
   "gui": false
  },
  {
@@ -3155,7 +3155,7 @@
   "signature": "utcNow()",
   "doc": "Returns number. current UTC datetime (IIS logs are in UTC: the difference from now() is the local offset).",
   "source": "Natives/DateTimeNatives.pas",
-  "line": 311,
+  "line": 319,
   "gui": false
  },
  {

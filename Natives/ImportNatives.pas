@@ -11,8 +11,11 @@ unit ImportNatives;
 //     - Re-requiring the same canonical path returns the same dict object.
 //     - Cycles are legal: a re-entrant require of a module that is still
 //       loading returns its (partially populated) dict immediately.
-//     - Paths resolve relative to the importing file's directory (or the
-//       host-set script dir / CWD for the top-level script). '.lox' is
+//     - Paths resolve relative to the directory of the file whose code calls
+//       require (or the host-set script dir / CWD for the top-level script),
+//       whenever it is called. A module function given a relative path
+//       looks beside the module, not beside its caller: pass a full path,
+//       made with scriptDir(), for a file of the caller's. '.lox' is
 //       appended only when the request has no extension at all.
 //     - A module whose load fails is marked Failed and is re-attempted on
 //       the next require (failures don't poison the cache).
