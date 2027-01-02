@@ -1,0 +1,42 @@
+// After a task's error is caught around tick(), that task is over at once:
+// code outside the tasks is not treated as part of it.
+var sched = require("scheduler");
+
+fun failTick() {
+  return pcall(fun() { return sched.tick(); })["error"]["message"];
+}
+
+var bad = sched.spawn(fun() { error("task failed"); });
+print failTick(); // expect: task failed
+print sched.inTask(); // expect: false
+print sched.isDone(bad); // expect: true
+print sched.count(); // expect: 0
+
+// Each of these works straight after the error, before the next tick().
+bad = sched.spawn(fun() { error("again"); });
+print failTick(); // expect: again
+sched.cancel(bad);
+print sched.isDone(bad); // expect: true
+
+bad = sched.spawn(fun() { error("once more"); });
+print failTick(); // expect: once more
+print pcall(fun() { sched.sleep(0.01); })["error"]["message"]; // expect: sleep() must be called inside a task.
+
+// A task waiting for the failed one wakes up, with no result.
+var got = "nothing yet";
+bad = sched.spawn(fun() { sched.yield(); error("late"); });
+sched.spawn(fun() { got = sched.waitFor(bad); });
+sched.tick();
+print failTick(); // expect: late
+print sched.count(); // expect: 1
+sched.run();
+print got; // expect: nil
+
+// Inside a running task nothing changes: it is the current one, and not done.
+var inside = nil;
+inside = sched.spawn(fun() {
+  print sched.inTask(); // expect: true
+  print sched.isDone(inside); // expect: false
+  print sched.count(); // expect: 1
+});
+sched.run();

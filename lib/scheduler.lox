@@ -69,7 +69,9 @@
 //     task's function or functions it calls, not from inside pcall() or a
 //     callback a native runs (onFrame handlers, invoke()): a fiber can't
 //     yield across a native call. sleep() in a fiber the task made itself
-//     yields to that task, not to the scheduler.
+//     yields to that task, not to the scheduler. For the same
+//     reason, a task that cancels itself inside pcall() is marked done but
+//     carries on until its next wait.
 //   * A runtime error inside a task ends the whole script, as anywhere else.
 //     If the caller of tick() catches it with pcall, that task is over and
 //     the next tick() carries on with the rest.
@@ -93,7 +95,20 @@ var _ioCancel = ioCancel;
 var _tasks = [];      // live tasks, in spawn order
 var _current = nil;   // the task running now; nil outside tasks
 
+// A task raised an error inside tick() and the caller caught it with pcall:
+// that task is over (its fiber is done), but tick() never got to say so.
+// Everything that looks at _current or at a task's state calls this first.
+// Inside a running task its fiber isn't done, so nothing changes.
+fun _settle() {
+  if (_current != nil and _fiberIsDone(_current["fiber"])) {
+    var failed = _current;
+    _current = nil;
+    _finish(failed, nil);
+  }
+}
+
 fun _inTask(name) {
+  _settle();
   if (_current == nil) _error(name + "() must be called inside a task.");
 }
 
@@ -171,6 +186,7 @@ fun await(handle) {
 }
 
 fun inTask() {
+  _settle();
   return _current != nil;
 }
 
@@ -183,23 +199,24 @@ fun after(seconds, fn) {
 
 // Keeps to the rate: each call is due `seconds` after the previous one was
 // due, not after it returned, so a slow fn() doesn't stretch the period. A
-// call that is a little late runs at once; after missing a whole period (a
-// long fn(), a paused game) it starts again from now rather than catching
-// up in a burst.
+// call that is late runs at once; if it is late by a whole period or more (a
+// long fn(), a paused game), the calls after it are timed from now rather
+// than catching up in a burst.
 fun every(seconds, fn) {
   return spawn(fun() {
     var due = _clock() + seconds;
     var keepGoing = true;
     while (keepGoing != false) {
       sleep(due - _clock());
+      if (_clock() - due >= seconds) due = _clock();
       keepGoing = fn();
       due = due + seconds;
-      if (due + seconds < _clock()) due = _clock();
     }
   });
 }
 
 fun cancel(task) {
+  _settle();
   if (task["done"]) return;
   // Stop the request it was waiting on; nobody will collect it now.
   if (task["io"] != nil) {
@@ -212,6 +229,7 @@ fun cancel(task) {
 }
 
 fun isDone(task) {
+  _settle();
   return task["done"];
 }
 
@@ -220,6 +238,7 @@ fun result(task) {
 }
 
 fun count() {
+  _settle();
   // During a tick _tasks still holds tasks that finished this tick.
   var n = 0;
   for (task in _tasks) if (!task["done"]) n = n + 1;
@@ -230,15 +249,9 @@ fun time() {
   return _clock();
 }
 
-// A task raised an error inside tick() and the caller caught it with pcall:
-// that task is over (its fiber is done), so clear it and carry on. Inside a
-// running task, _current's fiber isn't done, and that is a real mistake.
 fun _enter(name) {
-  if (_current != nil) {
-    if (!_fiberIsDone(_current["fiber"])) _error(name + "() can't be called from inside a task.");
-    _finish(_current, nil);
-    _current = nil;
-  }
+  _settle();
+  if (_current != nil) _error(name + "() can't be called from inside a task.");
 }
 
 // One turn for every task that is ready. Tasks spawned during the tick first
