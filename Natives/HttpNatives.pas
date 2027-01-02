@@ -51,25 +51,6 @@ uses
 const
   DEFAULT_TIMEOUT_MS = 30000;
 
-// dict[key] for a string key; False when absent.
-function DictGetStr(dict: pObjDictionary; const key: AnsiString; out v: TValue): Boolean;
-begin
-  Result := DictGet(dict, CreateStringValue(key), v);
-end;
-
-// dict[key] := val with GC safety: val stays rooted while the key string is
-// allocated.
-procedure DictSetStr(dict: pObjDictionary; const key: AnsiString; const val: TValue);
-var
-  k: TValue;
-begin
-  pushStack(VM.Stack, val);
-  k := CreateStringValue(key);
-  pushStack(VM.Stack, k);
-  DictSet(dict, k, val, VM.MemTracker);
-  Dec(VM.Stack.StackTop, 2);
-end;
-
 function IsTextMime(const contentType: string): Boolean;
 var
   mime: string;

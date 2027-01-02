@@ -1028,6 +1028,9 @@ function HashValue(const value : TValue) : UInt32; inline;
 function DictFindEntry(entries : pDictEntry; capacity : integer; const key : TValue) : pDictEntry; inline;
 function DictGet(dict : pObjDictionary; const key : TValue; var outValue : TValue) : boolean; inline;
 procedure DictSet(dict : pObjDictionary; const key : TValue; const val : TValue; MemTracker : pMemTracker); inline;
+// The same with a text key.
+function DictGetStr(dict: pObjDictionary; const key: AnsiString; out v: TValue): Boolean;
+procedure DictSetStr(dict: pObjDictionary; const key: AnsiString; const val: TValue);
 function DictDelete(dict : pObjDictionary; const key : TValue) : boolean; inline;
 function isRecordType(value : TValue) : boolean; inline;
 function isRecord(value : TValue) : boolean; inline;
@@ -4148,6 +4151,25 @@ begin
   Assert(dict^.Count + dict^.Tombstones <= dict^.Capacity,
     'DictSet exit: count + tombstones exceeds capacity');
   Assert(dict^.Tombstones >= 0, 'DictSet exit: tombstones went negative');
+end;
+
+// dict[key] for a string key; False when absent.
+function DictGetStr(dict: pObjDictionary; const key: AnsiString; out v: TValue): Boolean;
+begin
+  Result := DictGet(dict, CreateStringValue(key), v);
+end;
+
+// dict[key] := val with GC safety: val stays rooted while the key string is
+// allocated.
+procedure DictSetStr(dict: pObjDictionary; const key: AnsiString; const val: TValue);
+var
+  k: TValue;
+begin
+  pushStack(VM.Stack, val);
+  k := CreateStringValue(key);
+  pushStack(VM.Stack, k);
+  DictSet(dict, k, val, VM.MemTracker);
+  Dec(VM.Stack.StackTop, 2);
 end;
 
 function DictDelete(dict : pObjDictionary; const key : TValue) : boolean;

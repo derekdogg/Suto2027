@@ -1589,7 +1589,7 @@
   "signature": "httpRequest(options)",
   "doc": "Returns response. Blocks until the response arrives.",
   "source": "Natives/HttpNatives.pas",
-  "line": 474,
+  "line": 455,
   "gui": false
  },
  {
@@ -1598,7 +1598,7 @@
   "signature": "httpStart(options)",
   "doc": "Returns handle.\n\nStarts the same request as httpRequest(options) and returns at once. Collect the response with ioPoll(handle): nil while the request runs, then the response dictionary. A request that gets no response (bad host, refused connection, timeout, TLS failure) gives [\"ok\": false, \"status\": 0, \"error\": message] instead of raising. Wrong options still raise straight away. lib/scheduler.lox's await(handle) and lib/http.lox's getAsync(url) build on this.",
   "source": "Natives/HttpNatives.pas",
-  "line": 516,
+  "line": 497,
   "gui": false
  },
  {
@@ -2849,7 +2849,7 @@
   "signature": "sqlClose(connection)",
   "doc": "Closes a connection from `sqlConnect`.",
   "source": "Natives/SqlNatives.pas",
-  "line": 200,
+  "line": 384,
   "gui": false
  },
  {
@@ -2858,7 +2858,7 @@
   "signature": "sqlConnect(config)",
   "doc": "Opens a SQL Server connection and returns it. `config` is a dictionary: `server`, `database`, and optionally `auth` (`\"windows\"`, the default, or `\"sql\"`) with `user` and `password` for SQL authentication. Close it with `sqlClose`.",
   "source": "Natives/SqlNatives.pas",
-  "line": 171,
+  "line": 355,
   "gui": false
  },
  {
@@ -2867,7 +2867,7 @@
   "signature": null,
   "doc": "==== sqlEach: streaming query with managed connection ====\n\nsqlEach(config, sql, callback) — opens a connection from the config dict, runs the SELECT, invokes callback(row) once per row, then closes and frees the connection in a finally block. The callback receives a fresh dictionary per row (same shape as sqlQuery).\n\nError contract (two modes only):\n\n```suto\n* Success OR user cancel → returns dict { cancelled, rowsProcessed, elapsedMs }\n* Everything else (SQL error, network drop, OOM, callback runtime error)\n  → raises a Lox runtime error after the connection has been cleaned up.\n```\n\nThe dict is never a channel for real failures — those are always raised, symmetric with runtime errors inside the callback.",
   "source": "Natives/SqlNatives.pas",
-  "line": 673,
+  "line": 687,
   "gui": false
  },
  {
@@ -2876,7 +2876,7 @@
   "signature": "sqlExec(connection, sql)",
   "doc": "Runs a statement that returns no rows (INSERT, UPDATE, DDL, ...). Returns a dictionary: `error` (`nil` or the message), `cancelled`, `rowsAffected`, `elapsedMs`.",
   "source": "Natives/SqlNatives.pas",
-  "line": 534,
+  "line": 583,
   "gui": false
  },
  {
@@ -2885,7 +2885,7 @@
   "signature": "sqlQuery(connection, sql)",
   "doc": "Runs a query and returns its rows as an array of dictionaries keyed by column name. NULL becomes `nil`; numeric columns become numbers, bit columns booleans, everything else strings. The SQL is sent as written, so a `:` in it is not read as a parameter. Raises an error if the query fails.",
   "source": "Natives/SqlNatives.pas",
-  "line": 232,
+  "line": 416,
   "gui": false
  },
  {
@@ -2894,7 +2894,7 @@
   "signature": "sqlQueryParams(connection, sql, params)",
   "doc": "Like `sqlQuery`, with parameters: write `:p0`, `:p1`, ... in `sql` and pass their values in the `params` array, in order. Use this for any value that comes from outside the script.",
   "source": "Natives/SqlNatives.pas",
-  "line": 371,
+  "line": 467,
   "gui": false
  },
  {
