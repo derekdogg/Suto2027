@@ -1,0 +1,54 @@
+// Delphi counts the time of day the other way for dates before 30 December
+// 1899, so plain arithmetic on them was wrong.
+var f = "yyyy-mm-dd hh:nn";
+var a = dateParse("1850-01-01 18:00:00");
+var b = dateParse("1850-01-02 06:00:00");
+print dateDiffSeconds(a, b);                              // expect: 43200
+print dateDiffSeconds(b, a);                              // expect: -43200
+print dateDiffDays(a, b);                                 // expect: 0.5
+print dateFormat(dateAddDays(a, 0.5), f);                 // expect: 1850-01-02 06:00
+print dateFormat(dateAddDays(b, -0.5), f);                // expect: 1850-01-01 18:00
+print dateFormat(dateAddSeconds(a, 43200), f);            // expect: 1850-01-02 06:00
+print dateFormat(dateAddSeconds(b, -43200), f);           // expect: 1850-01-01 18:00
+
+// Across the turning point.
+var c = dateParse("1899-12-29 18:00:00");
+print dateFormat(dateAddDays(c, 1), f);                   // expect: 1899-12-30 18:00
+print dateFormat(dateAddDays(c, 0.5), f);                 // expect: 1899-12-30 06:00
+print dateFormat(dateAddDays(dateParse("1899-12-31 06:00:00"), -1.5), f); // expect: 1899-12-29 18:00
+print dateDiffSeconds(c, dateParse("1899-12-31 06:00:00"));               // expect: 129600
+
+// Later dates are as before.
+print dateFormat(dateAddDays(dateParse("2027-01-01 06:00:00"), -0.5), f); // expect: 2026-12-31 18:00
+
+// Adding up rounded steps can land a hair before a midnight. Delphi rounds
+// that to a whole day of time, which used to read as two days earlier.
+print dateFormat(dateAddDays(0.3, -(0.1 + 0.2)), f);      // expect: 1899-12-30 00:00
+print dateFormat(dateAddDays(-1, -0.0000000000000002), f); // expect: 1899-12-29 00:00
+print dateFormat(dateAddDays(-1, -0.000000001), f);       // expect: 1899-12-29 00:00
+var wrong = 0;
+for (n in 1..40) {
+  var x = dateParse("1899-12-31");
+  for (i in 0...n) x = dateAddDays(x, -0.1);
+  for (i in 0...n) x = dateAddDays(x, 0.1);
+  if (dateFormat(dateAddSeconds(x, 1), f) != "1899-12-31 00:00") wrong += 1;
+}
+print wrong;                                              // expect: 0
+
+// The first day Delphi supports has times too.
+var first = dateAddDays(dateParse("0100-01-01"), 0.5);
+print dateFormat(first, f);                               // expect: 0100-01-01 12:00
+print dateFormat(dateParse("0100-01-01 12:00:00"), f);    // expect: 0100-01-01 12:00
+
+// Every hundredth of a millisecond around a midnight, near and far back.
+wrong = 0;
+for (day in [0, -1, -2, -18000, -131072, -600000]) {
+  var before = dateFormat(dateAddDays(day, -0.5), "yyyy-mm-dd");
+  for (i in 1..200) {
+    var got = dateAddDays(day, -i / 100 / 86400000);
+    var text = dateFormat(got, "yyyy-mm-dd hh:nn:ss");
+    if (text != dateFormat(day, "yyyy-mm-dd") + " 00:00:00" and text != before + " 23:59:59") wrong += 1;
+  }
+}
+print wrong;                                              // expect: 0
+print dateFormat(dateAddDays(dateParse("1850-01-01 23:59:59.999"), 0), "hh:nn:ss.zzz"); // expect: 23:59:59.999

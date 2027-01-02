@@ -1,0 +1,22 @@
+// %, fmod and wrap give the exact remainder. They used to multiply a rounded
+// quotient back, which drifts when it is large.
+print 100000000000000000 % 7;                // expect: 5
+print fmod(100000000000000000, 7);           // expect: 5
+print -100000000000000000 % 7;               // expect: -5
+print fmod(-100000000000000000, 7);          // expect: 2
+print 1e300 % 7 < 7 and 1e300 % 7 >= 0;      // expect: true
+
+fun inRange(v, lim) { var w = wrap(v, lim); return w >= 0 and w < lim; }
+print inRange(732 * 1234567890123.7, 0.1);   // expect: true
+print inRange(-732 * 1234567890123.7, 0.1);  // expect: true
+print inRange(1e300, 0.1);                   // expect: true
+print inRange(-1e-16, 10);                   // expect: true
+
+// Nothing wraps at an infinite limit.
+print [5 % (1/0), fmod(5, 1/0), wrap(5, 1/0), wrap(-5, 1/0)]; // expect: [5, 5, 5, -5]
+print [5 % 0, (1/0) % 5, (0/0) % 5, wrap(1/0, 5)];            // expect: [nan, nan, nan, nan]
+
+// Ordinary values: % takes the sign of the left side, fmod of the right.
+print [7 % 3, -7 % 3, 7 % -3, -6 % 3];       // expect: [1, -1, 1, 0]
+print [fmod(7, 3), fmod(-7, 3), fmod(7, -3), fmod(-6, 3)];    // expect: [1, 2, -2, 0]
+print [5.5 % 2, -5.5 % 2, -1 % 0.5, wrap(-0.5, 2)];           // expect: [1.5, -1.5, 0, 1.5]

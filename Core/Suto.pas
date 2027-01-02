@@ -957,6 +957,8 @@ function AsInteger(value : TValue) : Integer; inline;
 // number, got <v>." and returns False. A whole number outside 32 bits
 // saturates to High/Low(Integer), so the caller's bounds check rejects it.
 function ArgWhole(const v : TValue; const what : string; out n : Integer) : Boolean;
+// The exact remainder of a / b, with the sign of a, as % gives it.
+function FloatRemainder(a, b : Double) : Double;
 function CreateStringValue(const s : AnsiString) : TValue; inline;
 
 // ---- UTF-8 boundary ----
@@ -3057,6 +3059,28 @@ begin
   end
   else
     Result := Low(Integer);
+end;
+
+function CRuntimeFmod(a, b : Double) : Double; cdecl; external 'msvcrt.dll' name 'fmod';
+
+// a - Trunc(a / b) * b is exact only for whole numbers below 2^53: otherwise
+// the quotient, or its product with b, is rounded. That case is worth keeping
+// because it is by far the most common and needs no call out of Delphi.
+function FloatRemainder(a, b : Double) : Double;
+const
+  TWO_53 = 9007199254740992.0;
+begin
+  // Trunc compiles to one instruction; Int is a call.
+  if (Abs(a) < TWO_53) and (Abs(b) < TWO_53) and (b <> 0) and
+     (Trunc(a) = a) and (Trunc(b) = b) then
+    Exit(a - Trunc(a / b) * b);
+  if (b = 0) or IsNan(a) or IsNan(b) or IsInfinite(a) then
+    Exit(NaN);
+  if IsInfinite(b) then
+    Exit(a);
+  Result := CRuntimeFmod(a, b);
+  if Result = 0 then
+    Result := 0;   // never -0
 end;
 
 function ArgWhole(const v : TValue; const what : string; out n : Integer) : Boolean;
@@ -8355,7 +8379,7 @@ var
   func : pObjFunction;
   closure : pObjClosure;
   nativeResult : TValue;
-  modA, modB, modQuotient : Double;  // OP_MODULO scratch: operands read once
+  modA, modB : Double;  // OP_MODULO scratch: operands read once
                         // (see comment at OP_MODULO below) instead of
                         // re-reading top[-1]/top[-2] from the stack multiple
                         // times per op.
@@ -8902,20 +8926,9 @@ begin
                           outcome.code := INTERPRET_RUNTIME_ERROR;
                           exit;
                         end;
-                        // Truncated-division remainder: A - Int(A/B)*B.
-                        // Operands are read into locals ONCE -- the previous
-                        // version called GetNumber(top[-2])/GetNumber(top[-1])
-                        // twice each, and this interpreter's backend is known
-                        // to NOT eliminate repeated reads of the same pointer
-                        // expression within one statement (see the
-                        // dcc64-register-allocator notes on Run's pathological
-                        // double-load of `ip`), so those were real extra loads,
-                        // not free. Also swapped Trunc() for Int(): Trunc()
-                        // routes through an Int64 (extra double<->int64
-                        // conversions both ways, plus a hard range limit of
-                        // +/-9.2e18), whereas Int() truncates toward zero and
-                        // stays in the Double domain the whole time -- fewer
-                        // conversions and no overflow case for huge operands.
+                        // Operands are read into locals ONCE: dcc64 does not
+                        // eliminate repeated reads of the same pointer
+                        // expression within one statement.
                         modA := GetNumber(top[-2]);
                         modB := GetNumber(top[-1]);
                         // Deliberately NO modB=0 check here: this engine's
@@ -8927,12 +8940,10 @@ begin
                         // NaN, not a runtime error). Making `%` throw on a zero
                         // divisor while `/` silently returns Inf/NaN would be an
                         // inconsistency in the language, not a fix. modB=0 here
-                        // correctly falls out as modA - Int(+/-Inf)*modB = NaN,
-                        // matching how every other IEEE edge case in this VM
+                        // gives NaN, matching how every other IEEE edge case in this VM
                         // (Inf, -Inf, NaN propagation) is already handled: let
                         // it propagate rather than special-casing it.
-                        modQuotient := Int(modA / modB);
-                        top[-2] := CreateNumber(modA - modQuotient * modB);
+                        top[-2] := CreateNumber(FloatRemainder(modA, modB));
                         Dec(top);
                         stack.StackTop := top;
                       end;

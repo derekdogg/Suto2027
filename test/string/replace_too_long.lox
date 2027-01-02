@@ -1,0 +1,11 @@
+// The size of the result is worked out before anything is allocated. This
+// one would need 4 GB.
+var r = pcall(fun() { return "a".Repeat(1048576).Replace("a", "b".Repeat(4096)); });
+print r["ok"];                                     // expect: false
+print r["error"]["message"];                       // expect: Replace() result is too long.
+
+print "aXbXc".Replace("X", "--");                  // expect: a--b--c
+print "XXX".Replace("X", "") == "";                // expect: true
+print "XaX".Replace("X", "long");                  // expect: longalong
+print "aaa".Replace("aa", "b");                    // expect: ba
+print "a".Repeat(100000).Replace("a", "bc").Length(); // expect: 200000
