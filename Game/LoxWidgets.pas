@@ -1418,6 +1418,9 @@ begin
   // Enforce immediately, like TEdit: existing overflow is truncated.
   if (MaxLen > 0) and (Length(Ed.Text) > MaxLen) then
   begin
+    // Not through the middle of a character that takes two units.
+    if (Ed.Text[MaxLen] >= #$D800) and (Ed.Text[MaxLen] <= #$DBFF) then
+      Dec(MaxLen);
     Ed.Text := Copy(Ed.Text, 1, MaxLen);
     if Ed.CaretPos > MaxLen then Ed.CaretPos := MaxLen;
     Ed.EnsureCaretVisible;

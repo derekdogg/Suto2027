@@ -1,0 +1,16 @@
+// A handler with the wrong number of parameters is refused when it is
+// given, not when the event first happens.
+fun err(f) {
+  var r = pcall(f);
+  if (r["ok"]) { return "no error"; }
+  return r["error"]["message"];
+}
+print err(() => onMouseDown(fun(x, y) { }));     // expect: onMouseDown() function must take 3 parameters, but takes 2.
+print err(() => onMouseUp("b", fun() { }));      // expect: onMouseUp() function must take 3 parameters, but takes 0.
+print err(() => onMouseMove(fun(x) { }));        // expect: onMouseMove() function must take 2 parameters, but takes 1.
+print err(() => onKeyPressed(fun() { }));        // expect: onKeyPressed() function must take 1 parameter, but takes 0.
+print err(() => onKeyReleased(fun() { }));       // expect: onKeyReleased() function must take 1 parameter, but takes 0.
+print err(() => onKeyHeld(fun(a, b) { }));       // expect: onKeyHeld() function must take 1 parameter, but takes 2.
+print err(() => onClick("b", fun(x) { }));       // expect: onClick() function must take 0 parameters, but takes 1.
+print err(() => onFrame(fun() { }));             // expect: onFrame() function must take 1 parameter, but takes 0.
+print err(() => onFrame(fun(dt) { }));           // expect: no error

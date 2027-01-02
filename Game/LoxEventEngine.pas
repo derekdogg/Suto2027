@@ -82,6 +82,10 @@ type
     FDispatching: Boolean;
     FRunning: Boolean;
     FGameLoopActive: Boolean;
+    FInGameLoop: Boolean;
+    // The press event of every mouse button still down.
+    FHeldButtons: TList<TPendingEvent>;
+    FMouseX, FMouseY: Integer;     // from the last mouse event
     FOnLog: TLogEvent;
     FOnCheckAbort: TCheckAbortFunc;
     FHeldDispatchIntervalMs: DWORD;
@@ -94,6 +98,7 @@ type
     function GetCallback(Kind: TEventCallbackKind; const ControlName: string): TValue;
     procedure QueueEvent(Kind: TPendingEventKind; const Sender, KeyName: string;
       Btn, X, Y: Integer);
+    procedure ForgetHeldButton(Btn: Integer; const Sender: string);
   public
     constructor Create;
     destructor Destroy; override;
@@ -115,10 +120,11 @@ type
     procedure QueueMouseUp(btn, x, y: Integer; const Sender: string = '');
     procedure QueueMouseMove(x, y: Integer; const Sender: string = '');
     procedure QueueClick(const Sender: string);
-    // Queue a release for every key the engine thinks is held. For focus
-    // loss, when the real key-ups go to another window. Releases go out
-    // in the held list's (sorted) order.
-    procedure ReleaseAllHeldKeys;
+    // Queue a release for every key and mouse button the engine thinks is
+    // held. For focus loss, when the real releases go to another window.
+    // Keys go out in the held list's (sorted) order, then buttons, at the
+    // last mouse position.
+    procedure ReleaseAllHeld;
 
     // Dispatch all pending events via InvokeCallback
     procedure DispatchPendingEvents;
@@ -141,6 +147,9 @@ type
     // True while runGameLoop() is executing. stopGameLoop() clears it to
     // make the loop exit after the current frame.
     property GameLoopActive: Boolean read FGameLoopActive write FGameLoopActive;
+    // True until runGameLoop() returns: stopGameLoop() leaves it set, so that
+    // a second loop can't start inside the first one's last frame.
+    property InGameLoop: Boolean read FInGameLoop write FInGameLoop;
     property OnLog: TLogEvent read FOnLog write FOnLog;
     property OnCheckAbort: TCheckAbortFunc read FOnCheckAbort write FOnCheckAbort;
     // Minimum gap (ms) between repeat onKeyHeld dispatches for a held key.
@@ -197,6 +206,7 @@ begin
   for kind := Low(TEventCallbackKind) to High(TEventCallbackKind) do
     FCallbackSlots[kind] := TObjectDictionary<string, TCallbackSlot>.Create([doOwnsValues]);
   FPending := TList<TPendingEvent>.Create;
+  FHeldButtons := TList<TPendingEvent>.Create;
   FHeldKeys := TStringList.Create;
   FHeldKeys.Sorted := True;
   FHeldKeys.Duplicates := dupIgnore;
@@ -218,6 +228,7 @@ begin
   for kind := Low(TEventCallbackKind) to High(TEventCallbackKind) do
     FCallbackSlots[kind].Free;
   FPending.Free;
+  FHeldButtons.Free;
   FHeldKeys.Free;
   FHeldNextDispatchTick.Free;
   // Don't leave the global pointing at a freed engine (a host may
@@ -254,12 +265,16 @@ begin
   // -> FreeVM. So there is never a live VM holding a pointer into a slot
   // this Reset() is about to free.
   FPending.Clear;
+  FHeldButtons.Clear;
+  FMouseX := 0;
+  FMouseY := 0;
   FHeldKeys.Clear;
   FHeldNextDispatchTick.Clear;
   for kind := Low(TEventCallbackKind) to High(TEventCallbackKind) do
     FCallbackSlots[kind].Clear;  // TObjectDictionary frees owned slots
   FRunning := True;
   FGameLoopActive := False;
+  FInGameLoop := False;
 end;
 
 function TLoxEventEngine.FrameCallback: TValue;
@@ -317,13 +332,29 @@ end;
 procedure TLoxEventEngine.QueueMouseDown(btn, x, y: Integer;
   const Sender: string);
 begin
+  ForgetHeldButton(btn, Sender);
   QueueEvent(pekMouseDown, Sender, '', btn, x, y);
+  FHeldButtons.Add(FPending.Last);
+  FMouseX := x;
+  FMouseY := y;
 end;
 
 procedure TLoxEventEngine.QueueMouseUp(btn, x, y: Integer;
   const Sender: string);
 begin
+  ForgetHeldButton(btn, Sender);
   QueueEvent(pekMouseUp, Sender, '', btn, x, y);
+  FMouseX := x;
+  FMouseY := y;
+end;
+
+procedure TLoxEventEngine.ForgetHeldButton(Btn: Integer; const Sender: string);
+var
+  i: Integer;
+begin
+  for i := FHeldButtons.Count - 1 downto 0 do
+    if (FHeldButtons[i].Btn = Btn) and (FHeldButtons[i].Sender = LowerCase(Sender)) then
+      FHeldButtons.Delete(i);
 end;
 
 procedure TLoxEventEngine.QueueMouseMove(x, y: Integer;
@@ -332,6 +363,8 @@ var
   last: Integer;
   evt: TPendingEvent;
 begin
+  FMouseX := x;
+  FMouseY := y;
   // Coalesce runs of moves: when the event queued just before this one is
   // a move from the same sender, update it in place instead of adding
   // another. WM_MOUSEMOVE can arrive hundreds of times a second and only
@@ -351,15 +384,18 @@ begin
     QueueEvent(pekMouseMove, Sender, '', 0, x, y);
 end;
 
-procedure TLoxEventEngine.ReleaseAllHeldKeys;
+procedure TLoxEventEngine.ReleaseAllHeld;
 var
   keys: TArray<string>;
   key: string;
+  press: TPendingEvent;
 begin
   // Snapshot: QueueKeyUp deletes from FHeldKeys.
   keys := FHeldKeys.ToStringArray;
   for key in keys do
     QueueKeyUp(key);
+  for press in FHeldButtons.ToArray do
+    QueueMouseUp(press.Btn, FMouseX, FMouseY, press.Sender);
 end;
 
 procedure TLoxEventEngine.QueueClick(const Sender: string);

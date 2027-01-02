@@ -1,0 +1,25 @@
+// Losing focus releases held mouse buttons at the last mouse position, also
+// when the press came in the same frame.
+var log = "";
+onMouseDown(fun(b, x, y) { log = log + "down" + str(b) + " "; });
+onMouseUp(fun(b, x, y) { log = log + "up" + str(b) + "@" + str(x) + "," + str(y) + " "; });
+
+simulateMouseDown(0, 5, 6);
+simulateMouseMove(7, 8);
+simulateFocusLost();
+processEvents();
+print log;                        // expect: down0 up0@7,8 
+log = "";
+
+simulateMouseDown(0, 1, 1);
+simulateMouseDown(2, 2, 2);
+processEvents();
+simulateMouseUp(0, 3, 3);
+simulateFocusLost();
+processEvents();
+print log;                        // expect: down0 down2 up0@3,3 up2@3,3 
+log = "";
+
+simulateFocusLost();
+processEvents();
+print strlen(log);                // expect: 0

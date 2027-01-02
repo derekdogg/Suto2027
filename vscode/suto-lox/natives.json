@@ -68,7 +68,7 @@
   "signature": "arrayClear(a)",
   "doc": "/ a.Clear(): removes every element. Returns the array.",
   "source": "Natives/ArrayNatives.pas",
-  "line": 549,
+  "line": 550,
   "gui": false
  },
  {
@@ -77,7 +77,7 @@
   "signature": "arrayContains(a, x)",
   "doc": "/ a.Contains(x): true if some element equals x (==).",
   "source": "Natives/ArrayNatives.pas",
-  "line": 500,
+  "line": 501,
   "gui": false
  },
  {
@@ -86,7 +86,7 @@
   "signature": "arrayCountTrue(array)",
   "doc": "Returns number.\n\nReturns how many elements are truthy (i.e. not false and not nil, matching Lox's if/while convention -- so 0, \"\", and empty containers all count as truthy). Replaces the hand-rolled \"aliveCount\" decrement bookkeeping in Space Invaders (and every future game that tracks enemy remaining counts), which is bug-prone if two code paths both decrement on the same kill.",
   "source": "Natives/ArrayNatives.pas",
-  "line": 442,
+  "line": 443,
   "gui": false
  },
  {
@@ -131,7 +131,7 @@
   "signature": "arrayIndexOf(a, x)",
   "doc": "/ a.IndexOf(x): the first index whose element equals x, or -1.",
   "source": "Natives/ArrayNatives.pas",
-  "line": 511,
+  "line": 512,
   "gui": false
  },
  {
@@ -140,7 +140,7 @@
   "signature": "arrayInsert(a, i, x)",
   "doc": "/ a.Insert(i, x): puts x at index i (0..length), moving later elements up. Returns the array.",
   "source": "Natives/ArrayNatives.pas",
-  "line": 522,
+  "line": 523,
   "gui": false
  },
  {
@@ -194,7 +194,7 @@
   "signature": "arrayReverse(a)",
   "doc": "/ a.Reverse(): reverses the array in place and returns it.",
   "source": "Natives/ArrayNatives.pas",
-  "line": 560,
+  "line": 561,
   "gui": false
  },
  {
@@ -212,7 +212,7 @@
   "signature": "arraySort(a)",
   "doc": "/ a.Sort(): sorts in place, ascending, and returns the array. The elements must be all numbers or all strings. A stable merge sort, so it never calls back into the VM and never allocates VM objects.",
   "source": "Natives/ArrayNatives.pas",
-  "line": 611,
+  "line": 612,
   "gui": false
  },
  {
@@ -642,9 +642,9 @@
   "name": "callWith",
   "arity": 2,
   "signature": "callWith(fn, arg)",
-  "doc": "— invokes fn(arg) and returns its result. Used to verify InvokeCallback works correctly from within a native.",
+  "doc": "— invokes fn(arg) and returns its result. fn must be a function defined in Suto; wrap a native or a record in one: callWith(x => sqrt(x), 9).",
   "source": "Natives/CallbackNatives.pas",
-  "line": 16,
+  "line": 17,
   "gui": false
  },
  {
@@ -1085,7 +1085,7 @@
   "signature": null,
   "doc": "Diagnostic native: reports the refresh rate the engine's dt-snapping logic believes it's running at, i.e. exactly what DisplayRefreshTicks/qpcRefreshPeriod resolves to for the monitor the game window is currently on. Useful to sanity-check against Windows Display Settings when testing on a multi-monitor setup with mixed refresh rates — see the fix note on DisplayRefreshTicks above for the bug this used to have (hwnd=NULL silently ignored which monitor the window was actually on).",
   "source": "Natives/EventNatives.pas",
-  "line": 416,
+  "line": 426,
   "gui": true
  },
  {
@@ -1283,7 +1283,7 @@
   "signature": null,
   "doc": "",
   "source": "Natives/EventNatives.pas",
-  "line": 384,
+  "line": 394,
   "gui": true
  },
  {
@@ -1292,7 +1292,7 @@
   "signature": null,
   "doc": "",
   "source": "Natives/EventNatives.pas",
-  "line": 400,
+  "line": 410,
   "gui": true
  },
  {
@@ -1301,7 +1301,7 @@
   "signature": null,
   "doc": "",
   "source": "Natives/EventNatives.pas",
-  "line": 392,
+  "line": 402,
   "gui": true
  },
  {
@@ -1580,7 +1580,7 @@
   "signature": "hideProgress()",
   "doc": "-- hide the dialog",
   "source": "Natives/ProgressNatives.pas",
-  "line": 647,
+  "line": 650,
   "gui": true
  },
  {
@@ -1634,7 +1634,7 @@
   "signature": "invoke(fn, ...)",
   "doc": "— invokes fn with the remaining arguments. Variadic: first arg is the closure, rest are passed through.",
   "source": "Natives/CallbackNatives.pas",
-  "line": 48,
+  "line": 50,
   "gui": false
  },
  {
@@ -1697,7 +1697,7 @@
   "signature": null,
   "doc": "Diagnostic native: last-measured total onFrame callback time in ms (see FLastCallbackMs above) — the whole script callback including its own drawing work AND present(). Subtract presentGdiMs()+presentFlushMs() to approximate the script's own per-frame cost (drawText/setColor/string concatenation/VM dispatch) in isolation.",
   "source": "Natives/EventNatives.pas",
-  "line": 445,
+  "line": 455,
   "gui": true
  },
  {
@@ -1760,7 +1760,7 @@
   "signature": null,
   "doc": "Diagnostic native: last-measured game-loop-overhead time in ms (see FLastLoopOverheadMs above) — the loop's own per-iteration cost, distinct from and additional to present()'s presentGdiMs()/presentFlushMs().",
   "source": "Natives/EventNatives.pas",
-  "line": 434,
+  "line": 444,
   "gui": true
  },
  {
@@ -1985,7 +1985,7 @@
   "signature": "onClick(\"btnSave\", fun() { ... })",
   "doc": "",
   "source": "Natives/EventNatives.pas",
-  "line": 157,
+  "line": 162,
   "gui": true
  },
  {
@@ -1994,7 +1994,7 @@
   "signature": null,
   "doc": "",
   "source": "Natives/EventNatives.pas",
-  "line": 226,
+  "line": 232,
   "gui": true
  },
  {
@@ -2003,7 +2003,7 @@
   "signature": null,
   "doc": "",
   "source": "Natives/EventNatives.pas",
-  "line": 111,
+  "line": 115,
   "gui": true
  },
  {
@@ -2012,7 +2012,7 @@
   "signature": null,
   "doc": "",
   "source": "Natives/EventNatives.pas",
-  "line": 91,
+  "line": 95,
   "gui": true
  },
  {
@@ -2021,7 +2021,7 @@
   "signature": null,
   "doc": "",
   "source": "Natives/EventNatives.pas",
-  "line": 101,
+  "line": 105,
   "gui": true
  },
  {
@@ -2030,7 +2030,7 @@
   "signature": "onMouseDown(fun(btn,x,y) { ... })",
   "doc": "-- canvas/form default",
   "source": "Natives/EventNatives.pas",
-  "line": 127,
+  "line": 132,
   "gui": true
  },
  {
@@ -2039,7 +2039,7 @@
   "signature": null,
   "doc": "",
   "source": "Natives/EventNatives.pas",
-  "line": 147,
+  "line": 152,
   "gui": true
  },
  {
@@ -2048,7 +2048,7 @@
   "signature": "onMouseUp(at the last mouse position)",
   "doc": ", and the poll state releases",
   "source": "Natives/EventNatives.pas",
-  "line": 137,
+  "line": 142,
   "gui": true
  },
  {
@@ -2255,7 +2255,7 @@
   "signature": null,
   "doc": "",
   "source": "Natives/EventNatives.pas",
-  "line": 174,
+  "line": 180,
   "gui": true
  },
  {
@@ -2336,7 +2336,7 @@
   "signature": null,
   "doc": "",
   "source": "Natives/EventNatives.pas",
-  "line": 450,
+  "line": 460,
   "gui": true
  },
  {
@@ -2453,7 +2453,7 @@
   "signature": "runGameLoop([targetFps])",
   "doc": "Returns nil.",
   "source": "Natives/EventNatives.pas",
-  "line": 455,
+  "line": 465,
   "gui": true
  },
  {
@@ -2660,7 +2660,7 @@
   "signature": null,
   "doc": "--- Natives ---",
   "source": "Natives/ProgressNatives.pas",
-  "line": 619,
+  "line": 622,
   "gui": true
  },
  {
@@ -2750,7 +2750,7 @@
   "signature": "simulateChars(text)",
   "doc": "— inject text into the frame's WM_CHAR stream (what edit boxes read). Canvas-side only: there is no per-character event callback to queue. Use simulateKeyDown for keys that must also fire callbacks/nav edges; its char (if any) is synthesized automatically, so don't ALSO simulateChars the same keystroke.",
   "source": "Natives/EventNatives.pas",
-  "line": 712,
+  "line": 733,
   "gui": true
  },
  {
@@ -2759,7 +2759,7 @@
   "signature": "simulateFocusLost()",
   "doc": "— what the game canvas losing focus does: every held key gets an onKeyReleased and every held mouse button an onMouseUp (at the last mouse position), and the poll state releases them at the next frame edge.",
   "source": "Natives/EventNatives.pas",
-  "line": 727,
+  "line": 748,
   "gui": true
  },
  {
@@ -2768,7 +2768,7 @@
   "signature": null,
   "doc": "",
   "source": "Natives/EventNatives.pas",
-  "line": 627,
+  "line": 648,
   "gui": true
  },
  {
@@ -2777,7 +2777,7 @@
   "signature": null,
   "doc": "",
   "source": "Natives/EventNatives.pas",
-  "line": 642,
+  "line": 663,
   "gui": true
  },
  {
@@ -2786,7 +2786,7 @@
   "signature": null,
   "doc": "",
   "source": "Natives/EventNatives.pas",
-  "line": 657,
+  "line": 678,
   "gui": true
  },
  {
@@ -2795,7 +2795,7 @@
   "signature": null,
   "doc": "",
   "source": "Natives/EventNatives.pas",
-  "line": 691,
+  "line": 712,
   "gui": true
  },
  {
@@ -2804,7 +2804,7 @@
   "signature": null,
   "doc": "",
   "source": "Natives/EventNatives.pas",
-  "line": 674,
+  "line": 695,
   "gui": true
  },
  {
@@ -2912,7 +2912,7 @@
   "signature": null,
   "doc": "",
   "source": "Natives/EventNatives.pas",
-  "line": 235,
+  "line": 244,
   "gui": true
  },
  {

@@ -12,7 +12,8 @@ uses
 // ---- Callback test natives ----
 
 // callWith(fn, arg) — invokes fn(arg) and returns its result.
-// Used to verify InvokeCallback works correctly from within a native.
+// fn must be a function defined in Suto; wrap a native or a record in one:
+// callWith(x => sqrt(x), 9).
 function callWithNative(argCount: integer; args: pValue): TValue;
 var
   ret: TValue;
@@ -27,10 +28,11 @@ begin
   end;
   if not isClosure(args[0]) then
   begin
-    RuntimeError('callWith() first argument must be a function.');
+    RuntimeError('callWith() first argument must be a function defined in Suto.');
     Result := CreateNilValue;
     Exit;
   end;
+  if not TakesArgs(args[0], 1, 'callWith() function') then Exit(CreateNilValue);
 
   callArgs[0] := args[1];
   res := InvokeCallback(args[0], callArgs, ret);
@@ -60,10 +62,11 @@ begin
   end;
   if not isClosure(args[0]) then
   begin
-    RuntimeError('invoke() first argument must be a function.');
+    RuntimeError('invoke() first argument must be a function defined in Suto.');
     Result := CreateNilValue;
     Exit;
   end;
+  if not TakesArgs(args[0], argCount - 1, 'invoke() function') then Exit(CreateNilValue);
 
   SetLength(callArgs, argCount - 1);
   for i := 1 to argCount - 1 do

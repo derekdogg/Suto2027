@@ -963,6 +963,10 @@ function ArgWhole(const v : TValue; const what : string; out n : Integer) : Bool
 // False for anything but a string, and for one with a NUL character, where
 // Windows would cut the path short: "a.txt" + chr(0) + ".png" wrote a.txt.
 function ArgPath(const v : TValue; const fn : string; out path : string) : Boolean;
+// For a native given a callback: reports an error and returns False unless
+// the function takes exactly count parameters. what starts the message, e.g.
+// "onFrame() function".
+function TakesArgs(const closure : TValue; count : Integer; const what : string) : Boolean;
 // The exact remainder of a / b, with the sign of a, as % gives it.
 function FloatRemainder(a, b : Double) : Double;
 function CreateStringValue(const s : AnsiString) : TValue; inline;
@@ -3085,6 +3089,17 @@ begin
   Result := Pos(#0, path) = 0;
   if not Result then
     runtimeError(fn + '() path contains a NUL character.');
+end;
+
+function TakesArgs(const closure : TValue; count : Integer; const what : string) : Boolean;
+var
+  arity : Integer;
+begin
+  arity := pObjClosure(GetObject(closure))^.func^.arity;
+  Result := arity = count;
+  if not Result then
+    runtimeError(Format('%s must take %d parameter%s, but takes %d.',
+      [what, count, Copy('s', 1, Ord(count <> 1)), arity]));
 end;
 
 function CRuntimeFmod(a, b : Double) : Double; cdecl; external 'msvcrt.dll' name 'fmod';
@@ -9748,10 +9763,8 @@ begin
   argCount := Length(args);
 
   // Arity check
-  if argCount <> closurePtr^.func^.arity then
+  if not TakesArgs(closure, argCount, 'The callback') then
   begin
-    runtimeError('InvokeCallback: expected ' + IntToStr(closurePtr^.func^.arity) +
-      ' arguments but got ' + IntToStr(argCount) + '.');
     Result.code := INTERPRET_RUNTIME_ERROR;
     Exit;
   end;
