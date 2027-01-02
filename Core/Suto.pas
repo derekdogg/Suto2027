@@ -4386,7 +4386,7 @@ begin
       else
       begin
         // Return the symbolic enum name as a string (e.g. 'bsSizeable')
-        s := AnsiString(GetEnumName(V.TypeInfo, V.AsOrdinal));
+        s := WideToUtf8(GetEnumName(V.TypeInfo, V.AsOrdinal));
         Result := StringToValue(CreateString(s, MemTracker));
       end;
     end;
@@ -4409,7 +4409,7 @@ begin
         setBitIndex  := bit mod 8;
         if (setData[setByteIndex] and (1 shl setBitIndex)) <> 0 then
         begin
-          s := AnsiString(GetEnumName(baseTypeInfo, bit));
+          s := WideToUtf8(GetEnumName(baseTypeInfo, bit));
           elemStr := CreateString(s, MemTracker);
           EnsureArrayCapacity(arr, VM.MemTracker);
           arr^.Elements[arr^.Count] := StringToValue(elemStr);
