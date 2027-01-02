@@ -490,10 +490,85 @@ begin
     RuntimeError(Name + '() arguments must be numbers.');
 end;
 
+// Whole numbers args[First..]: cells, frames and sizes, where a fraction is
+// more likely a mistake. Labels names them, for the error: 'col,row'.
+function ArgWholes(args: pValue; First: Integer; const Name, Labels: string;
+  out N: array of Integer): Boolean;
+var
+  i: Integer;
+  d: Double;
+begin
+  if not ArgNums(args, First, Length(N), Name) then Exit(False);
+  for i := 0 to High(N) do
+  begin
+    d := GetNumber(args[First + i]);
+    if IsNan(d) or IsInfinite(d) or (Frac(d) <> 0) then
+      Exit(ArgWhole(args[First + i], Name + '() ' + Labels.Split([','])[i], N[i]));
+    N[i] := AsInteger(args[First + i]);
+  end;
+  Result := True;
+end;
+
+// The pixel (args[0], args[1]) to read or write. Games move things by parts of
+// a pixel, so a fraction rounds down: -0.5 is outside, not pixel 0.
+function ArgPixel(args: pValue; const Name: string; out X, Y: Integer): Boolean;
+
+  function Pixel(v: TValue): Integer;
+  begin
+    Result := Floor(EnsureRange(GetNumber(v), Low(Integer), High(Integer)));
+  end;
+
+begin
+  if not ArgNums(args, 0, 2, Name) then Exit(False);
+  Result := not (IsNan(GetNumber(args[0])) or IsNan(GetNumber(args[1])));
+  if Result then
+  begin
+    X := Pixel(args[0]);
+    Y := Pixel(args[1]);
+  end
+  else
+    RuntimeError(Name + '() x and y must be numbers, got nan.');
+end;
+
+// The characters of a UTF-8 string, as code points.
+function TextChars(const S: AnsiString): TArray<Cardinal>;
+var
+  i, n: Integer;
+  w: string;
+begin
+  w := WideText(S);
+  SetLength(Result, Length(w));
+  n := 0;
+  i := 1;
+  while i <= Length(w) do
+  begin
+    Result[n] := Ord(w[i]);
+    if (Result[n] shr 10 = $D800 shr 10) and (i < Length(w)) and
+       (Ord(w[i + 1]) shr 10 = $DC00 shr 10) then
+    begin
+      Inc(i);
+      Result[n] := $10000 + (Result[n] - $D800) shl 10 + (Ord(w[i]) - $DC00);
+    end;
+    Inc(n);
+    Inc(i);
+  end;
+  SetLength(Result, n);
+end;
+
+function CharText(C: Cardinal): string;
+begin
+  if C < $10000 then
+    Result := Char(C)
+  else
+    Result := Char($D800 + (C - $10000) shr 10) + Char($DC00 + (C - $10000) and $3FF);
+end;
+
 // A text scale: whole, 1..MAX_TEXT_SCALE (nan is 1). Larger scales
 // overflowed the layout maths: measureText("abc", 1e308) gave 0.
 const
   MAX_TEXT_SCALE = 256;
+  MAX_FONT_GAP = 8192.0;     // createFont()'s spacing options, in pixels
+  MAX_TEXT_SIZE = 1e6;       // the "width" and "lineHeight" options, in pixels
 
 function TextScale(d: Double): Integer;
 begin
@@ -572,7 +647,8 @@ begin
   begin
     C[i] := AsInteger(args[i]);
     if i < NumXY then
-      if Odd(i) then Dec(C[i], FCameraY) else Dec(C[i], FCameraX);
+      if Odd(i) then C[i] := EnsureRange(Int64(C[i]) - FCameraY, Low(Integer), High(Integer))
+      else C[i] := EnsureRange(Int64(C[i]) - FCameraX, Low(Integer), High(Integer));
   end;
   Result := True;
 end;
@@ -603,30 +679,6 @@ end;
 
 { ---- Draw state natives ---------------------------------------------------- }
 
-// clearCanvas() clears the target to transparent black; clearCanvas(color)
-// and clearCanvas(r, g, b) fill it. A plain store: the clip rectangle,
-// global alpha and blend mode don't apply.
-function clearCanvasNative(argCount: integer; args: pValue): TValue;
-var
-  c: Cardinal;
-  buf: TPixelBuffer;
-begin
-  Result := CreateNilValue;
-  buf := TargetBuf;
-  if FTargetImage <> nil then FTargetImage.Changed;
-  case argCount of
-    0: buf.Clear;
-    1: if ArgColor(args, 0, 'clearCanvas', c) then buf.Clear(Premultiply(c));
-    3:
-      if ArgNums(args, 0, 3, 'clearCanvas') then
-        buf.Clear(Cardinal((AsInteger(args[0]) and $FF) shl 16) or
-          Cardinal((AsInteger(args[1]) and $FF) shl 8) or
-          Cardinal(AsInteger(args[2]) and $FF) or OPAQUE_ALPHA);
-  else
-    RuntimeError('clearCanvas() takes 0, 1 or 3 arguments ([color] or r, g, b).');
-  end;
-end;
-
 function ArgChannels(argCount: integer; args: pValue; const Name: string;
   out ch: array of Integer): Boolean;
 var
@@ -646,6 +698,30 @@ begin
     end;
   end;
   Result := True;
+end;
+
+// clearCanvas() clears the target to transparent black; clearCanvas(color)
+// and clearCanvas(r, g, b) fill it. A plain store: the clip rectangle,
+// global alpha and blend mode don't apply.
+function clearCanvasNative(argCount: integer; args: pValue): TValue;
+var
+  c: Cardinal;
+  buf: TPixelBuffer;
+  ch: array[0..2] of Integer;
+begin
+  Result := CreateNilValue;
+  buf := TargetBuf;
+  if FTargetImage <> nil then FTargetImage.Changed;
+  case argCount of
+    0: buf.Clear;
+    1: if ArgColor(args, 0, 'clearCanvas', c) then buf.Clear(Premultiply(c));
+    3:
+      if ArgChannels(3, args, 'clearCanvas', ch) then
+        buf.Clear(Cardinal(ch[0] shl 16) or Cardinal(ch[1] shl 8) or Cardinal(ch[2]) or
+          OPAQUE_ALPHA);
+  else
+    RuntimeError('clearCanvas() takes 0, 1 or 3 arguments ([color] or r, g, b).');
+  end;
 end;
 
 // setColor(color) | setColor(r, g, b) | setColor(r, g, b, a)
@@ -804,10 +880,8 @@ var
 begin
   Result := CreateNilValue;
   if not CheckArgs(argCount, 2, 2, 'getPixel', 'x, y') then Exit;
-  if not ArgNums(args, 0, 2, 'getPixel') then Exit;
+  if not ArgPixel(args, 'getPixel', x, y) then Exit;
   buf := TargetBuf;
-  x := AsInteger(args[0]);
-  y := AsInteger(args[1]);
   if (x < 0) or (y < 0) or (x >= buf.Width) or (y >= buf.Height) then
     Exit(CreateNumber(-1));
   Result := CreateNumber(PCardinal(buf.ScanLine[y])[x] and $00FFFFFF);
@@ -1063,23 +1137,21 @@ end;
 
 // Pixel rows for createImage: a string of w*h characters, or an array of
 // h strings of w characters. Reports its own errors.
-function ArgPixelRows(v: TValue; W, H: Integer; out S: AnsiString): Boolean;
+function ArgPixelRows(v: TValue; W, H: Integer; out Chars: TArray<Cardinal>): Boolean;
 var
   rows: pObjArray;
-  rowStr: AnsiString;
+  row: TArray<Cardinal>;
   y: Integer;
 begin
   Result := False;
   if isString(v) then
   begin
-    S := ObjStringToAnsiString(pObjString(GetObject(v)));
-    if Length(S) <> W * H then
-    begin
+    Chars := TextChars(ObjStringToAnsiString(pObjString(GetObject(v))));
+    Result := Length(Chars) = W * H;
+    if not Result then
       RuntimeError(Format('createImage() pixel string has %d characters, expected %d (width * height).',
-        [Length(S), W * H]));
-      Exit;
-    end;
-    Exit(True);
+        [Length(Chars), W * H]));
+    Exit;
   end;
   if not isArray(v) then
   begin
@@ -1092,7 +1164,7 @@ begin
     RuntimeError(Format('createImage() has %d pixel rows, expected height %d.', [rows^.Count, H]));
     Exit;
   end;
-  SetLength(S, W * H);
+  SetLength(Chars, W * H);
   for y := 0 to H - 1 do
   begin
     if not isString(rows^.Elements[y]) then
@@ -1100,14 +1172,54 @@ begin
       RuntimeError(Format('createImage() pixel row %d must be a string.', [y]));
       Exit;
     end;
-    rowStr := ObjStringToAnsiString(pObjString(GetObject(rows^.Elements[y])));
-    if Length(rowStr) <> W then
+    row := TextChars(ObjStringToAnsiString(pObjString(GetObject(rows^.Elements[y]))));
+    if Length(row) <> W then
     begin
       RuntimeError(Format('createImage() pixel row %d has %d characters, expected width %d.',
-        [y, Length(rowStr), W]));
+        [y, Length(row), W]));
       Exit;
     end;
-    Move(rowStr[1], S[y * W + 1], W);
+    Move(row[0], Chars[y * W], W * SizeOf(Cardinal));
+  end;
+  Result := True;
+end;
+
+// The palette dictionary of createImage as premultiplied colours by character.
+// Reports its own errors.
+function ArgPalette(v: TValue; Palette: TDictionary<Cardinal, Cardinal>): Boolean;
+var
+  dict: pObjDictionary;
+  e: pDictEntry;
+  i: Integer;
+  key: TArray<Cardinal>;
+  c: Cardinal;
+begin
+  Result := False;
+  if not isDictionary(v) then
+  begin
+    RuntimeError('createImage() palette must be a dictionary of character -> color.');
+    Exit;
+  end;
+  dict := pObjDictionary(GetObject(v));
+  e := dict^.Entries;
+  for i := 0 to dict^.Capacity - 1 do
+  begin
+    if e^.occupied and not e^.tombstone then
+    begin
+      if not isString(e^.key) then
+      begin
+        RuntimeError('createImage() palette keys must be 1-character strings.');
+        Exit;
+      end;
+      key := TextChars(ObjStringToAnsiString(pObjString(GetObject(e^.key))));
+      if (Length(key) <> 1) or not ValueToARGB(e^.value, c) then
+      begin
+        RuntimeError('createImage() palette entries must map a 1-character string to a color.');
+        Exit;
+      end;
+      Palette.AddOrSetValue(key[0], Premultiply(c));
+    end;
+    Inc(e);
   end;
   Result := True;
 end;
@@ -1118,17 +1230,11 @@ end;
 function createImageNative(argCount: integer; args: pValue): TValue;
 var
   w, h, i: Integer;
-  s: AnsiString;
+  chars: TArray<Cardinal>;
   img: TGfxImage;
   p: PCardinal;
-  pal: array[AnsiChar] of Cardinal;
-  palSet: array[AnsiChar] of Boolean;
-  dict: pObjDictionary;
-  e: pDictEntry;
-  key: AnsiString;
-  bad: string;
-  c: Cardinal;
-  ch: AnsiChar;
+  palette: TDictionary<Cardinal, Cardinal>;
+  last, color: Cardinal;
 begin
   Result := CreateNilValue;
   if not CheckArgs(argCount, 2, 4, 'createImage', 'w, h [, pixels [, palette]]') then Exit;
@@ -1140,64 +1246,83 @@ begin
     Exit;
   end;
   if argCount >= 3 then
-    if not ArgPixelRows(args[2], w, h, s) then Exit;
-  FillChar(palSet, SizeOf(palSet), 0);
-  if argCount = 4 then
-  begin
-    if not isDictionary(args[3]) then
-    begin
-      RuntimeError('createImage() palette must be a dictionary of character -> color.');
-      Exit;
-    end;
-    dict := pObjDictionary(GetObject(args[3]));
-    e := dict^.Entries;
-    for i := 0 to dict^.Capacity - 1 do
-    begin
-      if e^.occupied and not e^.tombstone then
-      begin
-        if not isString(e^.key) then
-        begin
-          RuntimeError('createImage() palette keys must be 1-character strings.');
-          Exit;
-        end;
-        key := ObjStringToAnsiString(pObjString(GetObject(e^.key)));
-        if (Length(key) <> 1) or not ValueToARGB(e^.value, c) then
-        begin
-          RuntimeError('createImage() palette entries must map a 1-character string to a color.');
-          Exit;
-        end;
-        pal[key[1]] := Premultiply(c);
-        palSet[key[1]] := True;
-      end;
-      Inc(e);
-    end;
-  end;
-  img := TGfxImage.Create(w, h);
-  if argCount >= 3 then
-  begin
+    if not ArgPixelRows(args[2], w, h, chars) then Exit;
+  img := nil;
+  palette := TDictionary<Cardinal, Cardinal>.Create;
+  try
+    if argCount = 4 then
+      if not ArgPalette(args[3], palette) then Exit;
+    img := TGfxImage.Create(w, h);
     p := PCardinal(img.Buf.Bits);
-    for i := 1 to w * h do
+    last := Ord('.');
+    color := FPenPixel;
+    for i := 0 to High(chars) do
     begin
-      ch := s[i];
-      if ch <> '.' then
-        if argCount = 4 then
+      if chars[i] <> Ord('.') then
+      begin
+        // Neighbours are mostly the same character: look each run up once.
+        if (argCount = 4) and (chars[i] <> last) then
         begin
-          if not palSet[ch] then
+          if not palette.TryGetValue(chars[i], color) then
           begin
-            img.Free;
-            // The whole character, not its first byte.
-            bad := Utf8BytesToWide(@s[i], Min(4, Length(s) - i + 1));
-            RuntimeError('createImage() character ''' + Copy(bad, 1, 1 + Ord((bad[1] >= #$D800) and (bad[1] <= #$DBFF))) + ''' is not in the palette.');
+            FreeAndNil(img);
+            RuntimeError('createImage() character ''' + CharText(chars[i]) + ''' is not in the palette.');
             Exit;
           end;
-          p^ := pal[ch];
-        end
-        else
-          p^ := FPenPixel;
+          last := chars[i];
+        end;
+        p^ := color;
+      end;
       Inc(p);
     end;
+  finally
+    palette.Free;
   end;
   Result := NewImageValue(img);
+end;
+
+// The palette of a PNG as premultiplied pixels, or False if it has none.
+// TPngImage leaves out the palette's transparency, and its Pixels reads the
+// wrong entries from 2-bit files.
+function ReadPalette(Png: TPngImage; out Pal: array of Cardinal): Boolean;
+var
+  i, j: Integer;
+  a: Cardinal;
+  colors, alphas: TChunk;
+  rgb: PByte;
+begin
+  Result := Png.Header.ColorType = COLOR_PALETTE;
+  if not Result then Exit;
+  colors := nil;
+  alphas := nil;
+  for i := 0 to Png.Chunks.Count - 1 do
+    if Png.Chunks.Item[i] is TChunkPLTE then colors := Png.Chunks.Item[i]
+    else if Png.Chunks.Item[i] is TChunkTRNS then alphas := Png.Chunks.Item[i];
+  for i := 0 to High(Pal) do
+  begin
+    Pal[i] := OPAQUE_ALPHA;      // an entry the file doesn't have: black
+    if (colors = nil) or (i * 3 + 2 >= Integer(colors.DataSize)) then Continue;
+    a := 255;
+    if (alphas <> nil) and (i < Integer(alphas.DataSize)) then
+      a := PByte(alphas.Data)[i];
+    rgb := PByte(colors.Data);
+    j := i * 3;
+    // GammaTable is the file's gamma correction, which Pixels applies too.
+    Pal[i] := Premultiply((a shl 24) or (Cardinal(Png.GammaTable[rgb[j]]) shl 16) or
+      (Cardinal(Png.GammaTable[rgb[j + 1]]) shl 8) or Png.GammaTable[rgb[j + 2]]);
+  end;
+end;
+
+// The palette index of pixel X of a row. TPngImage keeps rows of 1, 4 or 8
+// bits a pixel, and stores 2-bit ones as 4.
+function PaletteIndex(Row: PByte; X, BitDepth: Integer): Integer;
+begin
+  case BitDepth of
+    1: Result := (Row[X shr 3] shr (7 - X and 7)) and 1;
+    2, 4: Result := (Row[X shr 1] shr (4 * (1 - X and 1))) and 15;
+  else
+    Result := Row[X];
+  end;
 end;
 
 // Load a PNG (or a region of it) with its alpha channel, premultiplied.
@@ -1210,6 +1335,9 @@ var
   alphaScan: PByteArray;
   c: TColor;
   a: Cardinal;
+  pal: array[0..255] of Cardinal;
+  hasPal: Boolean;
+  palRow: PByte;
 begin
   Result := nil;
   ErrMsg := '';
@@ -1245,16 +1373,23 @@ begin
         [sx, sy, sw, sh, png.Width, png.Height]);
       Exit;
     end;
+    hasPal := ReadPalette(png, pal);
     Result := TGfxImage.Create(sw, sh);
     for y := 0 to sh - 1 do
     begin
       row := Result.Buf.ScanLine[y];
+      palRow := PByte(png.Scanline[sy + y]);
       if png.TransparencyMode = ptmPartial then
         alphaScan := PByteArray(png.AlphaScanline[sy + y])
       else
         alphaScan := nil;
       for x := 0 to sw - 1 do
       begin
+        if hasPal then
+        begin
+          row[x] := pal[PaletteIndex(palRow, sx + x, png.Header.BitDepth)];
+          Continue;
+        end;
         c := png.Pixels[sx + x, sy + y]; // TColor: $00BBGGRR
         if alphaScan <> nil then
           a := alphaScan[sx + x]
@@ -1277,6 +1412,7 @@ function loadImageNative(argCount: integer; args: pValue): TValue;
 var
   path, err: string;
   img: TGfxImage;
+  n: array[0..3] of Integer;
 begin
   Result := CreateNilValue;
   if (argCount <> 1) and (argCount <> 5) then
@@ -1288,9 +1424,8 @@ begin
   path := ResolveScriptRelativePath(path);
   if argCount = 5 then
   begin
-    if not ArgNums(args, 1, 4, 'loadImage') then Exit;
-    img := LoadPng(path, AsInteger(args[1]),
-      AsInteger(args[2]), AsInteger(args[3]), AsInteger(args[4]), True, err);
+    if not ArgWholes(args, 1, 'loadImage', 'x,y,w,h', n) then Exit;
+    img := LoadPng(path, n[0], n[1], n[2], n[3], True, err);
   end
   else
     img := LoadPng(path, 0, 0, 0, 0, False, err);
@@ -1301,6 +1436,12 @@ begin
   end;
   Result := NewImageValue(img);
 end;
+
+const
+  // Larger scales would overflow the 32-bit sizes the blits work with.
+  MAX_IMAGE_SCALE = 65536;
+  // Further off than the largest image (8192 pixels) at the largest scale.
+  FAR_AWAY = 1e9;
 
 function CheckNotTarget(Img: TGfxImage; const Name: string): Boolean;
 begin
@@ -1327,17 +1468,19 @@ end;
 function drawImageScaledNative(argCount: integer; args: pValue): TValue;
 var
   img: TGfxImage;
+  n: array[0..0] of Integer;
   scale: Integer;
 begin
   Result := CreateNilValue;
   if not CheckArgs(argCount, 4, 4, 'drawImageScaled', 'image, x, y, scale') then Exit;
   if not ArgImage(args, 0, 'drawImageScaled', img) then Exit;
   if not ArgNums(args, 1, 3, 'drawImageScaled') then Exit;
+  if not ArgWholes(args, 3, 'drawImageScaled', 'scale', n) then Exit;
   if not CheckNotTarget(img, 'drawImageScaled') then Exit;
-  scale := AsInteger(args[3]);
-  if scale < 1 then
+  scale := n[0];
+  if (scale < 1) or (scale > MAX_IMAGE_SCALE) then
   begin
-    RuntimeError('drawImageScaled() scale must be >= 1.');
+    RuntimeError(Format('drawImageScaled() scale must be from 1 to %d.', [MAX_IMAGE_SCALE]));
     Exit;
   end;
   BlitScaled(CurRaster, img.Buf, img.RX, img.RY, img.W, img.H,
@@ -1350,15 +1493,17 @@ end;
 function drawImageRotatedNative(argCount: integer; args: pValue): TValue;
 var
   img: TGfxImage;
+  scale: Integer;
 begin
   Result := CreateNilValue;
   if not CheckArgs(argCount, 5, 5, 'drawImageRotated', 'image, x, y, scale, angle') then Exit;
   if not ArgImage(args, 0, 'drawImageRotated', img) then Exit;
   if not ArgNums(args, 1, 4, 'drawImageRotated') then Exit;
   if not CheckNotTarget(img, 'drawImageRotated') then Exit;
+  scale := EnsureRange(AsInteger(args[3]), 1, MAX_IMAGE_SCALE);
   BlitTransformed(CurRaster, img.Buf, img.RX, img.RY, img.W, img.H,
     AsInteger(args[1]) - FCameraX, AsInteger(args[2]) - FCameraY,
-    Max(1, AsInteger(args[3])), Max(1, AsInteger(args[3])), GetNumber(args[4]),
+    scale, scale, GetNumber(args[4]),
     img.W / 2.0, img.H / 2.0, CurBlit);
 end;
 
@@ -1400,10 +1545,43 @@ end;
 function OptNumber(const Name: string; const Key: AnsiString; v: TValue; out N: Double): Boolean;
 begin
   Result := isNumber(v);
-  if Result then
-    N := GetNumber(v)
-  else
+  if not Result then
+  begin
     RuntimeError(Name + '() option "' + WideText(Key) + '" must be a number.');
+    Exit;
+  end;
+  N := GetNumber(v);
+  Result := not (IsNan(N) or IsInfinite(N));
+  if not Result then
+    RuntimeError(Name + '() option "' + WideText(Key) + '" must be a finite number, got ' + ValueToStr(v) + '.');
+end;
+
+// x and y of a draw with options.
+function ArgDrawPos(args: pValue; First: Integer; const Name: string;
+  out X, Y: Double): Boolean;
+begin
+  if not ArgNums(args, First, 2, Name) then Exit(False);
+  X := GetNumber(args[First]);
+  Y := GetNumber(args[First + 1]);
+  Result := not (IsNan(X) or IsInfinite(X) or IsNan(Y) or IsInfinite(Y));
+  if Result then
+  begin
+    X := X - FCameraX;
+    Y := Y - FCameraY;
+  end
+  else
+    RuntimeError(Name + '() x and y must be finite numbers.');
+end;
+
+function OptScale(const Name: string; const Key: AnsiString; v: TValue; out N: Double): Boolean;
+begin
+  Result := OptNumber(Name, Key, v, N);
+  if Result and (Abs(N) > MAX_IMAGE_SCALE) then
+  begin
+    RuntimeError(Format('%s() option "%s" must be from -%d to %d.',
+      [Name, WideText(Key), MAX_IMAGE_SCALE, MAX_IMAGE_SCALE]));
+    Result := False;
+  end;
 end;
 
 function OptBool(const Name: string; const Key: AnsiString; v: TValue; out B: Boolean): Boolean;
@@ -1425,7 +1603,8 @@ begin
 end;
 
 // Reads an options dictionary into O (which holds the defaults). Origin
-// may be a number pair (originX/originY) or origin: "center".
+// may be a number pair (originX/originY) or origin: "center". scaleX, scaleY,
+// originX and originY win over scale and origin, in whichever order they come.
 function ParseDrawOpts(v: TValue; Img: TGfxImage; const Name: string;
   var O: TDrawOpts): Boolean;
 var
@@ -1435,9 +1614,12 @@ var
   key, s: AnsiString;
   n: Double;
   c: Cardinal;
+  ownScaleX, ownScaleY, ownOriginX, ownOriginY: Boolean;
 begin
   Result := False;
   if isNil(v) then Exit(True);
+  ownScaleX := False; ownScaleY := False;
+  ownOriginX := False; ownOriginY := False;
   if not isDictionary(v) then
   begin
     RuntimeError(Name + '() options must be a dictionary.');
@@ -1452,16 +1634,19 @@ begin
       key := KeyName(e^.key);
       if key = 'scale' then
       begin
-        if not OptNumber(Name, key, e^.value, n) then Exit;
-        O.ScaleX := n; O.ScaleY := n;
+        if not OptScale(Name, key, e^.value, n) then Exit;
+        if not ownScaleX then O.ScaleX := n;
+        if not ownScaleY then O.ScaleY := n;
       end
       else if key = 'scaleX' then
       begin
-        if not OptNumber(Name, key, e^.value, O.ScaleX) then Exit;
+        if not OptScale(Name, key, e^.value, O.ScaleX) then Exit;
+        ownScaleX := True;
       end
       else if key = 'scaleY' then
       begin
-        if not OptNumber(Name, key, e^.value, O.ScaleY) then Exit;
+        if not OptScale(Name, key, e^.value, O.ScaleY) then Exit;
+        ownScaleY := True;
       end
       else if key = 'angle' then
       begin
@@ -1470,10 +1655,12 @@ begin
       else if key = 'originX' then
       begin
         if not OptNumber(Name, key, e^.value, O.OriginX) then Exit;
+        ownOriginX := True;
       end
       else if key = 'originY' then
       begin
         if not OptNumber(Name, key, e^.value, O.OriginY) then Exit;
+        ownOriginY := True;
       end
       else if key = 'origin' then
       begin
@@ -1482,8 +1669,8 @@ begin
           RuntimeError(Name + '() option "origin" must be "center" (or use originX/originY).');
           Exit;
         end;
-        O.OriginX := Img.W / 2.0;
-        O.OriginY := Img.H / 2.0;
+        if not ownOriginX then O.OriginX := Img.W / 2.0;
+        if not ownOriginY then O.OriginY := Img.H / 2.0;
       end
       else if key = 'flipX' then
       begin
@@ -1496,7 +1683,7 @@ begin
       else if key = 'alpha' then
       begin
         if not OptNumber(Name, key, e^.value, n) then Exit;
-        O.Alpha := EnsureRange(Round(n), 0, 255);
+        O.Alpha := Round(EnsureRange(n, 0.0, 255.0));
       end
       else if key = 'tint' then
       begin
@@ -1535,6 +1722,7 @@ var
   blt: TBlit;
   sx, sy, ax, ay, ox, oy: Double;
   dw, dh, dx, dy: Integer;
+  left, top: Double;
 begin
   sx := O.ScaleX;
   sy := O.ScaleY;
@@ -1547,10 +1735,15 @@ begin
   begin
     // No rotation: the origin lands at (X, Y). A mirrored axis mirrors
     // around the origin, so its box extends the other way.
-    if sx > 0 then dx := Round(X - O.OriginX * ax)
-    else dx := Round(X - (Img.W - O.OriginX) * ax);
-    if sy > 0 then dy := Round(Y - O.OriginY * ay)
-    else dy := Round(Y - (Img.H - O.OriginY) * ay);
+    if sx > 0 then left := X - O.OriginX * ax
+    else left := X - (Img.W - O.OriginX) * ax;
+    if sy > 0 then top := Y - O.OriginY * ay
+    else top := Y - (Img.H - O.OriginY) * ay;
+    // Far outside any target: nothing to draw, and it may not fit an Integer.
+    if (left > FAR_AWAY) or (left < -FAR_AWAY) or (top > FAR_AWAY) or (top < -FAR_AWAY) then
+      Exit;
+    dx := Round(left);
+    dy := Round(top);
     if (ax = 1) and (ay = 1) then
       Blit(CurRaster, Img.Buf, Img.RX, Img.RY, Img.W, Img.H, dx, dy, blt,
         Img.Opaque)
@@ -1562,6 +1755,7 @@ begin
     end;
     Exit;
   end;
+  if (Abs(X) > FAR_AWAY) or (Abs(Y) > FAR_AWAY) then Exit;
   // Rotated: a negative scale mirrors around the origin, so the origin
   // moves to the matching point of the mirrored picture.
   ox := O.OriginX;
@@ -1576,16 +1770,17 @@ function drawImageExNative(argCount: integer; args: pValue): TValue;
 var
   img: TGfxImage;
   o: TDrawOpts;
+  x, y: Double;
 begin
   Result := CreateNilValue;
   if not CheckArgs(argCount, 3, 4, 'drawImageEx', 'image, x, y [, options]') then Exit;
   if not ArgImage(args, 0, 'drawImageEx', img) then Exit;
-  if not ArgNums(args, 1, 2, 'drawImageEx') then Exit;
+  if not ArgDrawPos(args, 1, 'drawImageEx', x, y) then Exit;
   if not CheckNotTarget(img, 'drawImageEx') then Exit;
   o := DefaultDrawOpts;
   if argCount = 4 then
     if not ParseDrawOpts(args[3], img, 'drawImageEx', o) then Exit;
-  DrawImageWithOpts(img, GetNumber(args[1]) - FCameraX, GetNumber(args[2]) - FCameraY, o);
+  DrawImageWithOpts(img, x, y, o);
 end;
 
 { drawNineSlice(img, x, y, w, h, left, top, right, bottom) ------------------ }
@@ -1600,6 +1795,7 @@ var
   ras: TRaster;
   blt: TBlit;
   sxs, dxs, sws, dws, sys, dys, shs, dhs: array[0..2] of Integer;
+  n: array[0..3] of Integer;
   i, j: Integer;
 begin
   Result := CreateNilValue;
@@ -1607,15 +1803,22 @@ begin
     'image, x, y, w, h, left, top, right, bottom') then Exit;
   if not ArgImage(args, 0, 'drawNineSlice', img) then Exit;
   if not ArgNums(args, 1, 8, 'drawNineSlice') then Exit;
+  if not ArgWholes(args, 5, 'drawNineSlice', 'left,top,right,bottom', n) then Exit;
+  for i := 1 to 4 do
+    if IsNan(GetNumber(args[i])) then
+    begin
+      RuntimeError('drawNineSlice() x, y, w and h must be numbers, got nan.');
+      Exit;
+    end;
   if not CheckNotTarget(img, 'drawNineSlice') then Exit;
   x := AsInteger(args[1]) - FCameraX;
   y := AsInteger(args[2]) - FCameraY;
   w := AsInteger(args[3]);
   h := AsInteger(args[4]);
-  l := AsInteger(args[5]);
-  t := AsInteger(args[6]);
-  r := AsInteger(args[7]);
-  b := AsInteger(args[8]);
+  l := n[0];
+  t := n[1];
+  r := n[2];
+  b := n[3];
   if (l < 0) or (t < 0) or (r < 0) or (b < 0) or
      (l > img.W - r) or (t > img.H - b) then
   begin
@@ -1708,10 +1911,8 @@ var
 begin
   Result := CreateNilValue;
   if not CheckArgs(argCount, 2, 2, 'getPixel', 'x, y') then Exit;
-  if not ArgNums(args, 0, 2, 'getPixel') then Exit;
+  if not ArgPixel(args, 'getPixel', x, y) then Exit;
   img := ImgOf(instance);
-  x := AsInteger(args[0]);
-  y := AsInteger(args[1]);
   if (x < 0) or (y < 0) or (x >= img.W) or (y >= img.H) then Exit;
   Result := ARGBToValue(Unpremultiply(PCardinal(img.Buf.ScanLine[img.RY + y])[img.RX + x]));
 end;
@@ -1726,11 +1927,9 @@ var
 begin
   Result := CreateNilValue;
   if not CheckArgs(argCount, 3, 3, 'setPixel', 'x, y, color') then Exit;
-  if not ArgNums(args, 0, 2, 'setPixel') then Exit;
+  if not ArgPixel(args, 'setPixel', x, y) then Exit;
   if not ArgColor(args, 2, 'setPixel', c) then Exit;
   img := ImgOf(instance);
-  x := AsInteger(args[0]);
-  y := AsInteger(args[1]);
   if (x < 0) or (y < 0) or (x >= img.W) or (y >= img.H) then Exit;
   PCardinal(img.Buf.ScanLine[img.RY + y])[img.RX + x] := Premultiply(c);
   img.Changed;
@@ -1784,15 +1983,16 @@ function Image_region(instance: Pointer; argCount: integer; args: pValue): TValu
 var
   img: TGfxImage;
   x, y, w, h: Integer;
+  n: array[0..3] of Integer;
 begin
   Result := CreateNilValue;
   if not CheckArgs(argCount, 4, 4, 'region', 'x, y, w, h') then Exit;
-  if not ArgNums(args, 0, 4, 'region') then Exit;
+  if not ArgWholes(args, 0, 'region', 'x,y,w,h', n) then Exit;
   img := ImgOf(instance);
-  x := AsInteger(args[0]);
-  y := AsInteger(args[1]);
-  w := AsInteger(args[2]);
-  h := AsInteger(args[3]);
+  x := n[0];
+  y := n[1];
+  w := n[2];
+  h := n[3];
   if (w <= 0) or (h <= 0) or (x < 0) or (y < 0) or
      (w > img.W - x) or (h > img.H - y) then
   begin
@@ -1929,14 +2129,15 @@ function Tilemap_set(instance: Pointer; argCount: integer; args: pValue): TValue
 var
   m: TGfxTilemap;
   c, r, idx: Integer;
+  n: array[0..1] of Integer;
   img: TGfxImage;
 begin
   Result := CreateNilValue;
   if not CheckArgs(argCount, 3, 3, 'set', 'col, row, tile') then Exit;
-  if not ArgNums(args, 0, 2, 'set') then Exit;
+  if not ArgWholes(args, 0, 'set', 'col,row', n) then Exit;
   m := MapOf(instance);
-  c := AsInteger(args[0]);
-  r := AsInteger(args[1]);
+  c := n[0];
+  r := n[1];
   if (c < 0) or (c >= m.Cols) or (r < 0) or (r >= m.Rows) then
   begin
     RuntimeError(Format('set() cell (%d, %d) is outside the %dx%d tilemap.', [c, r, m.Cols, m.Rows]));
@@ -1953,13 +2154,14 @@ function Tilemap_get(instance: Pointer; argCount: integer; args: pValue): TValue
 var
   m: TGfxTilemap;
   c, r: Integer;
+  n: array[0..1] of Integer;
 begin
   Result := CreateNilValue;
   if not CheckArgs(argCount, 2, 2, 'get', 'col, row') then Exit;
-  if not ArgNums(args, 0, 2, 'get') then Exit;
+  if not ArgWholes(args, 0, 'get', 'col,row', n) then Exit;
   m := MapOf(instance);
-  c := AsInteger(args[0]);
-  r := AsInteger(args[1]);
+  c := n[0];
+  r := n[1];
   if (c >= 0) and (c < m.Cols) and (r >= 0) and (r < m.Rows) then
     Result := TileValue(m, m.Cells[r * m.Cols + c]);
 end;
@@ -1969,17 +2171,18 @@ function Tilemap_fill(instance: Pointer; argCount: integer; args: pValue): TValu
 var
   m: TGfxTilemap;
   c0, r0, c1, r1, c, r, idx: Integer;
+  n: array[0..3] of Integer;
   img: TGfxImage;
 begin
   Result := CreateNilValue;
   if not CheckArgs(argCount, 5, 5, 'fill', 'c0, r0, c1, r1, tile') then Exit;
-  if not ArgNums(args, 0, 4, 'fill') then Exit;
+  if not ArgWholes(args, 0, 'fill', 'c0,r0,c1,r1', n) then Exit;
   m := MapOf(instance);
   if not ArgTile(args[4], 'fill', img) then Exit;
-  c0 := Max(0, Min(AsInteger(args[0]), AsInteger(args[2])));
-  c1 := Min(m.Cols - 1, Max(AsInteger(args[0]), AsInteger(args[2])));
-  r0 := Max(0, Min(AsInteger(args[1]), AsInteger(args[3])));
-  r1 := Min(m.Rows - 1, Max(AsInteger(args[1]), AsInteger(args[3])));
+  c0 := Max(0, Min(n[0], n[2]));
+  c1 := Min(m.Cols - 1, Max(n[0], n[2]));
+  r0 := Max(0, Min(n[1], n[3]));
+  r1 := Min(m.Rows - 1, Max(n[1], n[3]));
   idx := m.AddUse(img);
   for r := r0 to r1 do
     for c := c0 to c1 do
@@ -1991,14 +2194,14 @@ end;
 function Tilemap_tileAt(instance: Pointer; argCount: integer; args: pValue): TValue;
 var
   m: TGfxTilemap;
-  c, r: Integer;
+  px, py, c, r: Integer;
 begin
   Result := CreateNilValue;
   if not CheckArgs(argCount, 2, 2, 'tileAt', 'px, py') then Exit;
-  if not ArgNums(args, 0, 2, 'tileAt') then Exit;
+  if not ArgPixel(args, 'tileAt', px, py) then Exit;
   m := MapOf(instance);
-  c := Floor(GetNumber(args[0]) / m.TileW);
-  r := Floor(GetNumber(args[1]) / m.TileH);
+  c := FloorDiv(px, m.TileW);
+  r := FloorDiv(py, m.TileH);
   if (c >= 0) and (c < m.Cols) and (r >= 0) and (r < m.Rows) then
     Result := TileValue(m, m.Cells[r * m.Cols + c]);
 end;
@@ -2143,9 +2346,9 @@ end;
 
 function TGfxAnim.Step: Int64;
 begin
-  // A tiny epsilon so time = k / fps lands on frame k despite rounding.
-  Result := Floor(Time * Fps + 1e-9);
-  if Result < 0 then Result := 0;
+  // A tiny epsilon so time = k / fps lands on frame k despite rounding. The
+  // limit keeps a very long time in range.
+  Result := Trunc(EnsureRange(Time * Fps + 1e-9, 0.0, 9e15));
 end;
 
 function TGfxAnim.Index: Integer;
@@ -2217,18 +2420,27 @@ var
   img: TGfxImage;
   sh: TGfxSheet;
   fw, fh, margin, spacing, cols, rows: Integer;
+  size, gap: array[0..1] of Integer;
+  one: array[0..0] of Integer;
 begin
   Result := CreateNilValue;
   if not CheckArgs(argCount, 3, 5, 'createSpriteSheet',
     'image, frameW, frameH [, margin [, spacing]]') then Exit;
   if not ArgImage(args, 0, 'createSpriteSheet', img) then Exit;
-  if not ArgNums(args, 1, argCount - 1, 'createSpriteSheet') then Exit;
-  fw := AsInteger(args[1]);
-  fh := AsInteger(args[2]);
-  margin := 0;
-  spacing := 0;
-  if argCount >= 4 then margin := AsInteger(args[3]);
-  if argCount >= 5 then spacing := AsInteger(args[4]);
+  if not ArgWholes(args, 1, 'createSpriteSheet', 'frameW,frameH', size) then Exit;
+  gap[0] := 0;
+  gap[1] := 0;
+  if argCount = 4 then
+  begin
+    if not ArgWholes(args, 3, 'createSpriteSheet', 'margin', one) then Exit;
+    gap[0] := one[0];
+  end
+  else if argCount = 5 then
+    if not ArgWholes(args, 3, 'createSpriteSheet', 'margin,spacing', gap) then Exit;
+  fw := size[0];
+  fh := size[1];
+  margin := gap[0];
+  spacing := gap[1];
   if (fw <= 0) or (fh <= 0) or (margin < 0) or (spacing < 0) then
   begin
     RuntimeError('createSpriteSheet() frame size must be positive and margin/spacing >= 0.');
@@ -2261,13 +2473,15 @@ function ArgFrameIndex(Sh: TGfxSheet; argCount, Idx: Integer; args: pValue;
   const Name: string; out I: Integer): Boolean;
 var
   c, r: Integer;
+  cell: array[0..1] of Integer;
+  one: array[0..0] of Integer;
 begin
   Result := False;
-  if not ArgNums(args, Idx, argCount - Idx, Name) then Exit;
   if argCount - Idx = 2 then
   begin
-    c := AsInteger(args[Idx]);
-    r := AsInteger(args[Idx + 1]);
+    if not ArgWholes(args, Idx, Name, 'col,row', cell) then Exit;
+    c := cell[0];
+    r := cell[1];
     if (c < 0) or (c >= Sh.Cols) or (r < 0) or (r >= Sh.Rows) then
     begin
       RuntimeError(Format('%s() frame (%d, %d) is outside the %dx%d sheet.',
@@ -2278,7 +2492,8 @@ begin
   end
   else
   begin
-    I := AsInteger(args[Idx]);
+    if not ArgWholes(args, Idx, Name, 'index', one) then Exit;
+    I := one[0];
     if (I < 0) or (I >= Sh.Count) then
     begin
       RuntimeError(Format('%s() frame %d is outside 0..%d.', [Name, I, Sh.Count - 1]));
@@ -2347,6 +2562,18 @@ begin
   end;
 end;
 
+function ArgFps(v: TValue; const Name: string; out Fps: Double): Boolean;
+begin
+  Fps := GetNumber(v);
+  Result := False;
+  if not (Fps > 0) then   // nan too
+    RuntimeError(Name + '() fps must be > 0.')
+  else if IsInfinite(Fps) then
+    RuntimeError(Name + '() fps must be a finite number.')
+  else
+    Result := True;
+end;
+
 function NewAnim(const Frames: array of TGfxImage; Fps: Double; Mode: TAnimMode): TValue;
 var
   a: TGfxAnim;
@@ -2378,6 +2605,7 @@ var
   fps: Double;
   mode: TAnimMode;
   i, first, last, n: Integer;
+  ends: array[0..1] of Integer;
 begin
   Result := CreateNilValue;
   if not CheckArgs(argCount, 2, 5, 'createAnimation',
@@ -2388,12 +2616,7 @@ begin
     Exit;
   end;
   if not ArgNums(args, 1, 1, 'createAnimation') then Exit;
-  fps := GetNumber(args[1]);
-  if fps <= 0 then
-  begin
-    RuntimeError('createAnimation() fps must be > 0.');
-    Exit;
-  end;
+  if not ArgFps(args[1], 'createAnimation', fps) then Exit;
   mode := amLoop;
   if argCount >= 3 then
     if not ParseAnimMode(args[2], 'createAnimation', mode) then Exit;
@@ -2403,9 +2626,9 @@ begin
     last := sh.Count - 1;
     if argCount = 5 then
     begin
-      if not ArgNums(args, 3, 2, 'createAnimation') then Exit;
-      first := AsInteger(args[3]);
-      last := AsInteger(args[4]);
+      if not ArgWholes(args, 3, 'createAnimation', 'first,last', ends) then Exit;
+      first := ends[0];
+      last := ends[1];
       if (first < 0) or (last < 0) or (first >= sh.Count) or (last >= sh.Count) then
       begin
         RuntimeError(Format('createAnimation() frames %d..%d must be inside 0..%d.',
@@ -2452,13 +2675,20 @@ end;
 function Anim_update(instance: Pointer; argCount: integer; args: pValue): TValue;
 var
   a: TGfxAnim;
+  dt: Double;
 begin
   Result := CreateNilValue;
   if not CheckArgs(argCount, 1, 1, 'update', 'dt') then Exit;
   if not ArgNums(args, 0, 1, 'update') then Exit;
+  dt := GetNumber(args[0]);
+  if IsNan(dt) or IsInfinite(dt) then
+  begin
+    RuntimeError('update() dt must be a finite number.');
+    Exit;
+  end;
   a := AnimOf(instance);
   if a.Playing then
-    a.Time := a.Time + GetNumber(args[0]);
+    a.Time := a.Time + dt;
 end;
 
 function Anim_frame(instance: Pointer; argCount: integer; args: pValue): TValue;
@@ -2479,12 +2709,13 @@ function Anim_setIndex(instance: Pointer; argCount: integer; args: pValue): TVal
 var
   a: TGfxAnim;
   i: Integer;
+  n: array[0..0] of Integer;
 begin
   Result := CreateNilValue;
   if not CheckArgs(argCount, 1, 1, 'setIndex', 'index') then Exit;
-  if not ArgNums(args, 0, 1, 'setIndex') then Exit;
+  if not ArgWholes(args, 0, 'setIndex', 'index', n) then Exit;
   a := AnimOf(instance);
-  i := AsInteger(args[0]);
+  i := n[0];
   if (i < 0) or (i >= Length(a.Frames)) then
   begin
     RuntimeError(Format('setIndex() index %d is outside 0..%d.', [i, High(a.Frames)]));
@@ -2543,12 +2774,7 @@ begin
   Result := CreateNilValue;
   if not CheckArgs(argCount, 1, 1, 'setFps', 'fps') then Exit;
   if not ArgNums(args, 0, 1, 'setFps') then Exit;
-  f := GetNumber(args[0]);
-  if f <= 0 then
-  begin
-    RuntimeError('setFps() fps must be > 0.');
-    Exit;
-  end;
+  if not ArgFps(args[0], 'setFps', f) then Exit;
   a := AnimOf(instance);
   a.Time := a.Time * a.Fps / f;
   a.Fps := f;
@@ -2570,17 +2796,18 @@ var
   a: TGfxAnim;
   img: TGfxImage;
   o: TDrawOpts;
+  x, y: Double;
 begin
   Result := CreateNilValue;
   if not CheckArgs(argCount, 2, 3, 'draw', 'x, y [, options]') then Exit;
-  if not ArgNums(args, 0, 2, 'draw') then Exit;
+  if not ArgDrawPos(args, 0, 'draw', x, y) then Exit;
   a := AnimOf(instance);
   img := a.Frames[a.Index];
   if not CheckNotTarget(img, 'draw') then Exit;
   o := DefaultDrawOpts;
   if argCount = 3 then
     if not ParseDrawOpts(args[2], img, 'draw', o) then Exit;
-  DrawImageWithOpts(img, GetNumber(args[0]) - FCameraX, GetNumber(args[1]) - FCameraY, o);
+  DrawImageWithOpts(img, x, y, o);
 end;
 
 { ---- Text ------------------------------------------------------------------ }
@@ -2759,12 +2986,12 @@ begin
       else if key = 'width' then
       begin
         if not OptNumber(Name, key, e^.value, n) then Exit;
-        O.St.WrapWidth := Max(0, Round(n));
+        O.St.WrapWidth := Round(EnsureRange(n, 0.0, MAX_TEXT_SIZE));
       end
       else if key = 'lineHeight' then
       begin
         if not OptNumber(Name, key, e^.value, n) then Exit;
-        O.St.LineHeight := Max(0, Round(n));
+        O.St.LineHeight := Round(EnsureRange(n, 0.0, MAX_TEXT_SIZE));
       end
       else
       begin
@@ -2778,10 +3005,10 @@ begin
   Result := True;
 end;
 
-function TextBlockHeight(const St: TTextStyle; LineCount: Integer): Integer;
+function TextBlockHeight(const St: TTextStyle; LineCount: Integer): Int64;
 begin
   if LineCount <= 0 then Exit(0);
-  Result := (LineCount - 1) * StyleLineStep(St) + StyleGlyphHeight(St);
+  Result := Int64(LineCount - 1) * StyleLineStep(St) + StyleGlyphHeight(St);
 end;
 
 function MaxLineWidth(const St: TTextStyle; const L: TTextLines): Integer;
@@ -2808,7 +3035,8 @@ end;
 procedure DrawTextBlock(X, Y: Integer; const S: AnsiString; const O: TTextOpts);
 var
   lines: TTextLines;
-  i, lx, ly, lw, step, box: Integer;
+  i, lx, lw, step, box: Integer;
+  ly: Int64;                 // many tall lines can pass 2^31
   ras: TRaster;
   p: TPaint;
   mask, col: TBlit;
@@ -2839,6 +3067,12 @@ begin
   if box = 0 then box := O.St.WrapWidth;
   for i := 0 to High(lines) do
   begin
+    if ly >= ras.ClipY2 then Break;
+    if ly + StyleGlyphHeight(O.St) <= ras.ClipY1 then
+    begin
+      Inc(ly, step);
+      Continue;
+    end;
     lx := X;
     if O.Align <> taLeft then
     begin
@@ -2986,6 +3220,7 @@ var
   img: TGfxImage;
   chars, key: AnsiString;
   gw, gh, spacing, spaceW, lineH, i: Integer;
+  size: array[0..1] of Integer;
   prop, colored: Boolean;
   dict: pObjDictionary;
   e: pDictEntry;
@@ -2996,10 +3231,10 @@ begin
   Result := CreateNilValue;
   if not CheckArgs(argCount, 4, 5, 'createFont', 'image, glyphW, glyphH, chars [, options]') then Exit;
   if not ArgImage(args, 0, 'createFont', img) then Exit;
-  if not ArgNums(args, 1, 2, 'createFont') then Exit;
+  if not ArgWholes(args, 1, 'createFont', 'glyphW,glyphH', size) then Exit;
   if not ArgGlyphString(args, 3, 'createFont', chars) then Exit;
-  gw := AsInteger(args[1]);
-  gh := AsInteger(args[2]);
+  gw := size[0];
+  gh := size[1];
   if (gw <= 0) or (gh <= 0) or (chars = '') then
   begin
     RuntimeError('createFont() needs a positive glyph size and at least one character.');
@@ -3027,17 +3262,17 @@ begin
         if key = 'spacing' then
         begin
           if not OptNumber('createFont', key, e^.value, n) then Exit;
-          spacing := Round(n);
+          spacing := Round(EnsureRange(n, -MAX_FONT_GAP, MAX_FONT_GAP));
         end
         else if key = 'spaceWidth' then
         begin
           if not OptNumber('createFont', key, e^.value, n) then Exit;
-          spaceW := Max(0, Round(n));
+          spaceW := Round(EnsureRange(n, 0.0, MAX_FONT_GAP));
         end
         else if key = 'lineHeight' then
         begin
           if not OptNumber('createFont', key, e^.value, n) then Exit;
-          lineH := Max(1, Round(n));
+          lineH := Round(EnsureRange(n, 1.0, MAX_FONT_GAP));
         end
         else if key = 'proportional' then
         begin
@@ -3162,11 +3397,14 @@ end;
 function Font_has(instance: Pointer; argCount: integer; args: pValue): TValue;
 var
   s: AnsiString;
+  ch: TArray<Cardinal>;
 begin
   Result := CreateNilValue;
   if not CheckArgs(argCount, 1, 1, 'has', 'character') then Exit;
   if not ArgString(args, 0, 'has', s) then Exit;
-  Result := CreateBoolean((s <> '') and FontOf(instance).Glyphs[s[1]].Present);
+  ch := TextChars(Copy(s, 1, 4));   // the first character is at most 4 bytes
+  Result := CreateBoolean((ch <> nil) and (ch[0] < 256) and
+    FontOf(instance).Glyphs[AnsiChar(ch[0])].Present);
 end;
 
 { ---- Registration ---------------------------------------------------------- }

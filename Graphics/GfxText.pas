@@ -568,9 +568,14 @@ begin
       end;
       // The rest, without trailing spaces that only overflowed.
       para := Copy(para, lineStart, MaxInt);
-      while (Length(para) > 0) and (para[Length(para)] = ' ') and
-            (TextLineWidth(St, para) > St.WrapWidth) do
-        SetLength(para, Length(para) - 1);
+      w := TextLineWidth(St, para);
+      i := Length(para);
+      while (i > 0) and (para[i] = ' ') and (w > St.WrapWidth) do
+      begin
+        Dec(w, GlyphAdvance(St, ' '));
+        Dec(i);
+      end;
+      SetLength(para, i);
       AddLine(Result, n, para);
     end;
     p := q + 1;

@@ -1,0 +1,63 @@
+// Cells, frames and sizes are whole numbers; the pixel to read or write may
+// have a fraction, which rounds down.
+fun err(f) { var r = pcall(f); if (r["ok"]) { return "no error"; } return r["error"]["message"]; }
+var nan = 0 / 0;
+var img = createImage(4, 4);
+img.clear(0xff0000);
+var sheet = createSpriteSheet(img, 2, 2);
+var map = createTilemap(4, 4, 8, 8);
+var anim = createAnimation(sheet, 10);
+
+print err(() => sheet.frame(nan));            // expect: frame() index must be a whole number, got nan.
+print err(() => sheet.frame(1.9));            // expect: frame() index must be a whole number, got 1.9.
+print err(() => sheet.frame(0, 0.5));         // expect: frame() row must be a whole number, got 0.5.
+print err(() => anim.setIndex(1.5));          // expect: setIndex() index must be a whole number, got 1.5.
+print err(() => createAnimation(sheet, 10, "loop", 0, 1.5)); // expect: createAnimation() last must be a whole number, got 1.5.
+print err(() => map.set(-0.5, 0, img));       // expect: set() col must be a whole number, got -0.5.
+print err(() => map.get(0, nan));             // expect: get() row must be a whole number, got nan.
+print err(() => map.fill(0, 0, 1.5, 1, img)); // expect: fill() c1 must be a whole number, got 1.5.
+print err(() => img.region(0, 0, 1.5, 1));    // expect: region() w must be a whole number, got 1.5.
+print err(() => createSpriteSheet(img, 2, 2.5));        // expect: createSpriteSheet() frameH must be a whole number, got 2.5.
+print err(() => createSpriteSheet(img, 2, 2, 0.5));     // expect: createSpriteSheet() margin must be a whole number, got 0.5.
+print err(() => createSpriteSheet(img, 2, 2, 0, nan));  // expect: createSpriteSheet() spacing must be a whole number, got nan.
+print err(() => loadImage("assets/palette1.png", 0, 0, nan, 1)); // expect: loadImage() w must be a whole number, got nan.
+print err(() => drawNineSlice(img, 0, 0, 9, 9, 1, 1, 1.5, 1));   // expect: drawNineSlice() right must be a whole number, got 1.5.
+print err(() => drawImageScaled(img, 0, 0, 1.5));       // expect: drawImageScaled() scale must be a whole number, got 1.5.
+print err(() => drawImageScaled(img, 0, 0, 65537));     // expect: drawImageScaled() scale must be from 1 to 65536.
+
+// Pixels
+print err(() => img.setPixel(nan, 0, 0));     // expect: setPixel() x and y must be numbers, got nan.
+print err(() => img.getPixel(0, nan));        // expect: getPixel() x and y must be numbers, got nan.
+print err(() => getPixel(nan, 0));            // expect: getPixel() x and y must be numbers, got nan.
+print err(() => map.tileAt(nan, 0));          // expect: tileAt() x and y must be numbers, got nan.
+img.setPixel(-0.5, 0, 0x00ff00);
+print img.getPixel(0, 0) == 0xff0000;         // expect: true
+img.setPixel(1.9, 2.1, 0x00ff00);
+print img.getPixel(1, 2) == 0x00ff00;         // expect: true
+print img.getPixel(-0.5, 0);                  // expect: nil
+print getPixel(-0.5, 0);                      // expect: -1
+map.set(0, 0, img);
+print map.tileAt(7.9, 7.9) == img;            // expect: true
+print map.tileAt(34359738368, 0);             // expect: nil
+print map.tileAt(1 / 0, 0);                   // expect: nil
+
+// clearCanvas(r, g, b) checks its values as setColor does.
+print err(() => clearCanvas(256, -1, 511));   // expect: clearCanvas() values must be in the range 0..255.
+clearCanvas(1, 2, 3.9);
+print getPixel(0, 0) == 0x010203;             // expect: true
+
+// Animations
+print err(() => createAnimation(sheet, nan)); // expect: createAnimation() fps must be > 0.
+print err(() => anim.setFps(nan));            // expect: setFps() fps must be > 0.
+print err(() => anim.setFps(1 / 0));          // expect: setFps() fps must be a finite number.
+print err(() => anim.update(nan));            // expect: update() dt must be a finite number.
+var once = createAnimation(sheet, 10, "once");
+once.update(1e10);
+print once.index();                           // expect: 3
+print once.finished();                        // expect: true
+once.update(1e300);
+print once.index();                           // expect: 3
+anim.update(1000000000.15);                   // 10000000001 frames: 1 past a multiple of 4
+print anim.index();                           // expect: 1
+print err(() => createFont(img, 1.5, 4, "ab"));         // expect: createFont() glyphW must be a whole number, got 1.5.
+print err(() => drawNineSlice(img, 0, 0, nan, 9, 1, 1, 1, 1)); // expect: drawNineSlice() x, y, w and h must be numbers, got nan.

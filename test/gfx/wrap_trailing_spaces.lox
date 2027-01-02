@@ -1,0 +1,7 @@
+// Trailing spaces that don't fit are dropped, and quickly.
+var spaces = " ".Repeat(80000);
+var start = clock();
+print measureText("ab" + spaces, ["width": 30]);          // expect: 30
+print textSize("ab" + spaces, ["width": 30])["lines"];     // expect: 1
+print measureText("ab   ", ["width": 100]) == measureText("ab   "); // expect: true
+print clock() - start < 0.5;                              // expect: true

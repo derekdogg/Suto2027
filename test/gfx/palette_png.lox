@@ -1,0 +1,43 @@
+// PNGs whose colours come from a palette keep each colour's transparency. The
+// files have 1, 2, 4 and 8 bits a pixel; pixel (x, y) is palette entry x + y.
+// Entry i is red with green i.
+fun alpha(img, x, y) {
+  var c = img.getPixel(x, y);
+  if (c == -1) return 0;
+  if (c <= 0xffffff) return 255;
+  return floor(c / 16777216);
+}
+fun alphas(img, y) {
+  var out = [];
+  for (x in 0...img.width()) out.Push(alpha(img, x, y));
+  return out;
+}
+
+var one = loadImage("assets/palette1.png");
+print alphas(one, 0);                             // expect: [0, 255, 0]
+print alphas(one, 1);                             // expect: [255, 0, 255]
+print one.getPixel(1, 0) == 0xff0100;             // expect: true
+
+// Entries past the end of the transparency list are opaque.
+var two = loadImage("assets/palette2.png");
+print alphas(two, 0);                             // expect: [0, 16, 32, 255, 0]
+print alphas(two, 1);                             // expect: [16, 32, 255, 0, 16]
+print two.getPixel(3, 0) == 0xff0300;             // expect: true
+
+var four = loadImage("assets/palette4.png");
+print alphas(four, 0);                            // expect: [0, 16, 32, 48, 64, 80, 96, 112, 128, 144, 160, 176, 192, 208, 224, 255, 0]
+print four.getPixel(14, 1) == 0xff0f00;           // expect: true
+
+var eight = loadImage("assets/palette8.png");
+var wrong = 0;
+for (x in 0...256) if (alpha(eight, x, 0) != x) wrong += 1;
+print wrong;                                      // expect: 0
+
+// A region of the file reads the same pixels.
+print alphas(loadImage("assets/palette4.png", 5, 1, 4, 1), 0); // expect: [96, 112, 128, 144]
+print alphas(loadImage("assets/palette1.png", 1, 0, 2, 2), 0); // expect: [255, 0]
+
+// Gamma correction applies to palette colours as it does to others.
+var gamma = loadImage("assets/gamma_palette.png").getPixel(0, 0);
+print gamma == loadImage("assets/gamma_rgb.png").getPixel(0, 0); // expect: true
+print gamma == 0xbababa;                          // expect: true

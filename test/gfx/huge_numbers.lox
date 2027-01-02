@@ -1,0 +1,85 @@
+// Huge coordinates, scales and sizes stay off the canvas instead of wrapping
+// round onto it.
+fun err(f) { var r = pcall(f); if (r["ok"]) { return "no error"; } return r["error"]["message"]; }
+var nan = 0 / 0;
+setCanvasSize(32, 32);
+var img = createImage(2, 2);
+img.clear(0xff0000);
+fun lit() {
+  var n = 0;
+  for (y in 0...32) for (x in 0...32) if (getPixel(x, y) != 0) n += 1;
+  clearCanvas();
+  return n;
+}
+clearCanvas();
+
+for (far in [4294967306, -4294967286, 1e18, -1e18, 1e300, -1e300]) {
+  drawImageEx(img, far, 5);
+  drawImageEx(img, 5, far);
+  drawImageEx(img, far, 5, ["angle": 30]);
+  drawImageEx(img, 5, 5, ["originX": far]);
+  drawImageEx(img, 5, 5, ["originY": far, "angle": 30]);
+  drawImageEx(img, 5, 5, ["originX": far, "originY": far, "scale": 65536, "angle": 45]);
+}
+print lit();                                                    // expect: 0
+drawImageEx(img, 5, 5);
+print lit();                                                    // expect: 4
+drawImageEx(img, -10, -10, ["scale": 65536]);
+print lit();                                                    // expect: 1024
+drawImageEx(img, 5, 5, ["alpha": 1e300]);
+print lit();                                                    // expect: 4
+drawImageEx(img, 5, 5, ["alpha": -1e300]);
+print lit();                                                    // expect: 0
+
+print err(() => drawImageEx(img, nan, 5));                      // expect: drawImageEx() x and y must be finite numbers.
+print err(() => drawImageEx(img, 5, 1 / 0));                    // expect: drawImageEx() x and y must be finite numbers.
+print err(() => drawImageEx(img, 5, 5, ["scale": nan]));        // expect: drawImageEx() option "scale" must be a finite number, got nan.
+print err(() => drawImageEx(img, 5, 5, ["angle": 1 / 0]));      // expect: drawImageEx() option "angle" must be a finite number, got inf.
+print err(() => drawImageEx(img, 5, 5, ["scaleX": -65537]));    // expect: drawImageEx() option "scaleX" must be from -65536 to 65536.
+print err(() => drawTextEx(0, 0, "a", ["width": nan]));         // expect: drawTextEx() option "width" must be a finite number, got nan.
+print lit();                                                    // expect: 0
+
+// A specific option wins over the general one, in either order.
+var wide = ["scale": 2, "scaleX": 4];
+var wide2 = ["scaleX": 4, "scale": 2];
+drawImageEx(img, 0, 0, wide);
+print lit();                                                    // expect: 32
+drawImageEx(img, 0, 0, wide2);
+print lit();                                                    // expect: 32
+drawImageEx(img, 4, 4, ["origin": "center", "originX": 0]);
+print getPixel(4, 3) != 0 and getPixel(3, 3) == 0;              // expect: true
+clearCanvas();
+drawImageEx(img, 4, 4, ["originX": 0, "origin": "center"]);
+print getPixel(4, 3) != 0 and getPixel(3, 3) == 0;              // expect: true
+clearCanvas();
+
+// Text
+print measureText("abc def", ["width": 4294967297]) == measureText("abc def"); // expect: true
+print textSize("a\nb\nc", ["lineHeight": 1e300])["height"] > 1999999;          // expect: true
+
+// Triangles that reach far beyond the canvas in every direction
+for (far in [1000000, 1500000000, 2147483647, 1e300]) {
+  fillTriangle(-far, -far, far, -far, 0, far);
+  print lit();
+}
+// expect: 1024
+// expect: 1024
+// expect: 1024
+// expect: 1024
+setCamera(5, 5);
+fillTriangle(-1e300, -1e300, 1e300, -1e300, 0, 1e300);
+print lit();                                                    // expect: 1024
+setCamera(0, 0);
+fillTriangle(0, 0, 1e300, 1e300, 5, 5);                         // a line: no area
+print lit();                                                    // expect: 0
+
+// Font spacing
+var wideFont = createFont(createImage(4, 2), 2, 2, "ab", ["spacing": 1e300, "lineHeight": 1e300]);
+print measureText("aa", ["font": wideFont]);                    // expect: 16388
+print wideFont.lineHeight();                                    // expect: 8192
+
+// The same for the vertical options
+drawImageEx(img, 0, 0, ["scale": 2, "scaleY": 4]);
+print lit();                                                    // expect: 32
+drawImageEx(img, 4, 4, ["origin": "center", "originY": 0]);
+print getPixel(3, 4) != 0 and getPixel(3, 3) == 0;              // expect: true
