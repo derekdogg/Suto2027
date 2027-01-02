@@ -30,3 +30,18 @@ var calls = 0;
 while (sched.tick() > 0) calls = calls + 1;
 print frames.Join(","); // expect: 1,2,3
 print calls; // expect: 3
+
+// After a stall of several periods every() makes the one overdue call, then
+// waits a whole period for the next: no second call straight after it.
+var late = 0;
+var beat = sched.every(0.2, fun() { late = late + 1; });
+sched.tick();
+sleepMs(700);
+sched.tick();
+sched.tick();
+sched.tick();
+print late; // expect: 1
+sleepMs(220);
+sched.tick();
+print late; // expect: 2
+sched.cancel(beat);
