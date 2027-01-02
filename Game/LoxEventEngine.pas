@@ -435,8 +435,7 @@ begin
   // Each key has its own timer so the initial delay (HeldDispatchInitialDelayMs)
   // prevents a quick tap from firing onKeyHeld at all, and subsequent fires are
   // spaced by HeldDispatchIntervalMs. Mirrors OS keyboard auto-repeat.
-  cb := GetCallback(eckKeyHeld, '');
-  if isClosure(cb) and (FHeldKeys.Count > 0) then
+  if isClosure(GetCallback(eckKeyHeld, '')) and (FHeldKeys.Count > 0) then
   begin
     SetLength(heldSnapshot, FHeldKeys.Count);
     for i := 0 to FHeldKeys.Count - 1 do
@@ -450,6 +449,11 @@ begin
       // Tick-wrap-safe comparison: signed delta < 0 means not yet eligible.
       if Integer(nowTick - pressTick) < 0 then
         Continue; // still inside the initial-press delay window
+      // Looked up for every key: the handler may have registered another, and
+      // only the registered one is safe from the garbage collector while the
+      // key name is created.
+      cb := GetCallback(eckKeyHeld, '');
+      if not isClosure(cb) then Break;
       args[0] := CreateStringValueW(keyName);
       InvokeCallback(cb, [args[0]], dummy);
       if VM.RuntimeErrorStr <> '' then Exit;

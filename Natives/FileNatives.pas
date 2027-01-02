@@ -81,7 +81,7 @@ interface
 
 implementation
 uses
-  Winapi.Windows, System.SysUtils, System.Classes, System.IOUtils,
+  Winapi.Windows, System.SysUtils, System.Classes, System.IOUtils, System.Math,
   System.AnsiStrings, System.Generics.Collections, StrUtils,
   Suto, NativeRegistry;
 
@@ -628,6 +628,31 @@ end;
 // it. Returns "" when nothing new has been written, and nil when offset
 // is past the end of the file, meaning the file was truncated or
 // replaced: start again from 0.
+// A byte offset or count: a number >= 0, with any fraction dropped. One too
+// large for Int64 becomes High(Int64), which is past the end of any file.
+// Reports the error itself and returns False for anything else, including
+// NaN and infinity.
+function ArgByteCount(const value: TValue; const what: string; out count: Int64): Boolean;
+var
+  d: Double;
+begin
+  count := 0;
+  if isNumber(value) then
+  begin
+    d := GetNumber(value);
+    if not IsNan(d) and not IsInfinite(d) and (d >= 0) then
+    begin
+      if d >= 9.2e18 then
+        count := High(Int64)
+      else
+        count := Trunc(d);
+      Exit(True);
+    end;
+  end;
+  RuntimeError(what + ' must be a number >= 0.');
+  Result := False;
+end;
+
 function readFileFromNative(argCount: integer; args: pValue): TValue;
 var
   FileName : string;
@@ -646,28 +671,16 @@ begin
     RuntimeError('readFileFrom() path must be a string.');
     Exit;
   end;
-  if not isNumber(args[1]) or (GetNumber(args[1]) < 0) then
-  begin
-    RuntimeError('readFileFrom() offset must be a number >= 0.');
-    Exit;
-  end;
+  if not ArgByteCount(args[1], 'readFileFrom() offset', Offset) then Exit;
   MaxBytes := -1;
-  if argCount = 3 then
-  begin
-    if not isNumber(args[2]) or (GetNumber(args[2]) < 0) then
-    begin
-      RuntimeError('readFileFrom() maxBytes must be a number >= 0.');
-      Exit;
-    end;
-    MaxBytes := Trunc(GetNumber(args[2]));
-  end;
+  if (argCount = 3) and
+     not ArgByteCount(args[2], 'readFileFrom() maxBytes', MaxBytes) then Exit;
   FileName := AsWideString(args[0]);
   if not FileExists(FileName) then
   begin
     RuntimeError('readFileFrom(): file not found: ' + FileName);
     Exit;
   end;
-  Offset := Trunc(GetNumber(args[1]));
   try
     Stream := TFileStream.Create(FileName, fmOpenRead or fmShareDenyNone);
   except
@@ -873,22 +886,10 @@ begin
     RuntimeError('readTail() handle is not open.');
     Exit;
   end;
-  if not isNumber(args[1]) or (GetNumber(args[1]) < 0) then
-  begin
-    RuntimeError('readTail() offset must be a number >= 0.');
-    Exit;
-  end;
+  if not ArgByteCount(args[1], 'readTail() offset', Offset) then Exit;
   MaxBytes := -1;
-  if argCount = 3 then
-  begin
-    if not isNumber(args[2]) or (GetNumber(args[2]) < 0) then
-    begin
-      RuntimeError('readTail() maxBytes must be a number >= 0.');
-      Exit;
-    end;
-    MaxBytes := Trunc(GetNumber(args[2]));
-  end;
-  Offset := Trunc(GetNumber(args[1]));
+  if (argCount = 3) and
+     not ArgByteCount(args[2], 'readTail() maxBytes', MaxBytes) then Exit;
   if not GetFileSizeEx(H, Size) then
     Exit;                                     // nil: treat as gone
   if Offset > Size then

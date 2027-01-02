@@ -494,11 +494,8 @@ begin
   slMethods[2].name := 'count';  slMethods[2].fn := SL_Count;
   slMethods[3].name := 'remove'; slMethods[3].fn := SL_Remove;
   registerNativeClass('StringList', slMethods, SL_Destroy);
-  findNativeClass('StringList')^.rttiEnabled := True;
-  findNativeClass('StringList')^.rttiClass := TStringList;
-  // Hybrid class (manual methods + RTTI): the member cache must be rebuilt
-  // after enabling RTTI by hand, or property/subscript dispatch finds nothing.
-  BuildRttiMemberCache(findNativeClass('StringList'));
+  // RTTI stays off: TStringList's own members include OwnsObjects and
+  // AddObject, which can free an object a script still holds.
   defineNative('StringList', stringListNative, 0);
 
   // Class discovery

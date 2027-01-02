@@ -1,0 +1,12 @@
+// The joined length doesn't fit in 32 bits. This must be an error a script
+// can catch, not a write past the end of a short buffer.
+var sep = "x".Repeat(1048576);
+var parts = [];
+for (i in 0...4097) parts.Push("");
+parts[0] = "abcdefgh";
+
+var r = pcall(fun() { parts.Join(sep); });
+print r["ok"];                                             // expect: false
+print r["error"]["message"];
+// expect: Join() result is too long.
+print ["a", "b"].Join(", ");                               // expect: a, b

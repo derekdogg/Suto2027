@@ -1,0 +1,25 @@
+// readFileFrom and readTail with offsets and sizes that don't fit in a file
+// position. They must never return bytes that aren't in the file.
+var path = "read_offset_limits.tmp";
+writeFile(path, "0123456789");
+var h = openTail(path);
+
+print readFileFrom(path, 1e19) == nil;          // expect: true
+print readTail(h, 1e19) == nil;                 // expect: true
+print readFileFrom(path, 10) == "";             // expect: true
+print readFileFrom(path, 4, 1e19);              // expect: 456789
+print readTail(h, 4, 1e19);                     // expect: 456789
+
+fun refuses(f) { return !pcall(f)["ok"]; }
+for (bad in [0/0, 1/0, -1, "1"]) {
+  print [refuses(fun() { readFileFrom(path, bad); }),
+         refuses(fun() { readFileFrom(path, 0, bad); }),
+         refuses(fun() { readTail(h, bad); }),
+         refuses(fun() { readTail(h, 0, bad); })];
+}
+// expect: [true, true, true, true]
+// expect: [true, true, true, true]
+// expect: [true, true, true, true]
+// expect: [true, true, true, true]
+
+closeTail(h);
