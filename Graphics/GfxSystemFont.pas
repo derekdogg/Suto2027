@@ -13,10 +13,9 @@ interface
 uses
   GfxText;
 
-// Face is the font family ("Segoe UI", "Consolas"). SizePx is the cell
-// height in pixels (ascent + descent). Returns nil and sets Err if Windows
-// has no font with that face name (it would otherwise substitute one
-// silently).
+// Face is the font family ("Segoe UI", "Consolas"). SizePx is the height in
+// pixels. Returns nil and sets Err if Windows has no font with that face name
+// (it would otherwise substitute one silently) or no handles left to draw it.
 function CreateSystemFont(const Face: string; SizePx: Integer; Bold: Boolean;
   out Err: string): TBitmapFont;
 
@@ -31,6 +30,7 @@ const
   FIRST_CH = 32;
   LAST_CH = 126;
   ATLAS_MAX_W = 1024;
+  NO_HANDLES = 'Windows has no graphics handles left';
 
 function CreateSystemFont(const Face: string; SizePx: Integer; Bold: Boolean;
   out Err: string): TBitmapFont;
@@ -45,13 +45,12 @@ var
   ABC: TABC;
   Ch: WideChar;
   Got: array[0..LF_FACESIZE] of Char;
-  Buf: TPixelBuffer;
-  P: PCardinal;
+  Work, Buf: TPixelBuffer;
+  Src, P: PCardinal;
   g: TGlyph;
 begin
   Result := nil;
   Err := '';
-  if SizePx < 4 then SizePx := 4;
   if Bold then Weight := FW_BOLD else Weight := FW_NORMAL;
   F := CreateFont(-SizePx, 0, 0, 0, Weight, 0, 0, 0, DEFAULT_CHARSET,
     OUT_TT_PRECIS, CLIP_DEFAULT_PRECIS, ANTIALIASED_QUALITY,
@@ -61,51 +60,63 @@ begin
     Err := 'could not create font "' + Face + '"';
     Exit;
   end;
-  DC := CreateCompatibleDC(0);
-  OldF := SelectObject(DC, F);
+  Work := nil;
   try
-    GetTextFace(DC, Length(Got), @Got[0]);
-    if not SameText(string(PChar(@Got[0])), Face) then
+    DC := CreateCompatibleDC(0);
+    if DC = 0 then
     begin
-      Err := 'font "' + Face + '" is not installed';
+      Err := NO_HANDLES;
       Exit;
     end;
-    GetTextMetrics(DC, TM);
-    rowH := TM.tmHeight;
-    // Measure every glyph and lay them out in rows of the atlas.
-    x := 0;
-    y := 0;
-    atlasW := 0;
-    for c := FIRST_CH to LAST_CH do
-    begin
-      Ch := WideChar(c);
-      GetTextExtentPoint32W(DC, @Ch, 1, Sz);
-      Adv[c] := Sz.cx;
-      Extra[c] := 0;
-      // Right overhang (italic and some lowercase glyphs) beyond the advance.
-      if GetCharABCWidthsW(DC, c, c, ABC) and (ABC.abcC < 0) then
-        Extra[c] := -ABC.abcC;
-      cellW := Adv[c] + Extra[c] + 1;
-      if (x > 0) and (x + cellW > ATLAS_MAX_W) then
+    OldF := SelectObject(DC, F);
+    try
+      GetTextFace(DC, Length(Got), @Got[0]);
+      if not SameText(string(PChar(@Got[0])), Face) then
       begin
-        x := 0;
-        Inc(y, rowH);
+        Err := 'font "' + Face + '" is not installed';
+        Exit;
       end;
-      PosX[c] := x;
-      PosY[c] := y;
-      Inc(x, cellW);
-      atlasW := Max(atlasW, x);
+      GetTextMetrics(DC, TM);
+      rowH := TM.tmHeight;
+      // Measure every glyph and lay them out in rows of the atlas.
+      x := 0;
+      y := 0;
+      atlasW := 0;
+      for c := FIRST_CH to LAST_CH do
+      begin
+        Ch := WideChar(c);
+        GetTextExtentPoint32W(DC, @Ch, 1, Sz);
+        Adv[c] := Sz.cx;
+        Extra[c] := 0;
+        // Right overhang (italic and some lowercase glyphs) beyond the advance.
+        if GetCharABCWidthsW(DC, c, c, ABC) and (ABC.abcC < 0) then
+          Extra[c] := -ABC.abcC;
+        cellW := Adv[c] + Extra[c] + 1;
+        if (x > 0) and (x + cellW > ATLAS_MAX_W) then
+        begin
+          x := 0;
+          Inc(y, rowH);
+        end;
+        PosX[c] := x;
+        PosY[c] := y;
+        Inc(x, cellW);
+        atlasW := Max(atlasW, x);
+      end;
+      atlasH := y + rowH;
+    finally
+      SelectObject(DC, OldF);
+      DeleteDC(DC);
     end;
-    atlasH := y + rowH;
-  finally
-    SelectObject(DC, OldF);
-    DeleteDC(DC);
-    if Err <> '' then DeleteObject(F);
-  end;
 
-  Buf := TPixelBuffer.Create(atlasW, atlasH);
-  try
-    Atlas := Buf.DC;
+    // Drawn in a buffer of its own: one that GDI has used keeps two Windows
+    // handles, and a script can make thousands of fonts.
+    Work := TPixelBuffer.Create(atlasW, atlasH);
+    Atlas := Work.DC;
+    if Atlas = 0 then
+    begin
+      Err := NO_HANDLES;
+      Exit;
+    end;
     OldF2 := SelectObject(Atlas, F);
     SetBkMode(Atlas, TRANSPARENT);
     SetTextColor(Atlas, RGB(255, 255, 255));
@@ -117,32 +128,36 @@ begin
     end;
     GdiFlush;
     SelectObject(Atlas, OldF2);
-  finally
-    DeleteObject(F);
-  end;
-  // Grey level -> premultiplied white at that alpha, as mask fonts store it.
-  P := Buf.Bits;
-  for i := 0 to Buf.PixelCount - 1 do
-  begin
-    a := (P[i] shr 8) and $FF;
-    P[i] := Cardinal(a) * $01010101;
-  end;
 
-  Result := TBitmapFont.Create;
-  Result.Atlas := Buf;
-  Result.GlyphH := rowH;
-  Result.LineHeight := rowH + TM.tmExternalLeading;
-  Result.Colored := False;
-  Result.MissingAdvance := Adv[Ord('?')];
-  for c := FIRST_CH to LAST_CH do
-  begin
-    g.X := PosX[c];
-    g.Y := PosY[c];
-    g.W := Adv[c] + Extra[c];
-    if c = FIRST_CH then g.W := 0;
-    g.Advance := Adv[c];
-    g.Present := True;
-    Result.Glyphs[AnsiChar(c)] := g;
+    // Grey level -> premultiplied white at that alpha, as mask fonts store it.
+    Buf := TPixelBuffer.Create(atlasW, atlasH);
+    Src := Work.Bits;
+    P := Buf.Bits;
+    for i := 0 to Buf.PixelCount - 1 do
+    begin
+      a := (Src[i] shr 8) and $FF;
+      P[i] := Cardinal(a) * $01010101;
+    end;
+
+    Result := TBitmapFont.Create;
+    Result.Atlas := Buf;
+    Result.GlyphH := rowH;
+    Result.LineHeight := rowH + TM.tmExternalLeading;
+    Result.Colored := False;
+    Result.MissingAdvance := Adv[Ord('?')];
+    for c := FIRST_CH to LAST_CH do
+    begin
+      g.X := PosX[c];
+      g.Y := PosY[c];
+      g.W := Adv[c] + Extra[c];
+      if c = FIRST_CH then g.W := 0;
+      g.Advance := Adv[c];
+      g.Present := True;
+      Result.Glyphs[AnsiChar(c)] := g;
+    end;
+  finally
+    Work.Free;
+    DeleteObject(F);
   end;
 end;
 

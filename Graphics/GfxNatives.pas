@@ -36,7 +36,7 @@ implementation
 uses
   System.SysUtils, System.Math, System.IOUtils,
   System.Generics.Collections, Vcl.Graphics, Vcl.Imaging.pngimage,
-  GfxRaster, GfxText, GfxSystemFont, LoxCanvas, ImportNatives;
+  GfxRaster, GfxText, GfxSystemFont, LoxCanvas, ImportNatives, NativeRegistry;
 
 const
   OPAQUE_ALPHA = $FF000000;
@@ -49,6 +49,7 @@ type
   private
     FOpaque: Boolean;
     FOpaqueStamp: Integer;       // root Version when FOpaque was computed
+    FTracked: NativeInt;         // root only: bytes given to TrackNativeMemory
   public
     Buf: TPixelBuffer;           // owned by the root image
     Parent: TGfxImage;           // root image of a region (one reference), or nil
@@ -68,10 +69,19 @@ type
   public
     Cols, Rows, TileW, TileH: Integer;
     Cells: array of Integer;      // index into Images, -1 = empty
-    Images: TList<TGfxImage>;     // distinct tile images, one reference each
+    Images: TList<TGfxImage>;     // distinct tile images, one reference each;
+                                  // nil = free slot
+    UseCount: TList<Integer>;     // cells showing each image
+    Slots: TDictionary<TGfxImage, Integer>;  // image -> index
+    FreeSlots: TStack<Integer>;
     constructor Create(ACols, ARows, ATileW, ATileH: Integer);
     destructor Destroy; override;
-    function ImageIndex(Img: TGfxImage): Integer;
+    // The index to store in a cell for Img (nil: -1). Counts as one use until
+    // it is given to DropUse, which lets go of an image nothing shows.
+    function AddUse(Img: TGfxImage): Integer;
+    procedure DropUse(Idx: Integer);
+    procedure SetCell(Cell, Idx: Integer);
+    function CellBytes: NativeInt;
   end;
 
 var
@@ -133,7 +143,11 @@ begin
   if Parent <> nil then
     ImageRelease(Parent)
   else
+  begin
     Buf.Free;
+    if FTracked > 0 then
+      TrackNativeMemory(-FTracked);
+  end;
   inherited;
 end;
 
@@ -181,6 +195,9 @@ begin
   for i := 0 to High(Cells) do
     Cells[i] := -1;
   Images := TList<TGfxImage>.Create;
+  UseCount := TList<Integer>.Create;
+  Slots := TDictionary<TGfxImage, Integer>.Create;
+  FreeSlots := TStack<Integer>.Create;
 end;
 
 destructor TGfxTilemap.Destroy;
@@ -190,17 +207,63 @@ begin
   for img in Images do
     ImageRelease(img);
   Images.Free;
+  UseCount.Free;
+  Slots.Free;
+  FreeSlots.Free;
   inherited;
 end;
 
-function TGfxTilemap.ImageIndex(Img: TGfxImage): Integer;
+function TGfxTilemap.AddUse(Img: TGfxImage): Integer;
 begin
-  Result := Images.IndexOf(Img);
-  if Result < 0 then
+  if Img = nil then Exit(-1);
+  if not Slots.TryGetValue(Img, Result) then
   begin
+    if FreeSlots.Count > 0 then
+    begin
+      Result := FreeSlots.Pop;
+      Images[Result] := Img;
+    end
+    else
+    begin
+      Result := Images.Add(Img);
+      UseCount.Add(0);
+    end;
+    Slots.Add(Img, Result);
     ImageAddRef(Img);
-    Result := Images.Add(Img);
   end;
+  UseCount[Result] := UseCount[Result] + 1;
+end;
+
+procedure TGfxTilemap.DropUse(Idx: Integer);
+var
+  img: TGfxImage;
+begin
+  if Idx < 0 then Exit;
+  UseCount[Idx] := UseCount[Idx] - 1;
+  if UseCount[Idx] > 0 then Exit;
+  img := Images[Idx];
+  Images[Idx] := nil;
+  Slots.Remove(img);
+  FreeSlots.Push(Idx);
+  ImageRelease(img);
+end;
+
+// Idx comes from AddUse, and the caller still holds that use.
+procedure TGfxTilemap.SetCell(Cell, Idx: Integer);
+var
+  old: Integer;
+begin
+  old := Cells[Cell];
+  if old = Idx then Exit;
+  if Idx >= 0 then
+    UseCount[Idx] := UseCount[Idx] + 1;
+  Cells[Cell] := Idx;
+  DropUse(old);
+end;
+
+function TGfxTilemap.CellBytes: NativeInt;
+begin
+  Result := NativeInt(Length(Cells)) * SizeOf(Integer);
 end;
 
 // GC sweep of an image wrapper: the script no longer holds it.
@@ -212,6 +275,7 @@ end;
 
 procedure TilemapDestroy(instance: Pointer);
 begin
+  TrackNativeMemory(-TGfxTilemap(instance).CellBytes);
   TGfxTilemap(instance).Free;
 end;
 
@@ -223,6 +287,11 @@ begin
   begin
     Img.Wrapper := newNativeObject(Img, GImageClass, VM.MemTracker, True);
     ImageAddRef(Img);
+    if (Img.Parent = nil) and (Img.FTracked = 0) then
+    begin
+      Img.FTracked := Img.Buf.PixelCount * SizeOf(Cardinal);
+      TrackNativeMemory(Img.FTracked);
+    end;
   end;
   Result := CreateObject(pObj(Img.Wrapper));
 end;
@@ -1829,6 +1898,7 @@ begin
   end;
   map := TGfxTilemap.Create(cols, rows, tw, th);
   Result := CreateObject(pObj(newNativeObject(map, GTilemapClass, VM.MemTracker, True)));
+  TrackNativeMemory(map.CellBytes);
 end;
 
 function MapOf(instance: Pointer): TGfxTilemap; inline;
@@ -1836,17 +1906,13 @@ begin
   Result := TGfxTilemap(instance);
 end;
 
-// A tile argument: an Image, or nil for empty. Out: index or -1.
-function ArgTile(Map: TGfxTilemap; v: TValue; const Name: string; out Idx: Integer): Boolean;
-var
-  img: TGfxImage;
+// A tile argument: an Image, or nil for empty.
+function ArgTile(v: TValue; const Name: string; out Img: TGfxImage): Boolean;
 begin
-  Idx := -1;
+  Img := nil;
   if isNil(v) then Exit(True);
-  Result := ValueToImage(v, img);
-  if Result then
-    Idx := Map.ImageIndex(img)
-  else
+  Result := ValueToImage(v, Img);
+  if not Result then
     RuntimeError(Name + '() tile must be an Image or nil.');
 end;
 
@@ -1863,6 +1929,7 @@ function Tilemap_set(instance: Pointer; argCount: integer; args: pValue): TValue
 var
   m: TGfxTilemap;
   c, r, idx: Integer;
+  img: TGfxImage;
 begin
   Result := CreateNilValue;
   if not CheckArgs(argCount, 3, 3, 'set', 'col, row, tile') then Exit;
@@ -1875,8 +1942,10 @@ begin
     RuntimeError(Format('set() cell (%d, %d) is outside the %dx%d tilemap.', [c, r, m.Cols, m.Rows]));
     Exit;
   end;
-  if ArgTile(m, args[2], 'set', idx) then
-    m.Cells[r * m.Cols + c] := idx;
+  if not ArgTile(args[2], 'set', img) then Exit;
+  idx := m.AddUse(img);
+  m.SetCell(r * m.Cols + c, idx);
+  m.DropUse(idx);
 end;
 
 // map.get(col, row) -> Image or nil (also nil outside the map).
@@ -1900,19 +1969,22 @@ function Tilemap_fill(instance: Pointer; argCount: integer; args: pValue): TValu
 var
   m: TGfxTilemap;
   c0, r0, c1, r1, c, r, idx: Integer;
+  img: TGfxImage;
 begin
   Result := CreateNilValue;
   if not CheckArgs(argCount, 5, 5, 'fill', 'c0, r0, c1, r1, tile') then Exit;
   if not ArgNums(args, 0, 4, 'fill') then Exit;
   m := MapOf(instance);
-  if not ArgTile(m, args[4], 'fill', idx) then Exit;
+  if not ArgTile(args[4], 'fill', img) then Exit;
   c0 := Max(0, Min(AsInteger(args[0]), AsInteger(args[2])));
   c1 := Min(m.Cols - 1, Max(AsInteger(args[0]), AsInteger(args[2])));
   r0 := Max(0, Min(AsInteger(args[1]), AsInteger(args[3])));
   r1 := Min(m.Rows - 1, Max(AsInteger(args[1]), AsInteger(args[3])));
+  idx := m.AddUse(img);
   for r := r0 to r1 do
     for c := c0 to c1 do
-      m.Cells[r * m.Cols + c] := idx;
+      m.SetCell(r * m.Cols + c, idx);
+  m.DropUse(idx);
 end;
 
 // map.tileAt(px, py) -> the tile under a world pixel, or nil.
@@ -2004,6 +2076,7 @@ type
     FrameW, FrameH, Cols, Rows, Margin, Spacing: Integer;
     Frames: array of TGfxImage;  // nil until used; one reference each
     destructor Destroy; override;
+    function FrameBytes: NativeInt;
     function Count: Integer; inline;
     function Frame(I: Integer): TGfxImage;
   end;
@@ -2035,6 +2108,11 @@ begin
     ImageRelease(Frames[i]);
   ImageRelease(Image);
   inherited;
+end;
+
+function TGfxSheet.FrameBytes: NativeInt;
+begin
+  Result := NativeInt(Length(Frames)) * SizeOf(Pointer);
 end;
 
 function TGfxSheet.Count: Integer;
@@ -2122,6 +2200,7 @@ end;
 
 procedure SheetDestroy(instance: Pointer);
 begin
+  TrackNativeMemory(-TGfxSheet(instance).FrameBytes);
   TGfxSheet(instance).Free;
 end;
 
@@ -2174,6 +2253,7 @@ begin
   sh.Spacing := spacing;
   SetLength(sh.Frames, cols * rows);
   Result := CreateObject(pObj(newNativeObject(sh, GSheetClass, VM.MemTracker, True)));
+  TrackNativeMemory(sh.FrameBytes);
 end;
 
 // A frame argument at args[Idx] (index) or args[Idx], args[Idx+1] (col, row).
@@ -2510,6 +2590,7 @@ type
   public
     Font: TBitmapFont;
     RefCount: Integer;
+    function AtlasBytes: NativeInt;
     destructor Destroy; override;
   end;
 
@@ -2530,8 +2611,14 @@ var
   GFontClass: pNativeClassInfo;
   FFont: TGfxFont;           // setFont() font, nil = built-in (one reference)
 
+function TGfxFont.AtlasBytes: NativeInt;
+begin
+  Result := Font.Atlas.PixelCount * SizeOf(Cardinal);
+end;
+
 destructor TGfxFont.Destroy;
 begin
+  TrackNativeMemory(-AtlasBytes);
   Font.Free;
   inherited;
 end;
@@ -2546,6 +2633,18 @@ end;
 procedure FontDestroy(instance: Pointer);
 begin
   FontRelease(TGfxFont(instance));
+end;
+
+// The script value of a new font, which takes over Font.
+function NewFontValue(Font: TBitmapFont): TValue;
+var
+  f: TGfxFont;
+begin
+  f := TGfxFont.Create;
+  f.Font := Font;
+  f.RefCount := 1;   // the wrapper's
+  Result := CreateObject(pObj(newNativeObject(f, GFontClass, VM.MemTracker, True)));
+  TrackNativeMemory(f.AtlasBytes);
 end;
 
 procedure SetCurrentFont(F: TGfxFont);
@@ -2893,7 +2992,6 @@ var
   n: Double;
   err: string;
   bf: TBitmapFont;
-  f: TGfxFont;
 begin
   Result := CreateNilValue;
   if not CheckArgs(argCount, 4, 5, 'createFont', 'image, glyphW, glyphH, chars [, options]') then Exit;
@@ -2966,16 +3064,13 @@ begin
     RuntimeError('createFont(): ' + err + '.');
     Exit;
   end;
-  f := TGfxFont.Create;
-  f.Font := bf;
-  f.RefCount := 1;   // the wrapper's
-  Result := CreateObject(pObj(newNativeObject(f, GFontClass, VM.MemTracker, True)));
+  Result := NewFontValue(bf);
 end;
 
 // systemFont(face, sizePx [, options]): an installed Windows font
-// ("Segoe UI", "Consolas") rendered anti-aliased at sizePx pixels high,
-// as a Font for setFont / drawTextEx. Options: bold (false). Runtime error
-// if the font isn't installed. Printable ASCII only.
+// ("Segoe UI", "Consolas") rendered anti-aliased at sizePx (4 to 512)
+// pixels high, as a Font for setFont / drawTextEx. Options: bold (false).
+// Runtime error if the font isn't installed. Printable ASCII only.
 function systemFontNative(argCount: integer; args: pValue): TValue;
 var
   face, key: AnsiString;
@@ -2985,12 +3080,16 @@ var
   i: Integer;
   err: string;
   bf: TBitmapFont;
-  f: TGfxFont;
 begin
   Result := CreateNilValue;
   if not CheckArgs(argCount, 2, 3, 'systemFont', 'face, sizePx [, options]') then Exit;
   if not ArgString(args, 0, 'systemFont', face) then Exit;
   if not ArgNums(args, 1, 1, 'systemFont') then Exit;
+  if (AsInteger(args[1]) < 4) or (AsInteger(args[1]) > 512) then
+  begin
+    RuntimeError('systemFont() size must be from 4 to 512 pixels.');
+    Exit;
+  end;
   bold := False;
   if argCount = 3 then
   begin
@@ -3025,10 +3124,7 @@ begin
     RuntimeError('systemFont(): ' + err + '.');
     Exit;
   end;
-  f := TGfxFont.Create;
-  f.Font := bf;
-  f.RefCount := 1;   // the wrapper's
-  Result := CreateObject(pObj(newNativeObject(f, GFontClass, VM.MemTracker, True)));
+  Result := NewFontValue(bf);
 end;
 
 // setFont(font | nil): the font drawText, drawTextEx and the measures use
@@ -3081,11 +3177,16 @@ begin
   Result.fn := Fn;
 end;
 
-procedure RegisterGfxNatives;
+// The end of a run, while its VM still exists: nothing else lets go of an image
+// or font that is in use here, and its memory is counted in that VM.
+procedure GfxShutdown;
 begin
-  // A new run: the previous VM's wrappers are gone; drop our target.
   SetTargetImage(nil);
   SetCurrentFont(nil);
+end;
+
+procedure RegisterGfxNatives;
+begin
   FCameraX := 0;
   FCameraY := 0;
   FClipActive := False;
@@ -3177,11 +3278,6 @@ begin
 end;
 
 initialization
-
-finalization
-  // The last run's setFont() font and setTarget() image are held until
-  // the next run registers again; at exit there is no next run.
-  SetCurrentFont(nil);
-  SetTargetImage(nil);
+  RegisterNativeShutdown(GfxShutdown);
 
 end.
