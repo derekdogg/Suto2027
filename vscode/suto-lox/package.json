@@ -2,7 +2,7 @@
   "name": "suto",
   "displayName": "Suto",
   "description": "Syntax highlighting, errors as you type, completion, hover, go to definition, references and outline, snippets and a run command for Suto .lox scripts.",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "publisher": "derekdogg",
   "private": true,
   "license": "MIT",
@@ -158,7 +158,7 @@
         "suto.executablePath": {
           "type": "string",
           "default": "",
-          "markdownDescription": "Path to `SutoCli.exe`. Empty: look for `Win64/Release/SutoCli.exe` in each workspace folder and above the script, then on `PATH`."
+          "markdownDescription": "Path to `SutoCli.exe`. Empty: look for `Win64/Release/SutoCli.exe` in the folders above the script, then in each workspace folder, then on `PATH`."
         },
         "suto.saveBeforeRun": {
           "type": "boolean",
@@ -207,7 +207,7 @@
         "suto.runnerPath": {
           "type": "string",
           "default": "",
-          "markdownDescription": "Path to the game runner, `SutoRunner.exe`. Empty: beside `SutoCli.exe`, then `Win64/Release/SutoRunner.exe` in the workspace and above the script, then `PATH`."
+          "markdownDescription": "Path to the game runner, `SutoRunner.exe`. Empty: beside `SutoCli.exe`, then `Win64/Release/SutoRunner.exe` above the script and in the workspace, then `PATH`."
         }
       }
     },
@@ -556,7 +556,7 @@
     }
   },
   "scripts": {
-    "test": "vscode-tmgrammar-snap -g syntaxes/suto.tmLanguage.json \"test/*.lox\" && node test/parser.test.js",
+    "test": "vscode-tmgrammar-snap -g syntaxes/suto.tmLanguage.json \"test/*.lox\" && node test/parser.test.js && node test/locate.test.js",
     "test:update": "vscode-tmgrammar-snap -g syntaxes/suto.tmLanguage.json --updateSnapshot \"test/*.lox\"",
     "natives": "node scripts/update-natives.js",
     "package": "vsce package"

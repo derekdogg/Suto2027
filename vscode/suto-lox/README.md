@@ -63,13 +63,13 @@ To change one, add a rule for its scope to `editor.tokenColorCustomizations` in 
    ```powershell
    cd vscode\suto-lox
    npm ci
-   npm run package                     # writes suto-0.2.1.vsix
-   code --install-extension suto-0.2.1.vsix
+   npm run package                     # writes suto-0.2.2.vsix
+   code --install-extension suto-0.2.2.vsix
    ```
 
    Or use **Extensions: Install from VSIX...** in VS Code. Only one Suto extension can be active at a time, so uninstall any older one first.
 
-The extension finds `SutoCli.exe` by looking for `Win64\Release\SutoCli.exe` in each workspace folder, then in every folder above the script, then on `PATH`. Set `suto.executablePath` to use a different copy.
+The extension finds `SutoCli.exe` by looking for `Win64\Release\SutoCli.exe` in every folder above the script (nearest first), then in each workspace folder, then on `PATH`. So with two copies of Suto in one workspace, each one's scripts run on its own build. Set `suto.executablePath` to use a different copy.
 ## Settings
 
 | Setting | Default | |
