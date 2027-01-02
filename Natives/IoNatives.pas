@@ -61,7 +61,7 @@ procedure IoDictSet(dict: pObjDictionary; const key: AnsiString; const val: TVal
 implementation
 
 uses
-  System.Classes, NativeRegistry;
+  System.Classes, System.Math, NativeRegistry;
 
 const
   MAX_WAIT_MS = 10000;
@@ -136,12 +136,7 @@ end;
 function LookupOp(const handle: TValue; const fn: string; out id: Integer): TIoOp;
 begin
   Result := nil;
-  if not isNumber(handle) then
-  begin
-    RuntimeError(fn + '() handle must be a number, as httpStart() returns.');
-    Exit;
-  end;
-  id := AsInteger(handle);
+  if not ArgWhole(handle, fn + '() handle', id) then Exit;
   if not Ops.TryGetValue(id, Result) then
     RuntimeError(fn + '(): no operation with handle ' + IntToStr(id) +
       ' (already collected or cancelled?).');
@@ -191,7 +186,8 @@ begin
     SetLength(ids, 1);
     ids[0] := args[0];
   end;
-  if not isNumber(args[1]) or (GetNumber(args[1]) < 0) or (GetNumber(args[1]) > MAX_WAIT_MS) then
+  if not isNumber(args[1]) or IsNan(GetNumber(args[1])) or
+     (GetNumber(args[1]) < 0) or (GetNumber(args[1]) > MAX_WAIT_MS) then
   begin
     RuntimeError('ioWait() timeout must be 0 to ' + IntToStr(MAX_WAIT_MS) + ' milliseconds.');
     Exit;

@@ -37,12 +37,7 @@ begin
     RuntimeError('get() takes 1 argument.');
     Exit(CreateNilValue);
   end;
-  if not isNumber(args[0]) then
-  begin
-    RuntimeError('get() argument must be a number.');
-    Exit(CreateNilValue);
-  end;
-  idx := AsInteger(args[0]);
+  if not ArgWhole(args[0], 'get() index', idx) then Exit(CreateNilValue);
   if (idx < 0) or (idx >= TStringList(instance).Count) then
   begin
     RuntimeError('StringList index ' + IntToStr(idx) + ' out of bounds.');
@@ -71,12 +66,7 @@ begin
     RuntimeError('remove() takes 1 argument.');
     Exit(CreateNilValue);
   end;
-  if not isNumber(args[0]) then
-  begin
-    RuntimeError('remove() argument must be a number.');
-    Exit(CreateNilValue);
-  end;
-  idx := AsInteger(args[0]);
+  if not ArgWhole(args[0], 'remove() index', idx) then Exit(CreateNilValue);
   if (idx < 0) or (idx >= TStringList(instance).Count) then
   begin
     RuntimeError('StringList index ' + IntToStr(idx) + ' out of bounds.');

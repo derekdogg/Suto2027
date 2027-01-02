@@ -41,7 +41,7 @@ procedure RegisterHttpNatives;
 implementation
 
 uses
-  System.SysUtils, System.Classes, System.Types, System.Net.HttpClient, System.Net.URLClient,
+  System.SysUtils, System.Math, System.Classes, System.Types, System.Net.HttpClient, System.Net.URLClient,
   System.Generics.Collections, Suto, NativeRegistry, IoNatives;
 
 const
@@ -373,7 +373,7 @@ begin
   timeoutMs := DEFAULT_TIMEOUT_MS;
   if DictGetStr(opts, 'timeoutMs', v) and not isNill(v) then
   begin
-    if not isNumber(v) or (GetNumber(v) < 1) then
+    if not isNumber(v) or IsNan(GetNumber(v)) or (GetNumber(v) < 1) then
     begin
       RuntimeError(fn + '(): "timeoutMs" must be a positive number.');
       Exit;

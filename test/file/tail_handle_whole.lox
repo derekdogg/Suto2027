@@ -1,0 +1,15 @@
+// A fractional handle must not act on the handle it rounds down to.
+fun msg(f) { var r = pcall(f); if (r["ok"]) return "ok: " + str(r["value"]); return r["error"]["message"]; }
+var path = "tail_handle_whole.tmp";
+writeFile(path, "abc");
+var h = openTail(path);
+
+print msg(fun() { return readTail(h + 0.5, 0); }) == "readTail() handle must be a whole number, got " + str(h + 0.5) + ".";  // expect: true
+print msg(fun() { return tailSize(h + 0.5); }) == "tailSize() handle must be a whole number, got " + str(h + 0.5) + ".";     // expect: true
+print msg(fun() { return closeTail(h + 0.5); }) == "closeTail() handle must be a whole number, got " + str(h + 0.5) + ".";  // expect: true
+print msg(fun() { return readTail(0/0, 0); });   // expect: readTail() handle must be a whole number, got nan.
+print msg(fun() { return tailSize(h + 1); });    // expect: tailSize() handle is not open.
+print tailSize(h);                               // expect: 3
+closeTail(h);
+print msg(fun() { return readTail(h, 0); });     // expect: readTail() handle is not open.
+closeTail(h);

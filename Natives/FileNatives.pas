@@ -866,6 +866,18 @@ begin
   Inc(NextTailId);
 end;
 
+// The open file behind a handle argument; False, with an error, if none.
+function FindTail(const value: TValue; const fn: string; out H: THandle): Boolean;
+var
+  Id : Integer;
+begin
+  Result := False;
+  if not ArgWhole(value, fn + '() handle', Id) then Exit;
+  Result := (TailHandles <> nil) and TailHandles.TryGetValue(Id, H);
+  if not Result then
+    RuntimeError(fn + '() handle is not open.');
+end;
+
 function readTailNative(argCount: integer; args: pValue): TValue;
 var
   H : THandle;
@@ -880,12 +892,7 @@ begin
     RuntimeError('readTail() takes 2 or 3 arguments (handle, offset [, maxBytes]).');
     Exit;
   end;
-  if (not isNumber(args[0])) or (TailHandles = nil) or
-     (not TailHandles.TryGetValue(Trunc(GetNumber(args[0])), H)) then
-  begin
-    RuntimeError('readTail() handle is not open.');
-    Exit;
-  end;
+  if not FindTail(args[0], 'readTail', H) then Exit;
   if not ArgByteCount(args[1], 'readTail() offset', Offset) then Exit;
   MaxBytes := -1;
   if (argCount = 3) and
@@ -918,12 +925,7 @@ var
   H : THandle;
 begin
   Result := CreateNilValue;
-  if not isNumber(args[0]) then
-  begin
-    RuntimeError('closeTail() handle must be a number.');
-    Exit;
-  end;
-  Id := Trunc(GetNumber(args[0]));
+  if not ArgWhole(args[0], 'closeTail() handle', Id) then Exit;
   if (TailHandles <> nil) and TailHandles.TryGetValue(Id, H) then
   begin
     CloseHandle(H);
@@ -939,12 +941,7 @@ var
   Size : Int64;
 begin
   Result := CreateNilValue;
-  if (not isNumber(args[0])) or (TailHandles = nil) or
-     (not TailHandles.TryGetValue(Trunc(GetNumber(args[0])), H)) then
-  begin
-    RuntimeError('tailSize() handle is not open.');
-    Exit;
-  end;
+  if not FindTail(args[0], 'tailSize', H) then Exit;
   if GetFileSizeEx(H, Size) then
     Result := CreateNumber(Size);
 end;

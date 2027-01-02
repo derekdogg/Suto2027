@@ -67,7 +67,7 @@ procedure RegisterProgressNatives;
 implementation
 
 uses
-  Winapi.Windows, Classes, System.SysUtils, System.Diagnostics,
+  Winapi.Windows, Classes, System.SysUtils, System.Math, System.Diagnostics,
   Vcl.Forms, Vcl.Controls, Vcl.StdCtrls, Vcl.ComCtrls, Vcl.ExtCtrls,
   FireDAC.Stan.Intf, FireDAC.Stan.Consts, FireDAC.Stan.Factory,
   FireDAC.UI.Intf, FireDAC.UI, FireDAC.VCLUI.Controls,
@@ -629,7 +629,9 @@ begin
     RuntimeError('setProgress() label must be a string.');
     Exit;
   end;
-  if (argCount = 3) and (not isNumber(args[1]) or not isNumber(args[2])) then
+  if (argCount = 3) and
+     (not isNumber(args[1]) or IsNan(GetNumber(args[1])) or IsInfinite(GetNumber(args[1])) or
+      not isNumber(args[2]) or IsNan(GetNumber(args[2])) or IsInfinite(GetNumber(args[2]))) then
   begin
     RuntimeError('setProgress() current and total must be numbers.');
     Exit;

@@ -97,7 +97,7 @@ procedure RegisterSystemNatives;
 implementation
 
 uses
-  System.SysUtils, Classes, Windows, PsAPI, Vcl.Clipbrd, Suto, NativeRegistry;
+  System.SysUtils, System.Math, Classes, Windows, PsAPI, Vcl.Clipbrd, Suto, NativeRegistry;
 
 var
   // QueryPerformanceCounter state — initialized once at startup.
@@ -135,7 +135,7 @@ begin
     Exit;
   end;
   ms := GetNumber(args[0]);
-  if (ms < 0) or (ms > 10000) then
+  if IsNan(ms) or (ms < 0) or (ms > 10000) then
   begin
     RuntimeError('sleepMs() takes 0 to 10000 milliseconds.');
     Exit;
@@ -411,16 +411,8 @@ begin
   end;
   msg := AsWideString(args[0]);
   code := 1;
-  if argCount = 2 then
-  begin
-    if not isNumber(args[1]) then
-    begin
-      RuntimeError('abort() second argument must be a number (exit code).');
-      Result := CreateNilValue;
-      Exit;
-    end;
-    code := AsInteger(args[1]);
-  end;
+  if (argCount = 2) and not ArgWhole(args[1], 'abort() exit code', code) then
+    Exit(CreateNilValue);
   raise ELoxHalt.Create(msg, code);
 end;
 
