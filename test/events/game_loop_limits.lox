@@ -1,0 +1,28 @@
+// runGameLoop() takes 0 or 1..1000 frames a second, and can't be started
+// again from inside its own last frame.
+fun err(f) {
+  var r = pcall(f);
+  if (r["ok"]) { return "no error"; }
+  return r["error"]["message"];
+}
+print err(() => runGameLoop(0 / 0));  // expect: runGameLoop() target FPS must be 0 (uncapped) or from 1 to 1000.
+print err(() => runGameLoop(0.001));  // expect: runGameLoop() target FPS must be 0 (uncapped) or from 1 to 1000.
+print err(() => runGameLoop(-1));     // expect: runGameLoop() target FPS must be 0 (uncapped) or from 1 to 1000.
+
+onFrame(fun(dt) {
+  stopGameLoop();
+  print err(() => runGameLoop());     // expect: runGameLoop() is already running.
+  print err(() => processEvents());   // expect: processEvents() cannot be called while runGameLoop() is active; the loop already pumps events every frame.
+});
+runGameLoop();
+
+// With a frame cap, a simulated key shows in the next frame, and only there.
+var frame = 0;
+onFrame(fun(dt) {
+  frame = frame + 1;
+  if (frame == 1) { simulateKeyDown("a"); }
+  if (frame == 2) { print keyPressed("a"); }   // expect: true
+  if (frame == 3) { print keyPressed("a"); stopGameLoop(); } // expect: false
+});
+runGameLoop(100);
+print frame;                          // expect: 3

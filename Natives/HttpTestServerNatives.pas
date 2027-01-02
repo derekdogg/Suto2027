@@ -14,10 +14,13 @@
 //                       body (as text), bodyLength
 //   /status/NNN         that status, body "status NNN"
 //   /redirect/N         302 to /redirect/N-1; /redirect/0 is /echo
-//   /slow/MS            waits MS milliseconds, then "slow"
+//   /slow/MS            waits MS milliseconds (at most 10000), then "slow"
+//   /drip/N/MS          N bytes (at most 20), MS milliseconds (at most 1000)
+//                       before each
 //   /bytes/N            N bytes 0,1,2..255,0,.. as application/octet-stream
 //   /latin1             "café" in ISO-8859-1, charset=iso-8859-1
 //   /utf8               "é漢😀" in UTF-8, charset=utf-8
+//   /bom                "hi" in UTF-8 after a byte order mark
 //   /json               a fixed JSON document, application/json
 //   /headers-out        response headers X-Test: one, X-Multi: a and b
 //   anything else       404
@@ -30,7 +33,7 @@ procedure RegisterHttpTestServerNatives;
 implementation
 
 uses
-  System.SysUtils, System.Classes, System.JSON, IdContext, IdCustomHTTPServer,
+  System.SysUtils, System.Classes, System.Math, System.JSON, IdContext, IdCustomHTTPServer,
   IdHTTPServer, IdGlobal, IdHeaderList, IdSocketHandle, Suto, NativeRegistry;
 
 type
@@ -41,6 +44,8 @@ type
       AResponseInfo: TIdHTTPResponseInfo);
     procedure CreatePostStream(AContext: TIdContext; AHeaders: TIdHeaderList;
       var VPostStream: TStream);
+    procedure ParseAuthentication(AContext: TIdContext; const AAuthType, AAuthData: string;
+      var VUsername, VPassword: string; var VHandled: Boolean);
   public
     Port: Integer;
     constructor Create;
@@ -58,6 +63,7 @@ begin
   FServer.OnCommandGet := HandleGet;
   FServer.OnCommandOther := HandleGet;      // POST/PUT/DELETE/... too
   FServer.OnCreatePostStream := CreatePostStream;
+  FServer.OnParseAuthentication := ParseAuthentication;
   FServer.ParseParams := False;
   FServer.KeepAlive := False;
   b := FServer.Bindings.Add;
@@ -78,6 +84,14 @@ procedure TTestServer.CreatePostStream(AContext: TIdContext; AHeaders: TIdHeader
   var VPostStream: TStream);
 begin
   VPostStream := TMemoryStream.Create;      // always keep the raw body
+end;
+
+// Indy answers 401 itself to any scheme but Basic unless this says it is
+// handled. /echo shows the header as it came.
+procedure TTestServer.ParseAuthentication(AContext: TIdContext; const AAuthType, AAuthData: string;
+  var VUsername, VPassword: string; var VHandled: Boolean);
+begin
+  VHandled := True;
 end;
 
 function BytesStream(const b: TBytes): TMemoryStream;
@@ -126,7 +140,7 @@ begin
           hdrs.AddPair(LowerCase(Trim(Copy(line, 1, p - 1))), Trim(Copy(line, p + 1, MaxInt)));
       end;
       obj.AddPair('headers', hdrs);
-      obj.AddPair('body', TEncoding.UTF8.GetString(body));
+      obj.AddPair('body', Utf8BytesToWide(PAnsiChar(body), Length(body)));
       obj.AddPair('bodyLength', TJSONNumber.Create(Length(body)));
       AResponseInfo.ContentType := 'application/json';
       AResponseInfo.ContentStream := BytesStream(TEncoding.UTF8.GetBytes(obj.ToJSON));
@@ -157,8 +171,24 @@ begin
 
   if path.StartsWith('/slow/') then
   begin
-    Sleep(StrToIntDef(Copy(path, 7, MaxInt), 0));
+    // Stopping the server waits for this, so a script can't hold it for long.
+    Sleep(EnsureRange(StrToIntDef(Copy(path, 7, MaxInt), 0), 0, 10000));
     AResponseInfo.ContentText := 'slow';
+    Exit;
+  end;
+
+  if path.StartsWith('/drip/') then
+  begin
+    rest := Copy(path, 7, MaxInt);
+    p := Pos('/', rest);
+    n := EnsureRange(StrToIntDef(Copy(rest, 1, p - 1), 0), 0, 20);
+    AResponseInfo.ContentLength := n;
+    AResponseInfo.WriteHeader;
+    for i := 1 to n do
+    begin
+      Sleep(EnsureRange(StrToIntDef(Copy(rest, p + 1, MaxInt), 0), 0, 1000));
+      AContext.Connection.IOHandler.Write(TIdBytes.Create($78));
+    end;
     Exit;
   end;
 
@@ -185,6 +215,12 @@ begin
   if path = '/utf8' then
   begin
     AResponseInfo.ContentStream := BytesStream(TEncoding.UTF8.GetBytes('é漢😀'));
+    Exit;
+  end;
+
+  if path = '/bom' then
+  begin
+    AResponseInfo.ContentStream := BytesStream(TBytes.Create($EF, $BB, $BF, $68, $69));
     Exit;
   end;
 

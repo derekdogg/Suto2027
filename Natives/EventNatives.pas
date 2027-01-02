@@ -30,7 +30,7 @@ procedure RegisterEventNatives;
 implementation
 
 uses
-  Winapi.DwmApi, Vcl.Forms, System.SysUtils, System.Classes, LoxEventEngine,
+  Winapi.DwmApi, Vcl.Forms, System.SysUtils, System.Classes, System.Math, LoxEventEngine,
   LoxCanvas;
 
 // TEMPORARY diagnostic:
@@ -64,9 +64,11 @@ var
   // and makes missed vsyncs look like a clean multiple.
   FLastRawDtMs: Double = 0;
 // --- Helper: parse optional (controlName, closure) or (closure) ---
-// Returns True if args are valid; sets controlName and closure.
+// Returns True if args are valid; sets controlName and closure. paramCount is
+// how many parameters the function must take: a wrong one is reported here,
+// not when the event first happens.
 
-function ParseCallbackArgs(const NativeName: string; argCount: Integer;
+function ParseCallbackArgs(const NativeName: string; paramCount, argCount: Integer;
   args: pValue; out controlName: string; out closure: TValue): Boolean;
 begin
   Result := False;
@@ -84,6 +86,8 @@ begin
   end
   else
     RuntimeError(NativeName + '() takes an optional control name and 1 function argument.');
+  if Result then
+    Result := TakesArgs(closure, paramCount, NativeName + '() function');
 end;
 
 // --- Callback registration natives ---
@@ -93,7 +97,7 @@ var
   controlName: string;
   closure: TValue;
 begin
-  if ParseCallbackArgs('onKeyPressed', argCount, args, controlName, closure) then
+  if ParseCallbackArgs('onKeyPressed', 1, argCount, args, controlName, closure) then
     ActiveEngine.SetCallback(eckKeyPressed, controlName, closure);
   Result := CreateNilValue;
 end;
@@ -103,7 +107,7 @@ var
   controlName: string;
   closure: TValue;
 begin
-  if ParseCallbackArgs('onKeyReleased', argCount, args, controlName, closure) then
+  if ParseCallbackArgs('onKeyReleased', 1, argCount, args, controlName, closure) then
     ActiveEngine.SetCallback(eckKeyReleased, controlName, closure);
   Result := CreateNilValue;
 end;
@@ -117,7 +121,8 @@ begin
   if (argCount = 1) and isClosure(args[0]) then
   begin
     closure := args[0];
-    ActiveEngine.SetCallback(eckKeyHeld, '', closure);
+    if TakesArgs(closure, 1, 'onKeyHeld() function') then
+      ActiveEngine.SetCallback(eckKeyHeld, '', closure);
   end
   else
     RuntimeError('onKeyHeld() takes exactly 1 function argument (named targets not supported).');
@@ -129,7 +134,7 @@ var
   controlName: string;
   closure: TValue;
 begin
-  if ParseCallbackArgs('onMouseDown', argCount, args, controlName, closure) then
+  if ParseCallbackArgs('onMouseDown', 3, argCount, args, controlName, closure) then
     ActiveEngine.SetCallback(eckMouseDown, controlName, closure);
   Result := CreateNilValue;
 end;
@@ -139,7 +144,7 @@ var
   controlName: string;
   closure: TValue;
 begin
-  if ParseCallbackArgs('onMouseUp', argCount, args, controlName, closure) then
+  if ParseCallbackArgs('onMouseUp', 3, argCount, args, controlName, closure) then
     ActiveEngine.SetCallback(eckMouseUp, controlName, closure);
   Result := CreateNilValue;
 end;
@@ -149,7 +154,7 @@ var
   controlName: string;
   closure: TValue;
 begin
-  if ParseCallbackArgs('onMouseMove', argCount, args, controlName, closure) then
+  if ParseCallbackArgs('onMouseMove', 2, argCount, args, controlName, closure) then
     ActiveEngine.SetCallback(eckMouseMove, controlName, closure);
   Result := CreateNilValue;
 end;
@@ -164,7 +169,8 @@ begin
   begin
     controlName := AsWideString(args[0]);
     closure := args[1];
-    ActiveEngine.SetCallback(eckClick, controlName, closure);
+    if TakesArgs(closure, 0, 'onClick() function') then
+      ActiveEngine.SetCallback(eckClick, controlName, closure);
   end
   else
     RuntimeError('onClick() takes a control name and 1 function argument.');
@@ -178,7 +184,7 @@ begin
     RuntimeError('processEvents() cannot be called from inside an event callback.');
     Exit(CreateNilValue);
   end;
-  if ActiveEngine.GameLoopActive then
+  if ActiveEngine.InGameLoop then
   begin
     RuntimeError('processEvents() cannot be called while runGameLoop() is active; the loop already pumps events every frame.');
     Exit(CreateNilValue);
@@ -226,7 +232,10 @@ end;
 function onFrameNative(argCount: integer; args: pValue): TValue;
 begin
   if (argCount = 1) and isClosure(args[0]) then
-    ActiveEngine.SetCallback(eckFrame, '', args[0])
+  begin
+    if TakesArgs(args[0], 1, 'onFrame() function') then
+      ActiveEngine.SetCallback(eckFrame, '', args[0]);
+  end
   else
     RuntimeError('onFrame() takes exactly 1 function argument.');
   Result := CreateNilValue;
@@ -249,11 +258,12 @@ end;
 // Windows messages, dispatch event callbacks, then invoke onFrame(dt) with
 // the elapsed seconds since the previous frame (clamped to 0.1s so debugger
 // pauses / window drags don't produce physics jumps). targetFps defaults to
-// 0 (uncapped); pass a positive number to cap instead. Pacing uses an
+// 0 (uncapped); pass a number from 1 to 1000 to cap instead. Pacing uses an
 // absolute QPC deadline per frame (no drift accumulation): coarse
 // TThread.Sleep(1) while >2ms remain — the loop holds a scoped
 // timeBeginPeriod(1) while active so that really is ~1ms — then yields
-// until the deadline. If a frame overruns, the deadline resets rather than
+// until the deadline. Window messages are handled during the wait too, so a
+// slow loop still responds and closes. If a frame overruns, the deadline resets rather than
 // fast-forwarding to catch up.
 //
 // IMPORTANT for canvas scripts: present() ends with DwmFlush, i.e. it is
@@ -469,7 +479,7 @@ begin
     RuntimeError('runGameLoop() cannot be called from inside an event callback.');
     Exit;
   end;
-  if ActiveEngine.GameLoopActive then
+  if ActiveEngine.InGameLoop then
   begin
     RuntimeError('runGameLoop() is already running.');
     Exit;
@@ -483,9 +493,9 @@ begin
       Exit;
     end;
     targetFps := GetNumber(args[0]);
-    if (targetFps < 0) or (targetFps > 1000) then
+    if IsNan(targetFps) or (targetFps > 1000) or ((targetFps < 1) and (targetFps <> 0)) then
     begin
-      RuntimeError('runGameLoop() target FPS must be between 0 (uncapped) and 1000.');
+      RuntimeError('runGameLoop() target FPS must be 0 (uncapped) or from 1 to 1000.');
       Exit;
     end;
   end;
@@ -501,17 +511,18 @@ begin
   presentedThisFrame := False;
 
   ActiveEngine.GameLoopActive := True;
+  ActiveEngine.InGameLoop := True;
   // Hold 1ms timer resolution for the duration of the loop (released in the
   // finally below) so the pacing Sleep(1) really is ~1ms.
   AcquireHighResTiming;
   try
+    // Reset keyPressed()/mouseClicked() edge state before each pump so the
+    // polling natives also work per-frame inside onFrame.
+    ClearFrameEdges;
     while ActiveEngine.GameLoopActive do
     begin
       QueryPerformanceCounter(loopTop);
       ActiveEngine.FlushOutput;
-      // Reset keyPressed()/mouseClicked() edge state before the pump so the
-      // polling natives also work per-frame inside onFrame.
-      ClearFrameEdges;
       Application.ProcessMessages;
       ActiveEngine.DispatchPendingEvents;
       if VM.RuntimeErrorStr <> '' then Exit;
@@ -588,6 +599,8 @@ begin
         presentedThisFrame := False;
       if not ActiveEngine.GameLoopActive then Break;
 
+      // Before the wait, which pumps: its input belongs to the next frame.
+      ClearFrameEdges;
       if frameTicks > 0 then
       begin
         QueryPerformanceCounter(tNow);
@@ -599,7 +612,14 @@ begin
           begin
             remainMs := (deadline - tNow) * 1000 / freq;
             if remainMs > 2 then
-              TThread.Sleep(1)
+            begin
+              TThread.Sleep(1);
+              Application.ProcessMessages;
+              // The top of the loop reports it.
+              if not ActiveEngine.Running or
+                 (Assigned(ActiveEngine.OnCheckAbort) and ActiveEngine.OnCheckAbort()) then
+                Break;
+            end
             else
               TThread.Yield;
             QueryPerformanceCounter(tNow);
@@ -611,6 +631,7 @@ begin
   finally
     ReleaseHighResTiming;
     ActiveEngine.GameLoopActive := False;
+    ActiveEngine.InGameLoop := False;
   end;
 end;
 
@@ -725,8 +746,6 @@ end;
 // onMouseUp (at the last mouse position), and the poll state releases
 // them at the next frame edge.
 function simulateFocusLostNative(argCount: integer; args: pValue): TValue;
-var
-  btn: Integer;
 begin
   Result := CreateNilValue;
   if argCount <> 0 then
@@ -734,10 +753,7 @@ begin
     RuntimeError('simulateFocusLost() takes no arguments.');
     Exit;
   end;
-  ActiveEngine.ReleaseAllHeldKeys;
-  for btn := 0 to 2 do
-    if CanvasMouseButtonHeld(btn) then
-      ActiveEngine.QueueMouseUp(btn, CanvasMouseLogicalX, CanvasMouseLogicalY);
+  ActiveEngine.ReleaseAllHeld;
   CanvasSimulateFocusLost;
 end;
 

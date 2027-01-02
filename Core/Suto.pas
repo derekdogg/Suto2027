@@ -413,6 +413,7 @@ type
     upvalueCount : integer;
     chunk        : pChunk;
     name         : pObjString;
+    moduleId     : integer;   // the moduleId given to CompileModuleSource; 0 = main script
   end;
 
   TIntToByteResult = record
@@ -691,6 +692,7 @@ type
     // global slots allocated during that compile carry it in
     // GlobalMeta[].ModuleDict. nil outside module compiles.
     CompilingModuleDict : pObjDictionary;
+    CompilingModuleId   : integer;    // 0 outside module compiles
     OpenUpvalues    : pObjUpvalue;
     // ---- Fibers ----
     CurrentFiber    : pObjFiber;      // the currently-running fiber (root or user); never nil during execution
@@ -957,6 +959,14 @@ function AsInteger(value : TValue) : Integer; inline;
 // number, got <v>." and returns False. A whole number outside 32 bits
 // saturates to High/Low(Integer), so the caller's bounds check rejects it.
 function ArgWhole(const v : TValue; const what : string; out n : Integer) : Boolean;
+// A file or folder path argument of native fn. Reports the error and returns
+// False for anything but a string, and for one with a NUL character, where
+// Windows would cut the path short: "a.txt" + chr(0) + ".png" wrote a.txt.
+function ArgPath(const v : TValue; const fn : string; out path : string) : Boolean;
+// For a native given a callback: reports an error and returns False unless
+// the function takes exactly count parameters. what starts the message, e.g.
+// "onFrame() function".
+function TakesArgs(const closure : TValue; count : Integer; const what : string) : Boolean;
 // The exact remainder of a / b, with the sign of a, as % gives it.
 function FloatRemainder(a, b : Double) : Double;
 function CreateStringValue(const s : AnsiString) : TValue; inline;
@@ -977,6 +987,7 @@ function TextBytesToUtf8(const b : TBytes) : AnsiString;
 // Reads a whole text file (shared read, so files other programs hold open
 // work) through TextBytesToUtf8.
 function ReadTextFileUtf8(const fileName : string) : AnsiString;
+function ReadScriptFile(const fileName : string) : AnsiString;
 
 // Number text that reads back to exactly the same double: the shortest of
 // 15, 16 or 17 significant digits that round-trips. Locale-independent
@@ -1017,6 +1028,9 @@ function HashValue(const value : TValue) : UInt32; inline;
 function DictFindEntry(entries : pDictEntry; capacity : integer; const key : TValue) : pDictEntry; inline;
 function DictGet(dict : pObjDictionary; const key : TValue; var outValue : TValue) : boolean; inline;
 procedure DictSet(dict : pObjDictionary; const key : TValue; const val : TValue; MemTracker : pMemTracker); inline;
+// The same with a text key.
+function DictGetStr(dict: pObjDictionary; const key: AnsiString; out v: TValue): Boolean;
+procedure DictSetStr(dict: pObjDictionary; const key: AnsiString; const val: TValue);
 function DictDelete(dict : pObjDictionary; const key : TValue) : boolean; inline;
 function isRecordType(value : TValue) : boolean; inline;
 function isRecord(value : TValue) : boolean; inline;
@@ -1109,8 +1123,12 @@ function InterpretResult(source : pAnsiChar) : TInterpretResult;
 // require(): compiles a module body against its own private global
 // name->slot namespace (seeded with builtins only) so top-level module
 // definitions land in fresh slots tagged with moduleDict. The caller must
-// keep moduleDict GC-reachable for the duration of the call.
-function CompileModuleSource(source : pAnsiChar; moduleDict : pObjDictionary) : pObjClosure;
+// keep moduleDict GC-reachable for the duration of the call. moduleId (from
+// 1) is recorded on the module's functions, for CallingModuleId.
+function CompileModuleSource(source : pAnsiChar; moduleDict : pObjDictionary;
+  moduleId : Integer) : pObjClosure;
+// For a native: the module whose code called it, or 0 for the main script.
+function CallingModuleId : Integer;
 {$ENDREGION}
 
 {$REGION 'Native Registration'}
@@ -3061,6 +3079,32 @@ begin
     Result := Low(Integer);
 end;
 
+function ArgPath(const v : TValue; const fn : string; out path : string) : Boolean;
+begin
+  path := '';
+  Result := False;
+  if not isString(v) then
+  begin
+    runtimeError(fn + '() path must be a string.');
+    Exit;
+  end;
+  path := AsWideString(v);
+  Result := Pos(#0, path) = 0;
+  if not Result then
+    runtimeError(fn + '() path contains a NUL character.');
+end;
+
+function TakesArgs(const closure : TValue; count : Integer; const what : string) : Boolean;
+var
+  arity : Integer;
+begin
+  arity := pObjClosure(GetObject(closure))^.func^.arity;
+  Result := arity = count;
+  if not Result then
+    runtimeError(Format('%s must take %d parameter%s, but takes %d.',
+      [what, count, Copy('s', 1, Ord(count <> 1)), arity]));
+end;
+
 function CRuntimeFmod(a, b : Double) : Double; cdecl; external 'msvcrt.dll' name 'fmod';
 
 // a - Trunc(a / b) * b is exact only for whole numbers below 2^53: otherwise
@@ -3481,6 +3525,7 @@ begin
   Result^.Obj.Next := nil;
   Result^.arity := 0;
   Result^.upvalueCount := 0;
+  Result^.moduleId := 0;
   Result^.name := nil;
   Result^.chunk := nil;
   InitChunk(Result^.chunk, MemTracker);
@@ -4106,6 +4151,25 @@ begin
   Assert(dict^.Count + dict^.Tombstones <= dict^.Capacity,
     'DictSet exit: count + tombstones exceeds capacity');
   Assert(dict^.Tombstones >= 0, 'DictSet exit: tombstones went negative');
+end;
+
+// dict[key] for a string key; False when absent.
+function DictGetStr(dict: pObjDictionary; const key: AnsiString; out v: TValue): Boolean;
+begin
+  Result := DictGet(dict, CreateStringValue(key), v);
+end;
+
+// dict[key] := val with GC safety: val stays rooted while the key string is
+// allocated.
+procedure DictSetStr(dict: pObjDictionary; const key: AnsiString; const val: TValue);
+var
+  k: TValue;
+begin
+  pushStack(VM.Stack, val);
+  k := CreateStringValue(key);
+  pushStack(VM.Stack, k);
+  DictSet(dict, k, val, VM.MemTracker);
+  Dec(VM.Stack.StackTop, 2);
 end;
 
 function DictDelete(dict : pObjDictionary; const key : TValue) : boolean;
@@ -5530,12 +5594,18 @@ begin
 end;
 
 function ReadTextFileUtf8(const fileName : string) : AnsiString;
+const
+  MAX_TEXT_FILE = 1 shl 30;
 var
   stream : TFileStream;
   bytes : TBytes;
 begin
   stream := TFileStream.Create(fileName, fmOpenRead or fmShareDenyNone);
   try
+    // Lengths here are 32-bit: past 2 GB the text would come back empty or
+    // cut short. readFileFrom reads a larger file in parts.
+    if stream.Size > MAX_TEXT_FILE then
+      raise ELoxTooLarge.Create(fileName + ' is too large to read as text (over 1 GB).');
     SetLength(bytes, stream.Size);
     if Length(bytes) > 0 then
       stream.ReadBuffer(bytes[0], Length(bytes));
@@ -5543,6 +5613,15 @@ begin
     stream.Free;
   end;
   Result := TextBytesToUtf8(bytes);
+end;
+
+// A .lox file's text. The compiler stops at a NUL character, so a file with
+// one would run only as far as that, with no sign of the rest.
+function ReadScriptFile(const fileName : string) : AnsiString;
+begin
+  Result := ReadTextFileUtf8(fileName);
+  if Pos(AnsiChar(#0), Result) > 0 then
+    raise Exception.Create('the file contains a NUL character (is it UTF-16 without a byte order mark?)');
 end;
 
 // Exact decimal digits of a positive, finite double: value = 0.digits x
@@ -6375,6 +6454,13 @@ function CurrentFrame: pCallFrame; inline;
  begin
     Result := @VM.Frames[VM.FrameCount - 1];
  end;
+
+function CallingModuleId : Integer;
+begin
+  Result := 0;
+  if VM.FrameCount > 0 then
+    Result := CurrentFrame^.closure^.func^.moduleId;
+end;
 
 { ---- Cold-path helpers for RunLoop -------------------------------------
   Everything below exists so the dispatch loop itself contains no exception
@@ -9699,10 +9785,8 @@ begin
   argCount := Length(args);
 
   // Arity check
-  if argCount <> closurePtr^.func^.arity then
+  if not TakesArgs(closure, argCount, 'The callback') then
   begin
-    runtimeError('InvokeCallback: expected ' + IntToStr(closurePtr^.func^.arity) +
-      ' arguments but got ' + IntToStr(argCount) + '.');
     Result.code := INTERPRET_RUNTIME_ERROR;
     Exit;
   end;
@@ -10240,6 +10324,7 @@ begin
   VM.BuiltinGlobalCount := -1;
   VM.ModuleCompileSavedMap := nil;
   VM.CompilingModuleDict := nil;
+  VM.CompilingModuleId := 0;
   VM.OpenUpvalues := nil;
   VM.OnPrint := nil;
   VM.RuntimeErrorStr := '';
@@ -12509,6 +12594,7 @@ begin
   lastOpcodeOffset := -1;
   prevOpcodeOffset := -1;
   compiler^.func := newFunction(VM.MemTracker);
+  compiler^.func^.moduleId := VM.CompilingModuleId;
   Current := compiler;
 
   if funcType <> TYPE_SCRIPT then
@@ -13846,7 +13932,8 @@ end;
 //
 // Compiles never nest (a nested require runs at module-body *runtime*, after
 // this compile has finished), so a single saved-map field suffices.
-function CompileModuleSource(source : pAnsiChar; moduleDict : pObjDictionary) : pObjClosure;
+function CompileModuleSource(source : pAnsiChar; moduleDict : pObjDictionary;
+  moduleId : Integer) : pObjClosure;
 var
   moduleMap : pTable;
   entry : pEntry;
@@ -13865,6 +13952,7 @@ begin
   VM.ModuleCompileSavedMap := VM.GlobalNameToSlot;
   VM.GlobalNameToSlot := moduleMap;
   VM.CompilingModuleDict := moduleDict;
+  VM.CompilingModuleId := moduleId;
   globalSnapshot := VM.GlobalCount;
   try
     // Seed builtin/native names. Tombstones have key = nil and are skipped.
@@ -13894,6 +13982,7 @@ begin
     end;
   finally
     VM.CompilingModuleDict := nil;
+    VM.CompilingModuleId := 0;
     // The module's slots are already burned into its bytecode; the map is
     // compile-time-only state and can go. Slot names stay reachable via the
     // GlobalMeta name-marking walk in MarkRoots.

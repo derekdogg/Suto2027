@@ -1,0 +1,10 @@
+// The error names the function that was called.
+fun err(f) {
+  var r = pcall(f);
+  if (r["ok"]) { return "no error"; }
+  return r["error"]["message"];
+}
+print err(() => callWith(() => 1, 2));          // expect: callWith() function must take 1 parameter, but takes 0.
+print err(() => invoke((a) => a));              // expect: invoke() function must take 0 parameters, but takes 1.
+print err(() => callWith(sqrt, 9));             // expect: callWith() first argument must be a function defined in Suto.
+print callWith(x => sqrt(x), 9);                // expect: 3

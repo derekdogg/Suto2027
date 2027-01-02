@@ -822,13 +822,12 @@ end;
 // before present(). Relative paths resolve against the script's folder.
 function saveCanvasPNGNative(argCount: integer; args: pValue): TValue;
 var
-  s: AnsiString;
   path: string;
 begin
   Result := CreateNilValue;
   if not CheckArgs(argCount, 1, 1, 'saveCanvasPNG', 'path') then Exit;
-  if not ArgString(args, 0, 'saveCanvasPNG', s) then Exit;
-  path := ResolveScriptRelativePath(WideText(s));
+  if not ArgPath(args[0], 'saveCanvasPNG', path) then Exit;
+  path := ResolveScriptRelativePath(path);
   try
     SaveBufferPNG(TargetBuf, path, False);
   except
@@ -1055,6 +1054,7 @@ var
   dict: pObjDictionary;
   e: pDictEntry;
   key: AnsiString;
+  bad: string;
   c: Cardinal;
   ch: AnsiChar;
 begin
@@ -1113,7 +1113,9 @@ begin
           if not palSet[ch] then
           begin
             img.Free;
-            RuntimeError('createImage() character ''' + string(ch) + ''' is not in the palette.');
+            // The whole character, not its first byte.
+            bad := Utf8BytesToWide(@s[i], Min(4, Length(s) - i + 1));
+            RuntimeError('createImage() character ''' + Copy(bad, 1, 1 + Ord((bad[1] >= #$D800) and (bad[1] <= #$DBFF))) + ''' is not in the palette.');
             Exit;
           end;
           p^ := pal[ch];
@@ -1201,8 +1203,7 @@ end;
 // paths resolve against the script's folder.
 function loadImageNative(argCount: integer; args: pValue): TValue;
 var
-  s: AnsiString;
-  err: string;
+  path, err: string;
   img: TGfxImage;
 begin
   Result := CreateNilValue;
@@ -1211,15 +1212,16 @@ begin
     RuntimeError('loadImage() takes 1 or 5 arguments (path [, x, y, w, h]).');
     Exit;
   end;
-  if not ArgString(args, 0, 'loadImage', s) then Exit;
+  if not ArgPath(args[0], 'loadImage', path) then Exit;
+  path := ResolveScriptRelativePath(path);
   if argCount = 5 then
   begin
     if not ArgNums(args, 1, 4, 'loadImage') then Exit;
-    img := LoadPng(ResolveScriptRelativePath(WideText(s)), AsInteger(args[1]),
+    img := LoadPng(path, AsInteger(args[1]),
       AsInteger(args[2]), AsInteger(args[3]), AsInteger(args[4]), True, err);
   end
   else
-    img := LoadPng(ResolveScriptRelativePath(WideText(s)), 0, 0, 0, 0, False, err);
+    img := LoadPng(path, 0, 0, 0, 0, False, err);
   if img = nil then
   begin
     RuntimeError('loadImage(): ' + err);
@@ -1777,8 +1779,8 @@ var
 begin
   Result := CreateNilValue;
   if not CheckArgs(argCount, 1, 1, 'save', 'path') then Exit;
-  if not ArgString(args, 0, 'save', s) then Exit;
-  path := ResolveScriptRelativePath(WideText(s));
+  if not ArgPath(args[0], 'save', path) then Exit;
+  path := ResolveScriptRelativePath(path);
   img := ImgOf(instance);
   tmp := nil;
   if img.Parent <> nil then

@@ -77,7 +77,7 @@ begin
     // require() resolves module paths against the script's own directory,
     // as SutoCli does.
     SetScriptBaseDir(ExtractFilePath(TPath.GetFullPath(ParamStr(1))));
-    src := ReadTextFileUtf8(ParamStr(1));
+    src := ReadScriptFile(ParamStr(1));
     ir := InterpretResult(PAnsiChar(src));
     case ir.code of
       INTERPRET_OK:            Emit('CODE: OK');

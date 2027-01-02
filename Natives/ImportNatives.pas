@@ -11,8 +11,11 @@ unit ImportNatives;
 //     - Re-requiring the same canonical path returns the same dict object.
 //     - Cycles are legal: a re-entrant require of a module that is still
 //       loading returns its (partially populated) dict immediately.
-//     - Paths resolve relative to the importing file's directory (or the
-//       host-set script dir / CWD for the top-level script). '.lox' is
+//     - Paths resolve relative to the directory of the file whose code calls
+//       require (or the host-set script dir / CWD for the top-level script),
+//       whenever it is called. A module function given a relative path
+//       looks beside the module, not beside its caller: pass a full path,
+//       made with scriptDir(), for a file of the caller's. '.lox' is
 //       appended only when the request has no extension at all.
 //     - A module whose load fails is marked Failed and is re-attempted on
 //       the next require (failures don't poison the cache).
@@ -51,8 +54,8 @@ procedure RegisterNativeLoxModule(const name : string; builder : TNativeModuleBu
 procedure SetScriptBaseDir(const dir : string);
 
 // A data-file path as a script means it: absolute paths unchanged, relative
-// ones against the folder of the running script (the innermost module
-// being required, else the host-set script dir, else the CWD). Used for
+// ones against the folder of the file whose code is calling (a module's own
+// folder, else the host-set script dir, else the CWD). Used for
 // images and other assets so demos find their files wherever they run.
 function ResolveScriptRelativePath(const raw : string) : string;
 
@@ -80,9 +83,9 @@ var
   // Native-module name -> builder. Populated at unit init / by hosts;
   // survives across VM restarts (like defineNative registrations).
   NativeBuilders : TDictionary<string, TNativeModuleBuilder>;
-  // Full paths of modules currently executing their body, innermost last.
-  // Top of stack supplies the base dir for relative resolves.
-  ImportStack    : TList<string>;
+  // Folder of every module compiled so far; a function's moduleId is its
+  // index here plus 1.
+  ModuleDirs     : TList<string>;
   ScriptBaseDir  : string;
 
 procedure SetScriptBaseDir(const dir : string);
@@ -118,7 +121,7 @@ begin
     Dispose(entry);
   end;
   ModuleCache.Clear;
-  ImportStack.Clear;
+  ModuleDirs.Clear;
 end;
 
 // Library folders, searched when a relative require isn't found next to the
@@ -146,12 +149,27 @@ begin
   end;
 end;
 
+// The folder that relative paths start from: that of the file whose code is
+// calling, whenever it was loaded.
+function CallerDir : string;
+var
+  id : Integer;
+begin
+  id := CallingModuleId;
+  if (id > 0) and (id <= ModuleDirs.Count) then
+    Result := ModuleDirs[id - 1]
+  else if ScriptBaseDir <> '' then
+    Result := ScriptBaseDir
+  else
+    Result := GetCurrentDir;
+end;
+
 // Path resolution per proposal §4.1: relative to the importing file (falling
 // back to the host-set script dir, then CWD), '.lox' appended only when no
 // extension is present, then canonicalised with ExpandFileName.
 function ResolveModulePath(const raw : string; out fullPath : string) : Boolean;
 var
-  candidate, base : string;
+  candidate : string;
 begin
   candidate := StringReplace(raw, '/', '\', [rfReplaceAll]);
   if ExtractFileExt(candidate) = '' then
@@ -161,13 +179,7 @@ begin
     fullPath := ExpandFileName(candidate)
   else
   begin
-    if ImportStack.Count > 0 then
-      base := ExtractFilePath(ImportStack[ImportStack.Count - 1])
-    else if ScriptBaseDir <> '' then
-      base := ScriptBaseDir
-    else
-      base := GetCurrentDir;
-    fullPath := ExpandFileName(TPath.Combine(base, candidate));
+    fullPath := ExpandFileName(TPath.Combine(CallerDir, candidate));
   end;
   Result := FileExists(fullPath);
   if not Result and not TPath.IsPathRooted(candidate) then
@@ -176,18 +188,12 @@ end;
 
 function ResolveScriptRelativePath(const raw : string) : string;
 var
-  candidate, base : string;
+  candidate : string;
 begin
   candidate := StringReplace(raw, '/', '\', [rfReplaceAll]);
   if TPath.IsPathRooted(candidate) then
     Exit(ExpandFileName(candidate));
-  if ImportStack.Count > 0 then
-    base := ExtractFilePath(ImportStack[ImportStack.Count - 1])
-  else if ScriptBaseDir <> '' then
-    base := ScriptBaseDir
-  else
-    base := GetCurrentDir;
-  Result := ExpandFileName(TPath.Combine(base, candidate));
+  Result := ExpandFileName(TPath.Combine(CallerDir, candidate));
 end;
 
 function NewCacheEntry(const key : string; dict : pObjDictionary;
@@ -212,12 +218,7 @@ var
   res : TInterpretResult;
 begin
   Result := CreateNilValue;
-  if not isString(args[0]) then
-  begin
-    RuntimeError('require: expected string path');
-    Exit;
-  end;
-  raw := AsWideString(args[0]);
+  if not ArgPath(args[0], 'require', raw) then Exit;
 
   // --- Tier 1: registered native module (bare name, no path separator).
   if (Pos('/', raw) = 0) and (Pos('\', raw) = 0) and
@@ -253,11 +254,11 @@ begin
   end;
 
   try
-    content := ReadTextFileUtf8(fullPath);
+    content := ReadScriptFile(fullPath);
   except
     on E: Exception do
     begin
-      RuntimeError('require: cannot open ''' + fullPath + ''': ' + E.Message);
+      RuntimeError('require: cannot load ''' + fullPath + ''': ' + E.Message);
       Exit;
     end;
   end;
@@ -265,7 +266,8 @@ begin
   dict := newDictionary(VM.MemTracker);
   entry := NewCacheEntry(key, dict, msLoading);
 
-  closure := CompileModuleSource(PAnsiChar(content), dict);
+  ModuleDirs.Add(ExtractFilePath(fullPath));
+  closure := CompileModuleSource(PAnsiChar(content), dict, ModuleDirs.Count);
   if closure = nil then
   begin
     entry^.State := msFailed;
@@ -277,11 +279,9 @@ begin
   // grow the stack and collect an unrooted closure).
   closureVal := CreateObject(pObj(closure));
   RegisterGCRoot(closureVal);
-  ImportStack.Add(fullPath);
   try
     res := InvokeCallback(closureVal, [], ret);
   finally
-    ImportStack.Delete(ImportStack.Count - 1);
     UnregisterGCRoot(closureVal);
   end;
 
@@ -357,13 +357,13 @@ end;
 initialization
   ModuleCache := TDictionary<string, PModuleEntry>.Create;
   NativeBuilders := TDictionary<string, TNativeModuleBuilder>.Create;
-  ImportStack := TList<string>.Create;
+  ModuleDirs := TList<string>.Create;
   RegisterNativeModule(RegisterImportNatives);
 
 finalization
   ClearModuleCache;
   ModuleCache.Free;
   NativeBuilders.Free;
-  ImportStack.Free;
+  ModuleDirs.Free;
 
 end.

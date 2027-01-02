@@ -5,7 +5,7 @@
   "signature": "abort(message)",
   "doc": "or abort(message, exitCode) Immediately halts the VM. Default exit code is 1.",
   "source": "Natives/SystemNatives.pas",
-  "line": 395,
+  "line": 390,
   "gui": false
  },
  {
@@ -41,7 +41,7 @@
   "signature": "angleTo(x1, y1, x2, y2)",
   "doc": "Returns radians.\n\nRadians from point 1 to point 2 in (-pi, pi]. Argument order matches the other 2D helpers (from-x, from-y, to-x, to-y) rather than atan2's raw (y, x). Special case: coincident points return 0.",
   "source": "Natives/MathNatives.pas",
-  "line": 718,
+  "line": 725,
   "gui": false
  },
  {
@@ -50,7 +50,7 @@
   "signature": "appendFile(path, content)",
   "doc": "Returns nil Appends a string to a file, creating it if absent (unlike writeFile, which overwrites).",
   "source": "Natives/FileNatives.pas",
-  "line": 738,
+  "line": 791,
   "gui": false
  },
  {
@@ -59,7 +59,7 @@
   "signature": "approach(current, target, step)",
   "doc": "Returns number.\n\nMove current toward target by at most step, never overshoot. step should be non-negative; negative step is treated as 0 (no-op) rather than raising, matching the \"reduce a cooldown timer to 0\" idiom used everywhere (invulnTimer = approach(invulnTimer, 0, dt)).",
   "source": "Natives/MathNatives.pas",
-  "line": 368,
+  "line": 370,
   "gui": false
  },
  {
@@ -210,9 +210,9 @@
   "name": "arraySort",
   "arity": 1,
   "signature": "arraySort(a)",
-  "doc": "/ a.Sort(): sorts in place, ascending, and returns the array. The elements must be all numbers or all strings. A stable merge sort, so it never calls back into the VM and never allocates VM objects.",
+  "doc": "/ a.Sort(): sorts in place, ascending, and returns the array. The elements must be all numbers (nan goes last) or all strings. A stable merge sort, so it never calls back into the VM and never allocates VM objects.",
   "source": "Natives/ArrayNatives.pas",
-  "line": 611,
+  "line": 612,
   "gui": false
  },
  {
@@ -230,7 +230,7 @@
   "signature": "auAnalyze([from], [to])",
   "doc": "Returns dict.\n\nMeasures the capture between `from` and `to` seconds (default all of it). Keys: seconds, peak, peakDb, rms, rmsDb, maxStep (the largest jump between neighbouring samples: clicks show up here on smooth sounds), clipped (samples at full scale) and dc.",
   "source": "Audio/AudioNatives.pas",
-  "line": 2074,
+  "line": 2071,
   "gui": false
  },
  {
@@ -239,7 +239,7 @@
   "signature": "auAt(beat, fn)",
   "doc": "Returns callback.\n\nCalls fn(beat, time) once, at `beat` (see auOnBeat for when it runs).",
   "source": "Audio/AudioNatives.pas",
-  "line": 2667,
+  "line": 2664,
   "gui": false
  },
  {
@@ -248,7 +248,7 @@
   "signature": "auBeat([time])",
   "doc": "Returns number.\n\nThe beat (with a fraction) at `time` in seconds, default now.",
   "source": "Audio/AudioNatives.pas",
-  "line": 2296,
+  "line": 2293,
   "gui": false
  },
  {
@@ -257,7 +257,7 @@
   "signature": "auBeatTime(beat)",
   "doc": "Returns seconds.\n\nWhen `beat` falls, in seconds on the auNow() clock, under the tempo map as it is now. Use it to give auPlay() and friends a time in beats.",
   "source": "Audio/AudioNatives.pas",
-  "line": 2311,
+  "line": 2308,
   "gui": false
  },
  {
@@ -275,7 +275,7 @@
   "signature": "auCancel(callback)",
   "doc": "Returns bool.\n\nCancels a callback from auOnBeat() or auAt(); false if it had already run (or been cancelled).",
   "source": "Audio/AudioNatives.pas",
-  "line": 2685,
+  "line": 2682,
   "gui": false
  },
  {
@@ -302,7 +302,7 @@
   "signature": "auHzToMidi(hz)",
   "doc": "Returns number.\n\nThe MIDI note number (with a fraction) of a frequency in Hz.",
   "source": "Audio/AudioNatives.pas",
-  "line": 2747,
+  "line": 2744,
   "gui": false
  },
  {
@@ -338,7 +338,7 @@
   "signature": "auMidiToHz(note)",
   "doc": "Returns number.\n\nFrequency in Hz of a MIDI note number or name (A4 = 69 = 440 Hz).",
   "source": "Audio/AudioNatives.pas",
-  "line": 2736,
+  "line": 2733,
   "gui": false
  },
  {
@@ -347,7 +347,7 @@
   "signature": "auNextBeat([every], [offset])",
   "doc": "Returns beat.\n\nThe next beat at or after now on a grid of `every` beats (default 1), shifted by `offset`: auNextBeat(4) is the start of the next 4/4 bar.",
   "source": "Audio/AudioNatives.pas",
-  "line": 2325,
+  "line": 2322,
   "gui": false
  },
  {
@@ -356,7 +356,7 @@
   "signature": "auNote(name)",
   "doc": "Returns number.\n\nThe MIDI note number of a note name: \"C4\" is 60, \"A4\" 69, \"C#4\" and \"Db4\" 61, \"C-1\" 0.",
   "source": "Audio/AudioNatives.pas",
-  "line": 2724,
+  "line": 2721,
   "gui": false
  },
  {
@@ -401,7 +401,7 @@
   "signature": "auOnBeat(fn, [every], [offset])",
   "doc": "Returns callback.\n\nCalls fn(beat, time) on every `every` beats (default 1) from the next one, shifted by `offset` beats: auOnBeat(f, 4) is every 4/4 bar. `time` is when the beat falls, in seconds, so fn can schedule notes on it exactly. Callbacks run on the script's thread, from auWait() or auPoll(): live, about 0.1 s before their beat; offline, as the render reaches it. A game calls auPoll() from onFrame. Live, a beat the script was too busy to reach in time is skipped (counted in auStats() missedCallbacks).",
   "source": "Audio/AudioNatives.pas",
-  "line": 2645,
+  "line": 2642,
   "gui": false
  },
  {
@@ -410,7 +410,7 @@
   "signature": "auOnsets([thresholdDb], [minGapSeconds])",
   "doc": "Returns array.\n\nTimes (seconds) in the capture where the level rises above `thresholdDb` (default -50) after at least `minGapSeconds` (default 0.02) below it.",
   "source": "Audio/AudioNatives.pas",
-  "line": 2102,
+  "line": 2099,
   "gui": false
  },
  {
@@ -419,7 +419,7 @@
   "signature": "auPattern(notes, [length])",
   "doc": "Returns pattern.\n\nA loop of notes for auPlayPattern(). Each note is an array [beat, pitch, length, [velocity], [instrument]]: its start in beats from the pattern start, a MIDI note or name, a length in beats, velocity 0 to 1 (default 0.8) and an instrument (default the player's). `length` is the pattern's length in beats (default: whole 4-beat bars covering every note). A pattern never changes once made; make another to change it.",
   "source": "Audio/AudioNatives.pas",
-  "line": 2348,
+  "line": 2345,
   "gui": false
  },
  {
@@ -428,7 +428,7 @@
   "signature": "auPatternLength(pattern)",
   "doc": "Returns beats.",
   "source": "Audio/AudioNatives.pas",
-  "line": 2440,
+  "line": 2437,
   "gui": false
  },
  {
@@ -446,7 +446,7 @@
   "signature": "auPlayPattern(pattern, [settings])",
   "doc": "Returns player.\n\nPlays a pattern on the engine clock: it keeps exact time however busy the script is, and follows tempo changes. Settings, all optional:\n\n```suto\ninstrument  for notes that do not name one\nat          the beat to start on (default the next beat; auNextBeat(4)\n            for the next bar)\nrepeat      how many times to play it (default 0: loop until stopped)\ntranspose   semitones;  velocity  scales note velocities (0 to 2)\nswing       0 to 1: notes on every second `swingUnit` (default 0.5 beat)\n            come late, up to a triplet feel at 1\nonLoop      fun (iteration, beat, time) called as each loop starts\n            (from auWait() or auPoll(); see auOnBeat)\n```",
   "source": "Audio/AudioNatives.pas",
-  "line": 2492,
+  "line": 2489,
   "gui": false
  },
  {
@@ -455,7 +455,7 @@
   "signature": "auPoll()",
   "doc": "Returns number.\n\nRuns the callbacks that are due and returns how many ran. auWait() does this itself; a game calls auPoll() from onFrame.",
   "source": "Audio/AudioNatives.pas",
-  "line": 2706,
+  "line": 2703,
   "gui": false
  },
  {
@@ -527,7 +527,7 @@
   "signature": "auStats()",
   "doc": "Returns dict.\n\nEngine counters: time, sampleRate, voices (playing now), peakVoices, polyphony, voicesStolen, hardSteals, lateEvents (scheduled in the past), pendingEvents, badSamples, limiterGainDb (deepest gain reduction so far), live (true/false) and renderSpeed (offline: times faster than real time). Live engines add device (its name, \"\" while there is none), deviceRate, latency and period (seconds), deviceChanges, underruns (the device ran dry: an audible gap), errors, lastError, cpu (percent of real time spent rendering) and queued (commands not yet taken by the audio thread).",
   "source": "Audio/AudioNatives.pas",
-  "line": 2141,
+  "line": 2138,
   "gui": false
  },
  {
@@ -554,7 +554,7 @@
   "signature": "auStopPattern(player, [beat])",
   "doc": "Stops a pattern at `beat` (default now): it plays no note from then on. Notes already sounding finish their length.",
   "source": "Audio/AudioNatives.pas",
-  "line": 2604,
+  "line": 2601,
   "gui": false
  },
  {
@@ -563,7 +563,7 @@
   "signature": "auTempo([bpm], [beat])",
   "doc": "Returns number.\n\nSets the tempo to `bpm` (1 to 999) from `beat` on (default now), or with no arguments returns the tempo now. Beats count from 0 at the engine's start; the tempo is 120 until set. A change moves every pattern note and callback not yet played; notes scheduled in seconds stay where they are.",
   "source": "Audio/AudioNatives.pas",
-  "line": 2263,
+  "line": 2260,
   "gui": false
  },
  {
@@ -642,9 +642,9 @@
   "name": "callWith",
   "arity": 2,
   "signature": "callWith(fn, arg)",
-  "doc": "— invokes fn(arg) and returns its result. Used to verify InvokeCallback works correctly from within a native.",
+  "doc": "— invokes fn(arg) and returns its result. fn must be a function defined in Suto; wrap a native or a record in one: callWith(x => sqrt(x), 9).",
   "source": "Natives/CallbackNatives.pas",
-  "line": 16,
+  "line": 17,
   "gui": false
  },
  {
@@ -689,7 +689,7 @@
   "signature": "chance(prob)",
   "doc": "Returns bool.\n\nTrue with probability prob. Boundary values behave as expected: chance(<=0) always false, chance(>=1) always true. The reading `if (chance(0.35))` is materially clearer than `random() < 0.35`.",
   "source": "Natives/MathNatives.pas",
-  "line": 800,
+  "line": 807,
   "gui": false
  },
  {
@@ -716,7 +716,7 @@
   "signature": "chdir(path)",
   "doc": "Returns true on success, runtime error on failure.",
   "source": "Natives/SystemNatives.pas",
-  "line": 426,
+  "line": 421,
   "gui": false
  },
  {
@@ -734,7 +734,7 @@
   "signature": "circlesOverlap(ax, ay, ar, bx, by, br)",
   "doc": "Returns bool.\n\nTrue iff the two circles' centers are strictly closer than the sum of their radii. Edges (touching but not crossing) do NOT count, mirroring rectsOverlap's convention so the two collision primitives compose predictably in mixed-shape games.",
   "source": "Natives/MathNatives.pas",
-  "line": 526,
+  "line": 533,
   "gui": false
  },
  {
@@ -806,7 +806,7 @@
   "signature": "closeTail(handle)",
   "doc": "Returns nil Follow a file another process keeps writing, through a handle that stays open. Use these rather than readFileFrom when polling a file often: opening a file that was written since it was last opened can cost tens of milliseconds (the virus scanner checks it on open), while a read through an open handle costs microseconds. readTail returns like readFileFrom. openTail returns nil if the file can't be opened. The handle shares read, write and delete, so the writer can still append, rename or delete the file.",
   "source": "Natives/FileNatives.pas",
-  "line": 922,
+  "line": 962,
   "gui": false
  },
  {
@@ -851,7 +851,7 @@
   "signature": "createAnimation(frames, fps [, mode])",
   "doc": "frames is an array of Images or a SpriteSheet (all its frames); mode \"loop\" (default), \"once\" or \"pingpong\". createAnimation(sheet, fps, mode, first, last): frames first..last of a sheet (inclusive; last < first plays them backwards).",
   "source": "Graphics/GfxNatives.pas",
-  "line": 2286,
+  "line": 2288,
   "gui": true
  },
  {
@@ -878,7 +878,7 @@
   "signature": "createDir(path)",
   "doc": "Returns bool Creates a directory, including any missing parent directories. Returns true if the directory exists afterwards (already existing counts as success). Returns false if creation failed.",
   "source": "Natives/FileNatives.pas",
-  "line": 788,
+  "line": 841,
   "gui": false
  },
  {
@@ -896,7 +896,7 @@
   "signature": "createFont(image, glyphW, glyphH, chars [, options])",
   "doc": "options are spacing (1), proportional (false), spaceWidth (glyphW / 2), lineHeight (glyphH + 2) and colored (false).",
   "source": "Graphics/GfxNatives.pas",
-  "line": 2878,
+  "line": 2880,
   "gui": true
  },
  {
@@ -905,7 +905,7 @@
   "signature": "createImage(w, h)",
   "doc": "transparent image (also a target) createImage(w, h, pixels)             '.' transparent, others pen colour createImage(w, h, pixels, palette)    palette: dict of 1-char string -> colour",
   "source": "Graphics/GfxNatives.pas",
-  "line": 1047,
+  "line": 1046,
   "gui": true
  },
  {
@@ -923,7 +923,7 @@
   "signature": "createSpriteSheet(image, frameW, frameH [, margin [, spacing]])",
   "doc": "frames left to right, top to bottom. margin is the border around the grid, spacing the gap between frames.",
   "source": "Graphics/GfxNatives.pas",
-  "line": 2129,
+  "line": 2131,
   "gui": true
  },
  {
@@ -932,7 +932,7 @@
   "signature": "createTilemap(cols, rows, tileW, tileH)",
   "doc": "every cell empty (nil).",
   "source": "Graphics/GfxNatives.pas",
-  "line": 1804,
+  "line": 1806,
   "gui": true
  },
  {
@@ -941,7 +941,7 @@
   "signature": "dateAddDays(d, days)",
   "doc": "Returns number.",
   "source": "Natives/DateTimeNatives.pas",
-  "line": 233,
+  "line": 256,
   "gui": false
  },
  {
@@ -950,7 +950,7 @@
   "signature": "dateAddSeconds(d, secs)",
   "doc": "Returns number.",
   "source": "Natives/DateTimeNatives.pas",
-  "line": 199,
+  "line": 222,
   "gui": false
  },
  {
@@ -959,7 +959,7 @@
   "signature": "dateDiffDays(a, b)",
   "doc": "Returns number. fractional days.",
   "source": "Natives/DateTimeNatives.pas",
-  "line": 277,
+  "line": 300,
   "gui": false
  },
  {
@@ -968,7 +968,7 @@
   "signature": "dateDiffSeconds(a, b)",
   "doc": "Returns number. rounded to whole seconds.",
   "source": "Natives/DateTimeNatives.pas",
-  "line": 257,
+  "line": 280,
   "gui": false
  },
  {
@@ -977,16 +977,16 @@
   "signature": "dateFormat(d, fmt)",
   "doc": "Returns string. Delphi FormatDateTime picture.",
   "source": "Natives/DateTimeNatives.pas",
-  "line": 172,
+  "line": 195,
   "gui": false
  },
  {
   "name": "dateParse",
   "arity": 1,
   "signature": "dateParse(s)",
-  "doc": "Returns number|nil parses ISO-8601 or common SQL Server output; nil on fail.",
+  "doc": "Returns number|nil ISO-8601 or SQL Server text, e.g. 2027-01-31 10:00:00.5 +10:00; nil on fail.",
   "source": "Natives/DateTimeNatives.pas",
-  "line": 150,
+  "line": 173,
   "gui": false
  },
  {
@@ -995,7 +995,7 @@
   "signature": "degToRad(deg)",
   "doc": "Returns radians.\n\nHalf of every rotation demo does this inline; drawSpriteRotated takes degrees but sin/cos take radians.",
   "source": "Natives/MathNatives.pas",
-  "line": 692,
+  "line": 699,
   "gui": false
  },
  {
@@ -1076,7 +1076,7 @@
   "signature": "directoryExists(path)",
   "doc": "Returns bool Returns true if the directory exists on disk.",
   "source": "Natives/FileNatives.pas",
-  "line": 158,
+  "line": 175,
   "gui": false
  },
  {
@@ -1085,7 +1085,7 @@
   "signature": null,
   "doc": "Diagnostic native: reports the refresh rate the engine's dt-snapping logic believes it's running at, i.e. exactly what DisplayRefreshTicks/qpcRefreshPeriod resolves to for the monitor the game window is currently on. Useful to sanity-check against Windows Display Settings when testing on a multi-monitor setup with mixed refresh rates — see the fix note on DisplayRefreshTicks above for the bug this used to have (hwnd=NULL silently ignored which monitor the window was actually on).",
   "source": "Natives/EventNatives.pas",
-  "line": 416,
+  "line": 426,
   "gui": true
  },
  {
@@ -1094,7 +1094,7 @@
   "signature": "dist(x1, y1, x2, y2)",
   "doc": "Returns number.\n\nEuclidean distance. Wraps sqrt(dx*dx+dy*dy) so game code stops spelling out the Pythagorean expansion (galaga.lox#L399, 1942.lox#L1235).",
   "source": "Natives/MathNatives.pas",
-  "line": 441,
+  "line": 448,
   "gui": false
  },
  {
@@ -1103,7 +1103,7 @@
   "signature": "distSquared(x1, y1, x2, y2)",
   "doc": "Returns number.\n\nSquared Euclidean distance. Provided separately from dist() so proximity checks against a fixed radius can compare against r*r and skip the sqrt - boids.lox's O(n^2) inner loop does exactly this ~625 times per frame at FLOCK_SIZE=25.",
   "source": "Natives/MathNatives.pas",
-  "line": 415,
+  "line": 422,
   "gui": false
  },
  {
@@ -1112,7 +1112,7 @@
   "signature": "dot(ax, ay, bx, by)",
   "doc": "Returns number 2D dot product ax*bx + ay*by. Sign tells you which side of a facing vector a point falls on; magnitude tells you how far.",
   "source": "Natives/MathNatives.pas",
-  "line": 673,
+  "line": 680,
   "gui": false
  },
  {
@@ -1121,7 +1121,7 @@
   "signature": null,
   "doc": "",
   "source": "Graphics/GfxNatives.pas",
-  "line": 882,
+  "line": 881,
   "gui": true
  },
  {
@@ -1130,7 +1130,7 @@
   "signature": "drawImage(img, x, y)",
   "doc": "",
   "source": "Graphics/GfxNatives.pas",
-  "line": 1239,
+  "line": 1241,
   "gui": true
  },
  {
@@ -1139,7 +1139,7 @@
   "signature": null,
   "doc": "",
   "source": "Graphics/GfxNatives.pas",
-  "line": 1501,
+  "line": 1503,
   "gui": true
  },
  {
@@ -1148,7 +1148,7 @@
   "signature": "drawImageRotated(img, x, y, scale, angle)",
   "doc": "(x, y) is the centre; angle in degrees, clockwise; edges 2x2 supersampled.",
   "source": "Graphics/GfxNatives.pas",
-  "line": 1276,
+  "line": 1278,
   "gui": true
  },
  {
@@ -1157,7 +1157,7 @@
   "signature": "drawImageScaled(img, x, y, scale)",
   "doc": "nearest-neighbour, integer scale >= 1.",
   "source": "Graphics/GfxNatives.pas",
-  "line": 1253,
+  "line": 1255,
   "gui": true
  },
  {
@@ -1166,7 +1166,7 @@
   "signature": null,
   "doc": "",
   "source": "Graphics/GfxNatives.pas",
-  "line": 862,
+  "line": 861,
   "gui": true
  },
  {
@@ -1175,7 +1175,7 @@
   "signature": null,
   "doc": "",
   "source": "Graphics/GfxNatives.pas",
-  "line": 872,
+  "line": 871,
   "gui": true
  },
  {
@@ -1184,7 +1184,7 @@
   "signature": null,
   "doc": "Corners are drawn 1:1, edges stretched along one axis and the centre in both. When (w, h) is smaller than the two borders, the borders shrink in proportion and the centre vanishes.",
   "source": "Graphics/GfxNatives.pas",
-  "line": 1522,
+  "line": 1524,
   "gui": true
  },
  {
@@ -1193,7 +1193,7 @@
   "signature": null,
   "doc": "",
   "source": "Graphics/GfxNatives.pas",
-  "line": 932,
+  "line": 931,
   "gui": true
  },
  {
@@ -1202,7 +1202,7 @@
   "signature": "drawPixels(xs, ys [, colorOrColors])",
   "doc": "plot many pixels in one call. The optional third argument is one colour for all, or an array with a colour per pixel. Mismatched lengths use the shortest; entries that aren't numbers are skipped.",
   "source": "Graphics/GfxNatives.pas",
-  "line": 946,
+  "line": 945,
   "gui": true
  },
  {
@@ -1211,7 +1211,7 @@
   "signature": null,
   "doc": "",
   "source": "Graphics/GfxNatives.pas",
-  "line": 852,
+  "line": 851,
   "gui": true
  },
  {
@@ -1220,7 +1220,7 @@
   "signature": "drawText(x, y, text [, scale [, color]])",
   "doc": "the current font (built-in 5x7 unless setFont() chose one). Newlines start a new line.",
   "source": "Graphics/GfxNatives.pas",
-  "line": 2755,
+  "line": 2757,
   "gui": true
  },
  {
@@ -1229,7 +1229,7 @@
   "signature": "drawTextCentered(y, text [, scale [, color]])",
   "doc": "each line centred horizontally on the current target.",
   "source": "Graphics/GfxNatives.pas",
-  "line": 2853,
+  "line": 2855,
   "gui": true
  },
  {
@@ -1238,7 +1238,7 @@
   "signature": "drawTextEx(x, y, text [, options])",
   "doc": "",
   "source": "Graphics/GfxNatives.pas",
-  "line": 2776,
+  "line": 2778,
   "gui": true
  },
  {
@@ -1247,7 +1247,7 @@
   "signature": "drawTilemap(map, scrollX, scrollY)",
   "doc": "world pixel (scrollX + camera X, scrollY + camera Y) lands at the target's top-left. Tiles whose image is not the tile size are stretched to fit.",
   "source": "Graphics/GfxNatives.pas",
-  "line": 1950,
+  "line": 1952,
   "gui": true
  },
  {
@@ -1256,7 +1256,7 @@
   "signature": null,
   "doc": "",
   "source": "Graphics/GfxNatives.pas",
-  "line": 902,
+  "line": 901,
   "gui": true
  },
  {
@@ -1265,7 +1265,7 @@
   "signature": null,
   "doc": "",
   "source": "Graphics/GfxNatives.pas",
-  "line": 912,
+  "line": 911,
   "gui": true
  },
  {
@@ -1283,7 +1283,7 @@
   "signature": null,
   "doc": "",
   "source": "Natives/EventNatives.pas",
-  "line": 384,
+  "line": 394,
   "gui": true
  },
  {
@@ -1292,7 +1292,7 @@
   "signature": null,
   "doc": "",
   "source": "Natives/EventNatives.pas",
-  "line": 400,
+  "line": 410,
   "gui": true
  },
  {
@@ -1301,7 +1301,7 @@
   "signature": null,
   "doc": "",
   "source": "Natives/EventNatives.pas",
-  "line": 392,
+  "line": 402,
   "gui": true
  },
  {
@@ -1382,7 +1382,7 @@
   "signature": "fileExists(path)",
   "doc": "Returns bool Returns true if the file exists on disk.",
   "source": "Natives/FileNatives.pas",
-  "line": 140,
+  "line": 158,
   "gui": false
  },
  {
@@ -1391,7 +1391,7 @@
   "signature": "fileModified(path)",
   "doc": "Returns number Last-write time as a TDateTime number (feeds the date* natives, e.g. dateFormat(fileModified(p), \"yyyy-mm-dd\")). Runtime error if not found.",
   "source": "Natives/FileNatives.pas",
-  "line": 823,
+  "line": 871,
   "gui": false
  },
  {
@@ -1400,7 +1400,7 @@
   "signature": "fileSize(path)",
   "doc": "Returns number File size in bytes. Runtime error if not found.",
   "source": "Natives/FileNatives.pas",
-  "line": 759,
+  "line": 817,
   "gui": false
  },
  {
@@ -1409,7 +1409,7 @@
   "signature": null,
   "doc": "",
   "source": "Graphics/GfxNatives.pas",
-  "line": 892,
+  "line": 891,
   "gui": true
  },
  {
@@ -1418,7 +1418,7 @@
   "signature": null,
   "doc": "",
   "source": "Graphics/GfxNatives.pas",
-  "line": 842,
+  "line": 841,
   "gui": true
  },
  {
@@ -1427,7 +1427,7 @@
   "signature": null,
   "doc": "",
   "source": "Graphics/GfxNatives.pas",
-  "line": 922,
+  "line": 921,
   "gui": true
  },
  {
@@ -1445,7 +1445,7 @@
   "signature": "fmod(a, b)",
   "doc": "Returns number.\n\nFloored floating-point modulo, exact for any size. Matches the crystal_caverns.lox#L32 definition exactly. Errors on b == 0 like integer % would, rather than returning NaN silently.",
   "source": "Natives/MathNatives.pas",
-  "line": 601,
+  "line": 608,
   "gui": false
  },
  {
@@ -1508,7 +1508,7 @@
   "signature": "getClipboard()",
   "doc": "Returns string The clipboard's text, or \"\" if it holds none.",
   "source": "Natives/SystemNatives.pas",
-  "line": 469,
+  "line": 463,
   "gui": false
  },
  {
@@ -1535,7 +1535,7 @@
   "signature": "getCwd()",
   "doc": "Returns current working directory as string.",
   "source": "Natives/SystemNatives.pas",
-  "line": 420,
+  "line": 415,
   "gui": false
  },
  {
@@ -1580,7 +1580,7 @@
   "signature": "hideProgress()",
   "doc": "-- hide the dialog",
   "source": "Natives/ProgressNatives.pas",
-  "line": 647,
+  "line": 650,
   "gui": true
  },
  {
@@ -1589,7 +1589,7 @@
   "signature": "httpRequest(options)",
   "doc": "Returns response. Blocks until the response arrives.",
   "source": "Natives/HttpNatives.pas",
-  "line": 444,
+  "line": 455,
   "gui": false
  },
  {
@@ -1598,7 +1598,7 @@
   "signature": "httpStart(options)",
   "doc": "Returns handle.\n\nStarts the same request as httpRequest(options) and returns at once. Collect the response with ioPoll(handle): nil while the request runs, then the response dictionary. A request that gets no response (bad host, refused connection, timeout, TLS failure) gives [\"ok\": false, \"status\": 0, \"error\": message] instead of raising. Wrong options still raise straight away. lib/scheduler.lox's await(handle) and lib/http.lox's getAsync(url) build on this.",
   "source": "Natives/HttpNatives.pas",
-  "line": 486,
+  "line": 497,
   "gui": false
  },
  {
@@ -1634,7 +1634,7 @@
   "signature": "invoke(fn, ...)",
   "doc": "— invokes fn with the remaining arguments. Variadic: first arg is the closure, rest are passed through.",
   "source": "Natives/CallbackNatives.pas",
-  "line": 48,
+  "line": 50,
   "gui": false
  },
  {
@@ -1697,7 +1697,7 @@
   "signature": null,
   "doc": "Diagnostic native: last-measured total onFrame callback time in ms (see FLastCallbackMs above) — the whole script callback including its own drawing work AND present(). Subtract presentGdiMs()+presentFlushMs() to approximate the script's own per-frame cost (drawText/setColor/string concatenation/VM dispatch) in isolation.",
   "source": "Natives/EventNatives.pas",
-  "line": 445,
+  "line": 455,
   "gui": true
  },
  {
@@ -1706,7 +1706,7 @@
   "signature": "length(x, y)",
   "doc": "Returns number.\n\nVector magnitude from origin. Twin of dist() but for (dx, dy) tuples rather than point pairs - reads as intent when the input is a *vector* (velocity, aim delta) not a point pair.",
   "source": "Natives/MathNatives.pas",
-  "line": 639,
+  "line": 646,
   "gui": false
  },
  {
@@ -1715,7 +1715,7 @@
   "signature": "lengthSquared(x, y)",
   "doc": "Returns number.\n\nSkip the sqrt. Twin of distSquared for vectors - used for proximity checks that compare against r*r.",
   "source": "Natives/MathNatives.pas",
-  "line": 656,
+  "line": 663,
   "gui": false
  },
  {
@@ -1724,7 +1724,7 @@
   "signature": "lerp(a, b, t)",
   "doc": "Returns number.\n\nStandard linear interpolation, a + (b - a) * t. t is NOT clamped - callers who need clamping compose with clamp(t, 0, 1). Matches the GLSL/shader convention and the exact shape used in the smooth-follow camera at crystal_caverns.lox#L594.",
   "source": "Natives/MathNatives.pas",
-  "line": 341,
+  "line": 343,
   "gui": false
  },
  {
@@ -1733,7 +1733,7 @@
   "signature": "listFiles(dir, pattern [, recursive])",
   "doc": "Returns array of full paths. recursive (default false) also searches every subfolder, e.g. IIS's LogFiles\\W3SVC<n>\\ per-site folders.",
   "source": "Natives/FileNatives.pas",
-  "line": 575,
+  "line": 631,
   "gui": false
  },
  {
@@ -1751,7 +1751,7 @@
   "signature": "loadImage(path [, x, y, w, h])",
   "doc": "a PNG, or a region of it. Relative paths resolve against the script's folder.",
   "source": "Graphics/GfxNatives.pas",
-  "line": 1202,
+  "line": 1204,
   "gui": true
  },
  {
@@ -1760,7 +1760,7 @@
   "signature": null,
   "doc": "Diagnostic native: last-measured game-loop-overhead time in ms (see FLastLoopOverheadMs above) — the loop's own per-iteration cost, distinct from and additional to present()'s presentGdiMs()/presentFlushMs().",
   "source": "Natives/EventNatives.pas",
-  "line": 434,
+  "line": 444,
   "gui": true
  },
  {
@@ -1850,7 +1850,7 @@
   "signature": "measureText(text [, scale or options])",
   "doc": "Returns width of the widest line.",
   "source": "Graphics/GfxNatives.pas",
-  "line": 2810,
+  "line": 2812,
   "gui": true
  },
  {
@@ -1949,7 +1949,7 @@
   "signature": "now()",
   "doc": "Returns number. current local datetime.",
   "source": "Natives/DateTimeNatives.pas",
-  "line": 130,
+  "line": 153,
   "gui": false
  },
  {
@@ -1985,7 +1985,7 @@
   "signature": "onClick(\"btnSave\", fun() { ... })",
   "doc": "",
   "source": "Natives/EventNatives.pas",
-  "line": 157,
+  "line": 162,
   "gui": true
  },
  {
@@ -1994,7 +1994,7 @@
   "signature": null,
   "doc": "",
   "source": "Natives/EventNatives.pas",
-  "line": 226,
+  "line": 232,
   "gui": true
  },
  {
@@ -2003,7 +2003,7 @@
   "signature": null,
   "doc": "",
   "source": "Natives/EventNatives.pas",
-  "line": 111,
+  "line": 115,
   "gui": true
  },
  {
@@ -2012,7 +2012,7 @@
   "signature": null,
   "doc": "",
   "source": "Natives/EventNatives.pas",
-  "line": 91,
+  "line": 95,
   "gui": true
  },
  {
@@ -2021,7 +2021,7 @@
   "signature": null,
   "doc": "",
   "source": "Natives/EventNatives.pas",
-  "line": 101,
+  "line": 105,
   "gui": true
  },
  {
@@ -2030,7 +2030,7 @@
   "signature": "onMouseDown(fun(btn,x,y) { ... })",
   "doc": "-- canvas/form default",
   "source": "Natives/EventNatives.pas",
-  "line": 127,
+  "line": 132,
   "gui": true
  },
  {
@@ -2039,7 +2039,7 @@
   "signature": null,
   "doc": "",
   "source": "Natives/EventNatives.pas",
-  "line": 147,
+  "line": 152,
   "gui": true
  },
  {
@@ -2048,7 +2048,7 @@
   "signature": "onMouseUp(at the last mouse position)",
   "doc": ", and the poll state releases",
   "source": "Natives/EventNatives.pas",
-  "line": 137,
+  "line": 142,
   "gui": true
  },
  {
@@ -2057,7 +2057,7 @@
   "signature": "openTail(path)",
   "doc": "Returns number | nil.",
   "source": "Natives/FileNatives.pas",
-  "line": 847,
+  "line": 890,
   "gui": false
  },
  {
@@ -2075,7 +2075,7 @@
   "signature": "pick(array)",
   "doc": "Returns value.\n\nUniform-random element. Errors on empty array - that's a caller bug, not a defensible sane bound (unlike randomInt's zero-width range which just returns lo).",
   "source": "Natives/MathNatives.pas",
-  "line": 819,
+  "line": 826,
   "gui": false
  },
  {
@@ -2120,7 +2120,7 @@
   "signature": "pointInCircle(px, py, cx, cy, r)",
   "doc": "Returns bool.\n\nStrict less-than against r*r - a point exactly on the circle boundary is NOT considered inside, matching rectsOverlap's \"edges don't count\" convention.",
   "source": "Natives/MathNatives.pas",
-  "line": 497,
+  "line": 504,
   "gui": false
  },
  {
@@ -2129,7 +2129,7 @@
   "signature": "pointInRect(px, py, rx, ry, rw, rh)",
   "doc": "Returns bool.\n\nHalf-open rectangle test: point is inside iff its coordinates are within [rx, rx+rw) x [ry, ry+rh). Matches the standard \"left/top edge counts, right/bottom edge doesn't\" convention used for pixel coverage and hit-testing.",
   "source": "Natives/MathNatives.pas",
-  "line": 468,
+  "line": 475,
   "gui": false
  },
  {
@@ -2255,7 +2255,7 @@
   "signature": null,
   "doc": "",
   "source": "Natives/EventNatives.pas",
-  "line": 174,
+  "line": 180,
   "gui": true
  },
  {
@@ -2300,7 +2300,7 @@
   "signature": "radToDeg(rad)",
   "doc": "Returns degrees.\n\nTwin of degToRad.",
   "source": "Natives/MathNatives.pas",
-  "line": 704,
+  "line": 711,
   "gui": false
  },
  {
@@ -2318,7 +2318,7 @@
   "signature": "randomFloat(lo, hi)",
   "doc": "Returns number.\n\nUniform float in [lo, hi). Matches the demos' `lo + random() * (hi - lo)` idiom. Returns lo if hi <= lo.",
   "source": "Natives/MathNatives.pas",
-  "line": 780,
+  "line": 787,
   "gui": false
  },
  {
@@ -2327,7 +2327,7 @@
   "signature": "randomInt(lo, hi)",
   "doc": "Returns integer.\n\nUniform integer in [Trunc(lo), Trunc(hi)). Matches the demos' `floor(random() * n)` idiom (which is `randomInt(0, n)`). Returns Trunc(lo) if hi <= lo (defined-but-degenerate for callers with a zero-width range).",
   "source": "Natives/MathNatives.pas",
-  "line": 741,
+  "line": 748,
   "gui": false
  },
  {
@@ -2336,16 +2336,16 @@
   "signature": null,
   "doc": "",
   "source": "Natives/EventNatives.pas",
-  "line": 450,
+  "line": 460,
   "gui": true
  },
  {
   "name": "readCsv",
   "arity": 1,
   "signature": "readCsv(path)",
-  "doc": "Returns array of dictionaries Reads an RFC 4180 CSV. The first line is the header; each later line becomes a dictionary keyed by those headers. Handles quoted fields containing commas, newlines and doubled (\"\") quotes, and both CRLF and LF line endings. Blank lines are skipped. An empty cell reads back as nil, mirroring writeCsv's nil -> empty cell, so writeCsv/readCsv round-trip. Short rows leave the trailing keys nil; cells beyond the header count are ignored. Returns an empty array for an empty or header-only file. Runtime error if the file is not found.",
+  "doc": "Returns array of dictionaries Reads an RFC 4180 CSV. The first line is the header; each later line becomes a dictionary keyed by those headers. Handles quoted fields containing commas, newlines and doubled (\"\") quotes, and both CRLF and LF line endings. Blank lines are skipped. A quoted field that is never closed, or two columns with the same name, is an error. An empty cell reads back as nil, mirroring writeCsv's nil -> empty cell, so writeCsv/readCsv round-trip. Short rows leave the trailing keys nil; cells beyond the header count are ignored. Returns an empty array for an empty or header-only file. Runtime error if the file is not found.",
   "source": "Natives/FileNatives.pas",
-  "line": 491,
+  "line": 516,
   "gui": false
  },
  {
@@ -2354,7 +2354,7 @@
   "signature": "readFile(path)",
   "doc": "Returns string Reads entire file contents as a string. Runtime error if not found.",
   "source": "Natives/FileNatives.pas",
-  "line": 175,
+  "line": 191,
   "gui": false
  },
  {
@@ -2363,7 +2363,7 @@
   "signature": "readFileFrom(path, offset [, maxBytes])",
   "doc": "Returns string | nil.",
   "source": "Natives/FileNatives.pas",
-  "line": 656,
+  "line": 716,
   "gui": false
  },
  {
@@ -2372,7 +2372,7 @@
   "signature": "readLines(path)",
   "doc": "Returns array of string Reads a file as an array of lines (CRLF/LF split, no terminators). Runtime error if not found.",
   "source": "Natives/FileNatives.pas",
-  "line": 713,
+  "line": 771,
   "gui": false
  },
  {
@@ -2381,7 +2381,7 @@
   "signature": "readTail(handle, offset [, maxBytes])",
   "doc": "Returns string | nil.",
   "source": "Natives/FileNatives.pas",
-  "line": 881,
+  "line": 921,
   "gui": false
  },
  {
@@ -2397,9 +2397,9 @@
   "name": "require",
   "arity": 1,
   "signature": "require(path)",
-  "doc": "Returns dict Loads, compiles, executes, and caches the named .lox file (or a registered native module) and returns its exported names as a dict. - Everything defined at a module's top level (var / fun / record) is exported. - Re-requiring the same canonical path returns the same dict object. - Cycles are legal: a re-entrant require of a module that is still loading returns its (partially populated) dict immediately. - Paths resolve relative to the importing file's directory (or the host-set script dir / CWD for the top-level script). '.lox' is appended only when the request has no extension at all. - A module whose load fails is marked Failed and is re-attempted on the next require (failures don't poison the cache).",
+  "doc": "Returns dict Loads, compiles, executes, and caches the named .lox file (or a registered native module) and returns its exported names as a dict. - Everything defined at a module's top level (var / fun / record) is exported. - Re-requiring the same canonical path returns the same dict object. - Cycles are legal: a re-entrant require of a module that is still loading returns its (partially populated) dict immediately. - Paths resolve relative to the directory of the file whose code calls require (or the host-set script dir / CWD for the top-level script), whenever it is called. A module function given a relative path looks beside the module, not beside its caller: pass a full path, made with scriptDir(), for a file of the caller's. '.lox' is appended only when the request has no extension at all. - A module whose load fails is marked Failed and is re-attempted on the next require (failures don't poison the cache).",
   "source": "Natives/ImportNatives.pas",
-  "line": 203,
+  "line": 209,
   "gui": false
  },
  {
@@ -2453,7 +2453,7 @@
   "signature": "runGameLoop([targetFps])",
   "doc": "Returns nil.",
   "source": "Natives/EventNatives.pas",
-  "line": 455,
+  "line": 465,
   "gui": true
  },
  {
@@ -2561,7 +2561,7 @@
   "signature": "setClipboard(text)",
   "doc": "Returns bool Puts text on the Windows clipboard. False if the clipboard is busy.",
   "source": "Natives/SystemNatives.pas",
-  "line": 453,
+  "line": 447,
   "gui": false
  },
  {
@@ -2642,7 +2642,7 @@
   "signature": "setFont(font | nil)",
   "doc": "the font drawText, drawTextEx and the measures use by default. nil is the built-in 5x7 font.",
   "source": "Graphics/GfxNatives.pas",
-  "line": 3029,
+  "line": 3031,
   "gui": true
  },
  {
@@ -2660,7 +2660,7 @@
   "signature": null,
   "doc": "--- Natives ---",
   "source": "Natives/ProgressNatives.pas",
-  "line": 619,
+  "line": 622,
   "gui": true
  },
  {
@@ -2687,7 +2687,7 @@
   "signature": "setTarget(img)",
   "doc": "draws into an image from now on; setTarget(nil) returns to the canvas. Either resets the clip rectangle.",
   "source": "Graphics/GfxNatives.pas",
-  "line": 1591,
+  "line": 1593,
   "gui": true
  },
  {
@@ -2739,7 +2739,7 @@
   "name": "sign",
   "arity": 1,
   "signature": "sign(x)",
-  "doc": "Returns -1, 0, or 1.\n\nRemoves the \"facing = 0 if both keys released\" bug the two-branch direction pick creates when the author forgets the else-if guard.",
+  "doc": "Returns -1, 0, or 1 (nan for nan, as min, max and approach).\n\nRemoves the \"facing = 0 if both keys released\" bug the two-branch direction pick creates when the author forgets the else-if guard.",
   "source": "Natives/MathNatives.pas",
   "line": 311,
   "gui": false
@@ -2750,7 +2750,7 @@
   "signature": "simulateChars(text)",
   "doc": "— inject text into the frame's WM_CHAR stream (what edit boxes read). Canvas-side only: there is no per-character event callback to queue. Use simulateKeyDown for keys that must also fire callbacks/nav edges; its char (if any) is synthesized automatically, so don't ALSO simulateChars the same keystroke.",
   "source": "Natives/EventNatives.pas",
-  "line": 712,
+  "line": 733,
   "gui": true
  },
  {
@@ -2759,7 +2759,7 @@
   "signature": "simulateFocusLost()",
   "doc": "— what the game canvas losing focus does: every held key gets an onKeyReleased and every held mouse button an onMouseUp (at the last mouse position), and the poll state releases them at the next frame edge.",
   "source": "Natives/EventNatives.pas",
-  "line": 727,
+  "line": 748,
   "gui": true
  },
  {
@@ -2768,7 +2768,7 @@
   "signature": null,
   "doc": "",
   "source": "Natives/EventNatives.pas",
-  "line": 627,
+  "line": 648,
   "gui": true
  },
  {
@@ -2777,7 +2777,7 @@
   "signature": null,
   "doc": "",
   "source": "Natives/EventNatives.pas",
-  "line": 642,
+  "line": 663,
   "gui": true
  },
  {
@@ -2786,7 +2786,7 @@
   "signature": null,
   "doc": "",
   "source": "Natives/EventNatives.pas",
-  "line": 657,
+  "line": 678,
   "gui": true
  },
  {
@@ -2795,7 +2795,7 @@
   "signature": null,
   "doc": "",
   "source": "Natives/EventNatives.pas",
-  "line": 691,
+  "line": 712,
   "gui": true
  },
  {
@@ -2804,7 +2804,7 @@
   "signature": null,
   "doc": "",
   "source": "Natives/EventNatives.pas",
-  "line": 674,
+  "line": 695,
   "gui": true
  },
  {
@@ -2849,7 +2849,7 @@
   "signature": "sqlClose(connection)",
   "doc": "Closes a connection from `sqlConnect`.",
   "source": "Natives/SqlNatives.pas",
-  "line": 200,
+  "line": 384,
   "gui": false
  },
  {
@@ -2858,7 +2858,7 @@
   "signature": "sqlConnect(config)",
   "doc": "Opens a SQL Server connection and returns it. `config` is a dictionary: `server`, `database`, and optionally `auth` (`\"windows\"`, the default, or `\"sql\"`) with `user` and `password` for SQL authentication. Close it with `sqlClose`.",
   "source": "Natives/SqlNatives.pas",
-  "line": 171,
+  "line": 355,
   "gui": false
  },
  {
@@ -2867,7 +2867,7 @@
   "signature": null,
   "doc": "==== sqlEach: streaming query with managed connection ====\n\nsqlEach(config, sql, callback) — opens a connection from the config dict, runs the SELECT, invokes callback(row) once per row, then closes and frees the connection in a finally block. The callback receives a fresh dictionary per row (same shape as sqlQuery).\n\nError contract (two modes only):\n\n```suto\n* Success OR user cancel → returns dict { cancelled, rowsProcessed, elapsedMs }\n* Everything else (SQL error, network drop, OOM, callback runtime error)\n  → raises a Lox runtime error after the connection has been cleaned up.\n```\n\nThe dict is never a channel for real failures — those are always raised, symmetric with runtime errors inside the callback.",
   "source": "Natives/SqlNatives.pas",
-  "line": 673,
+  "line": 687,
   "gui": false
  },
  {
@@ -2876,7 +2876,7 @@
   "signature": "sqlExec(connection, sql)",
   "doc": "Runs a statement that returns no rows (INSERT, UPDATE, DDL, ...). Returns a dictionary: `error` (`nil` or the message), `cancelled`, `rowsAffected`, `elapsedMs`.",
   "source": "Natives/SqlNatives.pas",
-  "line": 534,
+  "line": 583,
   "gui": false
  },
  {
@@ -2885,7 +2885,7 @@
   "signature": "sqlQuery(connection, sql)",
   "doc": "Runs a query and returns its rows as an array of dictionaries keyed by column name. NULL becomes `nil`; numeric columns become numbers, bit columns booleans, everything else strings. The SQL is sent as written, so a `:` in it is not read as a parameter. Raises an error if the query fails.",
   "source": "Natives/SqlNatives.pas",
-  "line": 232,
+  "line": 416,
   "gui": false
  },
  {
@@ -2894,7 +2894,7 @@
   "signature": "sqlQueryParams(connection, sql, params)",
   "doc": "Like `sqlQuery`, with parameters: write `:p0`, `:p1`, ... in `sql` and pass their values in the `params` array, in order. Use this for any value that comes from outside the script.",
   "source": "Natives/SqlNatives.pas",
-  "line": 371,
+  "line": 467,
   "gui": false
  },
  {
@@ -2912,7 +2912,7 @@
   "signature": null,
   "doc": "",
   "source": "Natives/EventNatives.pas",
-  "line": 235,
+  "line": 244,
   "gui": true
  },
  {
@@ -3065,7 +3065,7 @@
   "signature": "systemFont(face, sizePx [, options])",
   "doc": "an installed Windows font (\"Segoe UI\", \"Consolas\") rendered anti-aliased at sizePx pixels high, as a Font for setFont / drawTextEx. Options: bold (false). Runtime error if the font isn't installed. Printable ASCII only.",
   "source": "Graphics/GfxNatives.pas",
-  "line": 2972,
+  "line": 2974,
   "gui": true
  },
  {
@@ -3074,7 +3074,7 @@
   "signature": "tailSize(handle)",
   "doc": "Returns the file's current size in bytes, or nil if it can't be read. Unlike fileSize, doesn't reopen the file.",
   "source": "Natives/FileNatives.pas",
-  "line": 938,
+  "line": 978,
   "gui": false
  },
  {
@@ -3083,7 +3083,7 @@
   "signature": "testHttpServerStart()",
   "doc": "Returns port.",
   "source": "Natives/HttpTestServerNatives.pas",
-  "line": 213,
+  "line": 249,
   "gui": false
  },
  {
@@ -3092,7 +3092,7 @@
   "signature": "textSize(text [, scale or options])",
   "doc": "Returns [\"width\": w, \"height\": h,.\n\n\"lines\": n], after wrapping.",
   "source": "Graphics/GfxNatives.pas",
-  "line": 2832,
+  "line": 2834,
   "gui": true
  },
  {
@@ -3101,7 +3101,7 @@
   "signature": "today()",
   "doc": "Returns number. current date, time 00:00:00.",
   "source": "Natives/DateTimeNatives.pas",
-  "line": 140,
+  "line": 163,
   "gui": false
  },
  {
@@ -3155,7 +3155,7 @@
   "signature": "utcNow()",
   "doc": "Returns number. current UTC datetime (IIS logs are in UTC: the difference from now() is the local offset).",
   "source": "Natives/DateTimeNatives.pas",
-  "line": 296,
+  "line": 319,
   "gui": false
  },
  {
@@ -3254,16 +3254,16 @@
   "signature": "wrap(v, lim)",
   "doc": "Returns number.\n\nAsteroids-style wrap-around: returns v mapped into [0, lim). Uses an exact floored modulo, so it handles arbitrarily large negative or positive v, unlike the one-step boids.lox#L38 version which assumes |delta| < lim. Non-positive lim returns v unchanged (no meaningful wrap range).",
   "source": "Natives/MathNatives.pas",
-  "line": 571,
+  "line": 578,
   "gui": false
  },
  {
   "name": "writeCsv",
   "arity": -1,
   "signature": "writeCsv(path, rows [, columns])",
-  "doc": "Returns nil Writes an array of dictionaries to a CSV file. Column headers are taken from `columns` (an array of key names) when supplied, which fixes both the ORDER and the SET of columns written. Without it, headers come from the keys of the first row -- in hash order, which is arbitrary, and any key absent from row 0 is dropped. Pass `columns` whenever column order matters or rows may differ. Values are stringified; nil renders as an empty cell. Strings containing commas, quotes, or newlines are quoted per RFC 4180. With `columns`, an empty `rows` still writes the header line.",
+  "doc": "Returns nil Writes an array of dictionaries to a CSV file. Column headers are taken from `columns` (an array of key names) when supplied, which fixes both the ORDER and the SET of columns written. Without it, headers come from the keys of the first row -- in hash order, which is arbitrary, and any key absent from row 0 is dropped. Pass `columns` whenever column order matters or rows may differ. Values are stringified; nil renders as an empty cell. Strings containing commas, quotes, or newlines are quoted per RFC 4180. Every row must be a dictionary. With `columns`, an empty `rows` still writes the header line.",
   "source": "Natives/FileNatives.pas",
-  "line": 236,
+  "line": 258,
   "gui": false
  },
  {
@@ -3272,7 +3272,7 @@
   "signature": "writeFile(path, content)",
   "doc": "Returns nil Writes a string to a file (overwrites if exists, creates if not).",
   "source": "Natives/FileNatives.pas",
-  "line": 198,
+  "line": 209,
   "gui": false
  }
 ]

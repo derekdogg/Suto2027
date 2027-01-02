@@ -7,9 +7,9 @@ procedure RegisterSqlNatives;
 implementation
 
 uses
-  System.SysUtils, System.Diagnostics, Classes,
+  System.SysUtils, System.Diagnostics, Classes, Data.FmtBcd, Data.SqlTimSt,
   Data.DB, FireDAC.Comp.Client, FireDAC.Stan.Def,
-  FireDAC.Stan.Intf, FireDAC.Stan.Option, FireDAC.Stan.Async,
+  FireDAC.Stan.Intf, FireDAC.Stan.Option, FireDAC.Stan.Param, FireDAC.Stan.Async,
   FireDAC.Phys.MSSQL, FireDAC.DApt, FireDAC.VCLUI.Wait,
   Suto, NativeRegistry;
 // NOTE: FireDAC.VCLUI.Async is deliberately NOT used. ProgressNatives
@@ -56,101 +56,89 @@ begin
   end;
 end;
 
-// Parses the shared SQL config dict {server, database, auth, user, password}
+// Parses the shared SQL config dict: server, database, auth ("windows", the
+// default, or "sql"), and for "sql" user and password. A wrong auth, or a
+// user given for Windows sign-in, is an error: it would sign in as someone
+// else than the script asked for.
+//
 // and opens a FireDAC MSSQL connection. On any failure calls RuntimeError
 // (prefixed with nativeName) and returns False with conn := nil. Leaves the
 // VM value stack balanced.
 function OpenConnectionFromConfig(dict: pObjDictionary; const nativeName: string;
   out conn: TFDConnection): Boolean;
 var
-  serverVal, dbVal, authVal, userVal, passVal : TValue;
   server, db, auth, user, pass : string;
-  serverKey, dbKey, authKey, userKey, passKey : TValue;
-  baseDepth : NativeInt;
+
+  // False, with an error, for anything but a string. nil counts as absent,
+  // which is an error too when the key is required.
+  function GetText(const key: AnsiString; required: Boolean; out s: string): Boolean;
+  var
+    v : TValue;
+  begin
+    s := '';
+    Result := True;
+    if not DictGetStr(dict, key, v) or isNill(v) then
+    begin
+      if required then
+      begin
+        RuntimeError(nativeName + '() config missing "' + string(key) + '" key.');
+        Result := False;
+      end;
+    end
+    else if isString(v) then
+      s := AsWideString(v)
+    else
+    begin
+      RuntimeError(nativeName + '() "' + string(key) + '" must be a string.');
+      Result := False;
+    end;
+  end;
+
 begin
   Result := False;
   conn := nil;
-
-  // Save stack depth for unwinding on all exit paths (depth, not a raw
-  // pointer — pushStack may realloc the stack buffer)
-  baseDepth := StackDepth;
-
-  // Build key values for lookup — protect each from GC before next allocation
-  serverKey := CreateStringValue('server');
-  pushStack(VM.Stack, serverKey);
-  dbKey := CreateStringValue('database');
-  pushStack(VM.Stack, dbKey);
-  authKey := CreateStringValue('auth');
-  pushStack(VM.Stack, authKey);
-  userKey := CreateStringValue('user');
-  pushStack(VM.Stack, userKey);
-  passKey := CreateStringValue('password');
-  pushStack(VM.Stack, passKey);
-
-  // Required: server
-  if not DictGet(dict, serverKey, serverVal) then
+  if not GetText('server', True, server) then Exit;
+  if not GetText('database', True, db) then Exit;
+  if not GetText('auth', False, auth) then Exit;
+  if not GetText('user', False, user) then Exit;
+  if not GetText('password', False, pass) then Exit;
+  auth := LowerCase(auth);
+  if auth = '' then
+    auth := 'windows';
+  if (auth <> 'windows') and (auth <> 'sql') then
   begin
-    UnwindStackToDepth(baseDepth);
-    RuntimeError(nativeName + '() config missing "server" key.');
+    RuntimeError(nativeName + '() "auth" must be "windows" or "sql".');
     Exit;
   end;
-  if not isString(serverVal) then
+  if (auth = 'windows') and ((user <> '') or (pass <> '')) then
   begin
-    UnwindStackToDepth(baseDepth);
-    RuntimeError(nativeName + '() "server" must be a string.');
+    RuntimeError(nativeName + '() "user" and "password" are only used with "auth": "sql".');
     Exit;
   end;
-  server := AsWideString(serverVal);
-
-  // Required: database
-  if not DictGet(dict, dbKey, dbVal) then
-  begin
-    UnwindStackToDepth(baseDepth);
-    RuntimeError(nativeName + '() config missing "database" key.');
-    Exit;
-  end;
-  if not isString(dbVal) then
-  begin
-    UnwindStackToDepth(baseDepth);
-    RuntimeError(nativeName + '() "database" must be a string.');
-    Exit;
-  end;
-  db := AsWideString(dbVal);
-
-  // Optional: auth (default "windows")
-  auth := 'windows';
-  if DictGet(dict, authKey, authVal) then
-    if isString(authVal) then
-      auth := LowerCase(AsWideString(authVal));
-
-  // Optional: user, password (for SQL auth)
-  user := '';
-  pass := '';
-  if DictGet(dict, userKey, userVal) then
-    if isString(userVal) then
-      user := AsWideString(userVal);
-  if DictGet(dict, passKey, passVal) then
-    if isString(passVal) then
-      pass := AsWideString(passVal);
-
-  // Keys no longer needed — unwind stack
-  UnwindStackToDepth(baseDepth);
 
   // Create and configure the connection
   conn := TFDConnection.Create(nil);
   try
     conn.DriverName := 'MSSQL';
-    conn.Params.Values['Server'] := string(server);
-    conn.Params.Database := string(db);
+    conn.Params.Values['Server'] := server;
+    conn.Params.Database := db;
 
     if auth = 'sql' then
     begin
-      conn.Params.UserName := string(user);
-      conn.Params.Password := string(pass);
+      conn.Params.UserName := user;
+      conn.Params.Password := pass;
     end
     else
     begin
       conn.Params.Values['OSAuthent'] := 'Yes';
+    end;
+
+    // money as a decimal: FireDAC would round it to a double.
+    conn.FormatOptions.OwnMapRules := True;
+    with conn.FormatOptions.MapRules.Add do
+    begin
+      SourceDataType := dtCurrency;
+      TargetDataType := dtFmtBCD;
     end;
 
     conn.LoginPrompt := False;
@@ -166,6 +154,202 @@ begin
   end;
 
   Result := True;
+end;
+
+// ==== Running a query ====
+
+// Settings shared by every native that runs SQL.
+function NewQuery(conn: TFDConnection): TFDQuery;
+begin
+  Result := TFDQuery.Create(nil);
+  Result.Connection := conn;
+  // Raw SQL: no FireDAC parameter/macro scanning, so bare ':' or '&'
+  // outside string literals can't be misread as :params / &macros.
+  // (sqlQueryParams turns parameters on: it needs :p0, :p1, ...)
+  Result.ResourceOptions.ParamCreate := False;
+  Result.ResourceOptions.MacroCreate := False;
+  Result.ResourceOptions.MacroExpand := False;
+  // Sent as it is, not prepared first.
+  Result.ResourceOptions.DirectExecute := True;
+  // Non-blocking: FireDAC executes on its internal thread and pumps messages
+  // here, with input restricted to the Lox progress dialog (ProgressNatives),
+  // whose Cancel aborts the statement.
+  Result.ResourceOptions.CmdExecMode := amCancelDialog;
+  // fmAll pulls the ENTIRE resultset inside the pumped Open, so the row loops
+  // read from memory and never block on the network.
+  Result.FetchOptions.Mode := fmAll;
+  // Keeps what follows the first result set, for FinishBatch.
+  Result.FetchOptions.AutoClose := False;
+end;
+
+// Runs the rest of a batch. SQL Server sends the results of a batch one at a
+// time, and the error of a statement after the first only when its turn
+// comes: without this it would pass unnoticed.
+procedure FinishBatch(query: TFDQuery);
+begin
+  while query.Active do
+    query.NextRecordSet;
+end;
+
+// A column's value for a script:
+//   whole numbers, float, real   number, but text past 2^53
+//   decimal, numeric, money      number, but text with more than 15 digits
+//   bit                          boolean
+//   date, time                   "2027-01-31", "10:00:00.123"
+//   datetime, datetime2          "2027-01-31T10:00:00.123"
+//   datetimeoffset               the same and its offset, "+10:00"
+//   binary, varbinary, image     "0x00FF10"
+//   anything else                text
+// Text where a number would be rounded: an id must come back as it was.
+function FieldToValue(f: TField): TValue;
+const
+  HEX : array[0..15] of Char = '0123456789ABCDEF';
+  MAX_WHOLE = Int64(1) shl 53;
+
+  function StampText(const t: TSQLTimeStamp): string;
+  begin
+    Result := Format('%.4d-%.2d-%.2dT%.2d:%.2d:%.2d.%.3d',
+      [t.Year, t.Month, t.Day, t.Hour, t.Minute, t.Second, t.Fractions]);
+  end;
+
+  function OffsetText(const t: TSQLTimeStampOffset): string;
+  const
+    SIGN : array[Boolean] of string = ('+', '-');
+  var
+    local : TSQLTimeStamp;
+  begin
+    local.Year := t.Year;     local.Month := t.Month;     local.Day := t.Day;
+    local.Hour := t.Hour;     local.Minute := t.Minute;   local.Second := t.Second;
+    local.Fractions := t.Fractions;
+    Result := StampText(local) + Format('%s%.2d:%.2d',
+      [SIGN[(t.TimeZoneHour < 0) or (t.TimeZoneMinute < 0)], Abs(t.TimeZoneHour), Abs(t.TimeZoneMinute)]);
+  end;
+
+  function DecimalValue(const text: string): TValue;
+  var
+    digits, i : Integer;
+    s : string;
+  begin
+    s := text;
+    if Pos('.', s) > 0 then
+      s := s.TrimRight(['0']).TrimRight(['.']);
+    digits := 0;
+    for i := 1 to Length(s) do
+      if CharInSet(s[i], ['1'..'9']) or ((s[i] = '0') and (digits > 0)) then
+        Inc(digits);
+    if digits <= 15 then
+      Result := CreateNumber(StrToFloat(s, TFormatSettings.Invariant))
+    else
+      Result := CreateStringValueW(s);
+  end;
+
+  function BytesText(const b: TBytes): string;
+  var
+    i : Integer;
+  begin
+    SetLength(Result, 2 + 2 * Length(b));
+    Result[1] := '0';
+    Result[2] := 'x';
+    for i := 0 to High(b) do
+    begin
+      Result[3 + 2 * i] := HEX[b[i] shr 4];
+      Result[4 + 2 * i] := HEX[b[i] and 15];
+    end;
+  end;
+
+var
+  whole : Int64;
+begin
+  if f.IsNull then
+    Exit(CreateNilValue);
+  case f.DataType of
+    ftSmallint, ftInteger, ftWord, ftByte, ftShortint, ftLongWord, ftLargeint, ftAutoInc:
+      begin
+        whole := f.AsLargeInt;
+        if (whole >= -MAX_WHOLE) and (whole <= MAX_WHOLE) then
+          Result := CreateNumber(whole)
+        else
+          Result := CreateStringValueW(IntToStr(whole));
+      end;
+    ftFloat, ftSingle, ftExtended:
+      Result := CreateNumber(f.AsFloat);
+    ftBCD, ftFMTBcd, ftCurrency:
+      Result := DecimalValue(BcdToStr(f.AsBCD, TFormatSettings.Invariant));
+    ftBoolean:
+      Result := CreateBoolean(f.AsBoolean);
+    ftDate:
+      Result := CreateStringValueW(Copy(StampText(f.AsSQLTimeStamp), 1, 10));
+    ftTime:
+      Result := CreateStringValueW(FormatDateTime('hh":"nn":"ss"."zzz', f.AsDateTime));
+    ftDateTime, ftTimeStamp:
+      Result := CreateStringValueW(StampText(f.AsSQLTimeStamp));
+    ftTimeStampOffset:
+      Result := CreateStringValueW(OffsetText(f.AsSQLTimeStampOffset));
+    ftBytes, ftVarBytes, ftBlob:
+      Result := CreateStringValueW(BytesText(f.AsBytes));
+  else
+    Result := CreateStringValueW(f.AsString);
+  end;
+end;
+
+// The current row as a dictionary, left on the VM stack for the caller to
+// pop: nothing else keeps it from the garbage collector.
+function PushRow(query: TFDQuery): TValue;
+var
+  dict : pObjDictionary;
+  i : Integer;
+  keyVal, valVal : TValue;
+begin
+  dict := newDictionary(VM.MemTracker);
+  Result := CreateObject(pObj(dict));
+  pushStack(VM.Stack, Result);
+  for i := 0 to query.FieldCount - 1 do
+  begin
+    keyVal := CreateStringValueW(query.Fields[i].FieldName);
+    pushStack(VM.Stack, keyVal);
+    valVal := FieldToValue(query.Fields[i]);
+    pushStack(VM.Stack, valVal);
+    DictSet(dict, keyVal, valVal, VM.MemTracker);
+    Dec(VM.Stack.StackTop, 2);
+  end;
+end;
+
+// Runs the query and returns the first result set as an array of row
+// dictionaries; empty when nothing in the batch returns rows. Frees query.
+function RunToArray(query: TFDQuery; const nativeName: string): TValue;
+var
+  arr : pObjArray;
+  rowVal : TValue;
+  baseDepth : NativeInt;
+begin
+  baseDepth := StackDepth;
+  arr := newArray(VM.MemTracker);
+  Result := CreateObject(pObj(arr));
+  pushStack(VM.Stack, Result);
+  try
+    try
+      if query.OpenOrExecute then
+        while not query.Eof do
+        begin
+          rowVal := PushRow(query);
+          EnsureArrayCapacity(arr, VM.MemTracker);
+          arr^.Elements[arr^.Count] := rowVal;
+          Inc(arr^.Count);
+          Dec(VM.Stack.StackTop);
+          query.Next;
+        end;
+      FinishBatch(query);
+    finally
+      query.Free;
+    end;
+  except
+    on E: Exception do
+    begin
+      Result := CreateNilValue;
+      RuntimeError(nativeName + '() failed: ' + E.Message);
+    end;
+  end;
+  UnwindStackToDepth(baseDepth);
 end;
 
 function sqlConnectNative(argCount: integer; args: pValue): TValue;
@@ -234,13 +418,6 @@ var
   nativeObj : pObjNativeObject;
   conn : TFDConnection;
   query : TFDQuery;
-  sql : string;
-  arr : pObjArray;
-  dict : pObjDictionary;
-  colCount, i : integer;
-  colName : AnsiString;
-  keyVal, valVal : TValue;
-  baseDepth : NativeInt;
 begin
   if argCount <> 2 then
   begin
@@ -276,111 +453,27 @@ begin
     Exit(CreateNilValue);
   end;
 
-  sql := AsWideString(args[1]);
-
-  // Save stack depth so we can unwind on any exit path
-  baseDepth := StackDepth;
-
-  // Create result array and protect from GC
-  arr := newArray(VM.MemTracker);
-  pushStack(VM.Stack, CreateObject(pObj(arr)));
-
-  query := TFDQuery.Create(nil);
-  try
-    query.Connection := conn;
-    // Raw SQL: no FireDAC parameter/macro scanning, so bare ':' or '&'
-    // outside string literals can't be misread as :params / &macros.
-    // (sqlQueryParams keeps scanning on — it needs :p0, :p1, ...)
-    query.ResourceOptions.ParamCreate := False;
-    query.ResourceOptions.MacroCreate := False;
-    // Non-blocking, same UX as sqlExec: FireDAC executes on its internal
-    // thread and pumps messages here, with input restricted to the Lox
-    // progress dialog (Cancel aborts; surfaces as a runtime error here).
-    // fmAll pulls the ENTIRE resultset inside the pumped Open, so the
-    // row-copy loop below reads from memory and never blocks on the network.
-    query.ResourceOptions.CmdExecMode := amCancelDialog;
-    query.FetchOptions.Mode := fmAll;
-    query.SQL.Text := string(sql);
-    query.Open;
-
-    colCount := query.FieldCount;
-
-    while not query.Eof do
-    begin
-      // Create a dictionary for this row, protect from GC
-      dict := newDictionary(VM.MemTracker);
-      pushStack(VM.Stack, CreateObject(pObj(dict)));
-
-      for i := 0 to colCount - 1 do
-      begin
-        // Create key string (column name), protect from GC
-        colName := WideToUtf8(query.Fields[i].FieldName);
-        keyVal := CreateStringValue(colName);
-        pushStack(VM.Stack, keyVal);
-
-        // Create value based on field type
-        if query.Fields[i].IsNull then
-          valVal := CreateNilValue
-        else if query.Fields[i].DataType in [ftInteger, ftSmallint, ftWord, ftLargeint,
-            ftFloat, ftCurrency, ftBCD, ftFMTBcd] then
-          valVal := CreateNumber(query.Fields[i].AsFloat)
-        else if query.Fields[i].DataType in [ftBoolean] then
-          valVal := CreateBoolean(query.Fields[i].AsBoolean)
-        else
-        begin
-          // Everything else as string
-          valVal := CreateStringValueW(query.Fields[i].AsString);
-        end;
-
-        // Protect valVal from GC during DictSet (which may trigger table growth)
-        pushStack(VM.Stack, valVal);
-        DictSet(dict, keyVal, valVal, VM.MemTracker);
-        Dec(VM.Stack.StackTop); // pop valVal
-        Dec(VM.Stack.StackTop); // pop keyVal
-      end;
-
-      // Append dict to array (GC-safe growth)
-      EnsureArrayCapacity(arr, VM.MemTracker);
-      arr^.Elements[arr^.Count] := CreateObject(pObj(dict));
-      Inc(arr^.Count);
-
-      // Pop dict from GC protection
-      Dec(VM.Stack.StackTop);
-
-      query.Next;
-    end;
-
-    query.Close;
-  except
-    on E: Exception do
-    begin
-      query.Free;
-      // Unwind stack to saved depth
-      UnwindStackToDepth(baseDepth);
-      RuntimeError('sqlQuery() failed: ' + E.Message);
-      Exit(CreateNilValue);
-    end;
-  end;
-  query.Free;
-
-  // Pop array from GC protection
-  Dec(VM.Stack.StackTop);
-  Result := CreateObject(pObj(arr));
+  query := NewQuery(conn);
+  query.SQL.Text := AsWideString(args[1]);
+  Result := RunToArray(query, 'sqlQuery');
 end;
 
+// sqlQueryParams(connection, sql, params) -> array of rows
+// params[0] is :p0 in the SQL, params[1] is :p1, and so on. A whole number is
+// sent as bigint, so that it can be used in TOP and OFFSET and compared with
+// an id exactly; :p0 / 2 then divides as whole numbers do. Other numbers are
+// float. nil is sent as a null nvarchar, which SQL Server converts to any
+// type but binary (use cast(:p0 as varbinary(max)) there).
 function sqlQueryParamsNative(argCount: integer; args: pValue): TValue;
 var
   nativeObj : pObjNativeObject;
   conn : TFDConnection;
   query : TFDQuery;
-  sql : string;
-  arr : pObjArray;
   params : pObjArray;
-  dict : pObjDictionary;
-  colCount, i, p : integer;
-  colName : AnsiString;
-  keyVal, valVal, paramVal : TValue;
-  baseDepth : NativeInt;
+  p : Integer;
+  paramVal : TValue;
+  sqlParam : TFDParam;
+  text : string;
 begin
   if argCount <> 3 then
   begin
@@ -421,99 +514,55 @@ begin
     Exit(CreateNilValue);
   end;
 
-  sql := AsWideString(args[1]);
   params := pObjArray(GetObject(args[2]));
-
-  // Save stack depth so we can unwind on any exit path
-  baseDepth := StackDepth;
-
-  // Create result array and protect from GC
-  arr := newArray(VM.MemTracker);
-  pushStack(VM.Stack, CreateObject(pObj(arr)));
-
-  query := TFDQuery.Create(nil);
+  query := NewQuery(conn);
   try
-    query.Connection := conn;
-    query.SQL.Text := string(sql);
+    query.ResourceOptions.ParamCreate := True;
+    query.ResourceOptions.ParamExpand := True;
+    query.SQL.Text := AsWideString(args[1]);
 
-    // Bind parameters: :p0, :p1, :p2, etc.
     for p := 0 to params^.Count - 1 do
     begin
       paramVal := params^.Elements[p];
+      sqlParam := query.ParamByName('p' + IntToStr(p));
       if isNumber(paramVal) then
-        query.ParamByName('p' + IntToStr(p)).AsFloat := GetNumber(paramVal)
+      begin
+        if (Abs(GetNumber(paramVal)) <= Int64(1) shl 53) and (Frac(GetNumber(paramVal)) = 0) then
+          sqlParam.AsLargeInt := Trunc(GetNumber(paramVal))
+        else
+          sqlParam.AsFloat := GetNumber(paramVal);
+      end
       else if isBoolean(paramVal) then
-        query.ParamByName('p' + IntToStr(p)).AsBoolean := GetBoolean(paramVal)
+        sqlParam.AsBoolean := GetBoolean(paramVal)
       else if isNill(paramVal) then
-        query.ParamByName('p' + IntToStr(p)).Clear
+      begin
+        sqlParam.DataType := ftWideString;
+        sqlParam.Clear;
+      end
       else if isString(paramVal) then
-        query.ParamByName('p' + IntToStr(p)).AsString := AsWideString(paramVal)
+      begin
+        text := AsWideString(paramVal);
+        if Length(text) <= 4000 then
+          sqlParam.AsWideString := text
+        else
+          sqlParam.AsWideMemo := text;      // nvarchar(max)
+      end
       else
       begin
-        RuntimeError('sqlQueryParams() parameter ' + IntToStr(p) + ' must be a string, number, boolean, or nil.');
         query.Free;
-        UnwindStackToDepth(baseDepth);
+        RuntimeError('sqlQueryParams() parameter ' + IntToStr(p) + ' must be a string, number, boolean, or nil.');
         Exit(CreateNilValue);
       end;
     end;
-
-    query.Open;
-
-    colCount := query.FieldCount;
-
-    while not query.Eof do
-    begin
-      dict := newDictionary(VM.MemTracker);
-      pushStack(VM.Stack, CreateObject(pObj(dict)));
-
-      for i := 0 to colCount - 1 do
-      begin
-        colName := WideToUtf8(query.Fields[i].FieldName);
-        keyVal := CreateStringValue(colName);
-        pushStack(VM.Stack, keyVal);
-
-        if query.Fields[i].IsNull then
-          valVal := CreateNilValue
-        else if query.Fields[i].DataType in [ftInteger, ftSmallint, ftWord, ftLargeint,
-            ftFloat, ftCurrency, ftBCD, ftFMTBcd] then
-          valVal := CreateNumber(query.Fields[i].AsFloat)
-        else if query.Fields[i].DataType in [ftBoolean] then
-          valVal := CreateBoolean(query.Fields[i].AsBoolean)
-        else
-          valVal := CreateStringValueW(query.Fields[i].AsString);
-
-        // Protect valVal from GC during DictSet (which may trigger table growth)
-        pushStack(VM.Stack, valVal);
-        DictSet(dict, keyVal, valVal, VM.MemTracker);
-        Dec(VM.Stack.StackTop); // pop valVal
-        Dec(VM.Stack.StackTop); // pop keyVal
-
-
-      end;
-
-      EnsureArrayCapacity(arr, VM.MemTracker);
-      arr^.Elements[arr^.Count] := CreateObject(pObj(dict));
-      Inc(arr^.Count);
-
-      Dec(VM.Stack.StackTop); // pop dict
-      query.Next;
-    end;
-
-    query.Close;
   except
     on E: Exception do
     begin
       query.Free;
-      // Unwind stack to saved depth
-      UnwindStackToDepth(baseDepth);
       RuntimeError('sqlQueryParams() failed: ' + E.Message);
       Exit(CreateNilValue);
     end;
   end;
-  query.Free;
-
-  Dec(VM.Stack.StackTop);
-  Result := CreateObject(pObj(arr));
+  Result := RunToArray(query, 'sqlQueryParams');
 end;
 
 // ==== sqlExec: non-blocking statement execution (PoC) ====
@@ -537,13 +586,11 @@ var
   conn : TFDConnection;
   sql : string;
   dict : pObjDictionary;
-  keyVal, valVal : TValue;
   rows : Integer;
   errMsg : string;
   cancelled : Boolean;
   sw : TStopwatch;
-  savedMode : TFDStanAsyncMode;
-  savedParamCreate, savedMacroCreate : Boolean;
+  query : TFDQuery;
 begin
   if argCount <> 2 then
   begin
@@ -584,18 +631,14 @@ begin
   rows := 0;
   errMsg := '';
   cancelled := False;
-  savedMode := conn.ResourceOptions.CmdExecMode;
-  savedParamCreate := conn.ResourceOptions.ParamCreate;
-  savedMacroCreate := conn.ResourceOptions.MacroCreate;
-  conn.ResourceOptions.CmdExecMode := amCancelDialog;
-  // Raw SQL: migration DDL can legitimately contain ':' or '&' outside
-  // string literals; without this they'd be misread as :params / &macros.
-  conn.ResourceOptions.ParamCreate := False;
-  conn.ResourceOptions.MacroCreate := False;
   sw := TStopwatch.StartNew;
+  query := NewQuery(conn);
   try
     try
-      rows := conn.ExecSQL(string(sql));
+      query.SQL.Text := sql;
+      query.OpenOrExecute;
+      rows := query.RowsAffected;
+      FinishBatch(query);
     except
       // A user abort surfaces as EAbort: the executor maps an ekCmdAborted
       // engine exception in the aborted state to Abort (FireDAC.Stan.Async).
@@ -609,49 +652,20 @@ begin
     end;
   finally
     sw.Stop;
-    conn.ResourceOptions.CmdExecMode := savedMode;
-    conn.ResourceOptions.ParamCreate := savedParamCreate;
-    conn.ResourceOptions.MacroCreate := savedMacroCreate;
+    query.Free;
   end;
 
   // Build the result dict, protecting every intermediate from GC
   dict := newDictionary(VM.MemTracker);
   pushStack(VM.Stack, CreateObject(pObj(dict)));
 
-  keyVal := CreateStringValue('error');
-  pushStack(VM.Stack, keyVal);
   if errMsg = '' then
-    valVal := CreateNilValue
+    DictSetStr(dict, 'error', CreateNilValue)
   else
-    valVal := CreateStringValueW(errMsg);
-  pushStack(VM.Stack, valVal);
-  DictSet(dict, keyVal, valVal, VM.MemTracker);
-  Dec(VM.Stack.StackTop); // pop valVal
-  Dec(VM.Stack.StackTop); // pop keyVal
-
-  keyVal := CreateStringValue('cancelled');
-  pushStack(VM.Stack, keyVal);
-  valVal := CreateBoolean(cancelled);
-  pushStack(VM.Stack, valVal);
-  DictSet(dict, keyVal, valVal, VM.MemTracker);
-  Dec(VM.Stack.StackTop);
-  Dec(VM.Stack.StackTop);
-
-  keyVal := CreateStringValue('rowsAffected');
-  pushStack(VM.Stack, keyVal);
-  valVal := CreateNumber(rows);
-  pushStack(VM.Stack, valVal);
-  DictSet(dict, keyVal, valVal, VM.MemTracker);
-  Dec(VM.Stack.StackTop);
-  Dec(VM.Stack.StackTop);
-
-  keyVal := CreateStringValue('elapsedMs');
-  pushStack(VM.Stack, keyVal);
-  valVal := CreateNumber(sw.ElapsedMilliseconds);
-  pushStack(VM.Stack, valVal);
-  DictSet(dict, keyVal, valVal, VM.MemTracker);
-  Dec(VM.Stack.StackTop);
-  Dec(VM.Stack.StackTop);
+    DictSetStr(dict, 'error', CreateStringValueW(errMsg));
+  DictSetStr(dict, 'cancelled', CreateBoolean(cancelled));
+  DictSetStr(dict, 'rowsAffected', CreateNumber(rows));
+  DictSetStr(dict, 'elapsedMs', CreateNumber(sw.ElapsedMilliseconds));
 
   Dec(VM.Stack.StackTop); // pop dict
   Result := CreateObject(pObj(dict));
@@ -672,7 +686,7 @@ end;
 // symmetric with runtime errors inside the callback.
 function sqlEachNative(argCount: integer; args: pValue): TValue;
 var
-  dict, resultDict, rowDict : pObjDictionary;
+  dict, resultDict : pObjDictionary;
   conn : TFDConnection;
   query : TFDQuery;
   sql : string;
@@ -680,9 +694,6 @@ var
   callArgs : array[0..0] of TValue;
   callRes : TInterpretResult;
   ret : TValue;
-  keyVal, valVal : TValue;
-  colCount, i : integer;
-  colName : AnsiString;
   rows : Integer;
   errMsg : string;
   cancelled, callbackFailed : Boolean;
@@ -709,6 +720,7 @@ begin
     RuntimeError('sqlEach() third argument must be a callback function.');
     Exit(CreateNilValue);
   end;
+  if not TakesArgs(args[2], 1, 'sqlEach() callback') then Exit(CreateNilValue);
 
   dict := pObjDictionary(GetObject(args[0]));
   sql := AsWideString(args[1]);
@@ -730,78 +742,44 @@ begin
   // Only SUCCESS or USER CANCEL returns a dict; every real failure raises.
   try
     try
-      query := TFDQuery.Create(nil);
+      query := NewQuery(conn);
       try
-        query.Connection := conn;
-        // Raw SQL: no FireDAC parameter/macro scanning (matches sqlQuery).
-        query.ResourceOptions.ParamCreate := False;
-        query.ResourceOptions.MacroCreate := False;
-        // Async-with-progress-dialog on Open so long-running SELECTs stay
-        // cancellable via the Lox progress form (see ProgressNatives).
-        query.ResourceOptions.CmdExecMode := amCancelDialog;
-        // fmAll pulls the resultset once inside Open — the row loop below
-        // reads from memory and never blocks on the network.
-        query.FetchOptions.Mode := fmAll;
-        query.SQL.Text := string(sql);
-        query.Open;
-
-        colCount := query.FieldCount;
-
-        while (not query.Eof) and (not callbackFailed) do
-        begin
-          // Build row dict, protect from GC across field pushes AND the
-          // callback invocation (Lox callback code may allocate).
-          rowDict := newDictionary(VM.MemTracker);
-          pushStack(VM.Stack, CreateObject(pObj(rowDict)));
-
-          for i := 0 to colCount - 1 do
+        query.SQL.Text := sql;
+        if query.OpenOrExecute then
+          while (not query.Eof) and (not callbackFailed) do
           begin
-            colName := WideToUtf8(query.Fields[i].FieldName);
-            keyVal := CreateStringValue(colName);
-            pushStack(VM.Stack, keyVal);
+            callArgs[0] := PushRow(query);
+            callRes := InvokeCallback(callback, callArgs, ret);
+            Dec(VM.Stack.StackTop); // pop the row (callback done with it)
+            if callRes.code <> INTERPRET_OK then
+            begin
+              callbackFailed := True;
+              Break;
+            end;
 
-            if query.Fields[i].IsNull then
-              valVal := CreateNilValue
-            else if query.Fields[i].DataType in [ftInteger, ftSmallint, ftWord, ftLargeint,
-                ftFloat, ftCurrency, ftBCD, ftFMTBcd] then
-              valVal := CreateNumber(query.Fields[i].AsFloat)
-            else if query.Fields[i].DataType in [ftBoolean] then
-              valVal := CreateBoolean(query.Fields[i].AsBoolean)
-            else
-              valVal := CreateStringValueW(query.Fields[i].AsString);
-
-            pushStack(VM.Stack, valVal);
-            DictSet(rowDict, keyVal, valVal, VM.MemTracker);
-            Dec(VM.Stack.StackTop); // pop valVal
-            Dec(VM.Stack.StackTop); // pop keyVal
+            Inc(rows);
+            query.Next;
           end;
-
-          callArgs[0] := CreateObject(pObj(rowDict));
-          callRes := InvokeCallback(callback, callArgs, ret);
-
-          Dec(VM.Stack.StackTop); // pop rowDict (callback done with it)
-
-          if callRes.code <> INTERPRET_OK then
-          begin
-            callbackFailed := True;
-            Break;
-          end;
-
-          Inc(rows);
-          query.Next;
-        end;
-
-        query.Close;
+        if not callbackFailed then
+          FinishBatch(query);
       finally
         query.Free;
       end;
     finally
-      // Guaranteed connection cleanup — the whole point of the API.
-      if conn.Connected then
+      // Guaranteed connection cleanup, also when Close fails on a connection
+      // that has dropped: that must not hide the first error.
+      try
         conn.Close;
+      except
+      end;
       conn.Free;
     end;
   except
+    // abort(), and errors a script may not catch, go straight on.
+    on ELoxHalt do
+      raise;
+    on ELoxRuntimeError do
+      raise;
     // EAbort: user pressed Cancel on the progress dialog (FireDAC maps the
     // aborted state to Abort in FireDAC.Stan.Async).
     on E: EAbort do
@@ -834,29 +812,9 @@ begin
   resultDict := newDictionary(VM.MemTracker);
   pushStack(VM.Stack, CreateObject(pObj(resultDict)));
 
-  keyVal := CreateStringValue('cancelled');
-  pushStack(VM.Stack, keyVal);
-  valVal := CreateBoolean(cancelled);
-  pushStack(VM.Stack, valVal);
-  DictSet(resultDict, keyVal, valVal, VM.MemTracker);
-  Dec(VM.Stack.StackTop);
-  Dec(VM.Stack.StackTop);
-
-  keyVal := CreateStringValue('rowsProcessed');
-  pushStack(VM.Stack, keyVal);
-  valVal := CreateNumber(rows);
-  pushStack(VM.Stack, valVal);
-  DictSet(resultDict, keyVal, valVal, VM.MemTracker);
-  Dec(VM.Stack.StackTop);
-  Dec(VM.Stack.StackTop);
-
-  keyVal := CreateStringValue('elapsedMs');
-  pushStack(VM.Stack, keyVal);
-  valVal := CreateNumber(sw.ElapsedMilliseconds);
-  pushStack(VM.Stack, valVal);
-  DictSet(resultDict, keyVal, valVal, VM.MemTracker);
-  Dec(VM.Stack.StackTop);
-  Dec(VM.Stack.StackTop);
+  DictSetStr(resultDict, 'cancelled', CreateBoolean(cancelled));
+  DictSetStr(resultDict, 'rowsProcessed', CreateNumber(rows));
+  DictSetStr(resultDict, 'elapsedMs', CreateNumber(sw.ElapsedMilliseconds));
 
   Dec(VM.Stack.StackTop); // pop resultDict
   Result := CreateObject(pObj(resultDict));

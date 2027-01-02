@@ -1,0 +1,47 @@
+// What dateParse() accepts: year-month-day dates, whatever the machine's own
+// date settings are, with a time of any precision.
+var f = "yyyy-mm-dd hh:nn:ss.zzz";
+fun show(s) {
+  var d = dateParse(s);
+  if (d == nil) { return "nil"; }
+  return dateFormat(d, f);
+}
+
+// More than three decimals, as SQL Server's datetime2 has, are cut off.
+print show("2027-01-01 10:00:00.1234567");   // expect: 2027-01-01 10:00:00.123
+print show("2027-01-01T10:00:00.5");         // expect: 2027-01-01 10:00:00.500
+print show("2027-01-01 10:00:00.05");        // expect: 2027-01-01 10:00:00.050
+print dateParse("2027-01-01 10:00:00.1234567 +00:00") == dateParse("2027-01-01T10:00:00.123Z"); // expect: true
+print show("2027-01-01 10:30");              // expect: 2027-01-01 10:30:00.000
+print show("2027-1-5 9:05:00");              // expect: 2027-01-05 09:05:00.000
+print show("2027-1-5");                      // expect: 2027-01-05 00:00:00.000
+print show("20270131");                      // expect: 2027-01-31 00:00:00.000
+
+// Not dates: these used to depend on the machine, or gave a date anyway.
+for (s in ["5", "10:00", "", "1/2/2027", "31-01-2027", "2027-02-30", "2027-01-01 10:00:00.", "2027-01-01 25:00", "-1", "2027-01-01T", "January"]) {
+  print show(s);
+}
+// expect: nil
+// expect: nil
+// expect: nil
+// expect: nil
+// expect: nil
+// expect: nil
+// expect: nil
+// expect: nil
+// expect: nil
+// expect: nil
+// expect: nil
+
+// An offset needs a time. This was read as ten in the morning.
+print show("2027-01-01+10:00");              // expect: nil
+print show("2027-01-01Z");                   // expect: nil
+print show("2027-01-01-05");                 // expect: nil
+print show("2027-01-0110");                  // expect: nil
+print show("2027-01-01--");                  // expect: nil
+
+// Years below 100 can't be used by the other natives.
+print show("0099-12-31");                    // expect: nil
+print show("0100-01-01");                    // expect: 0100-01-01 00:00:00.000
+print show("0001-01-01T00:00:00+14:00");     // expect: nil
+print show("9999-12-31 23:59:59.999");       // expect: 9999-12-31 23:59:59.999

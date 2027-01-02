@@ -9,9 +9,12 @@ unit HttpNatives;
 // options (a dictionary; only "url" is required):
 //   "url"             http:// or https:// URL
 //   "method"          "GET" (default), "POST", "PUT", "DELETE", ...
-//   "headers"         dictionary of header name -> value (strings)
+//   "headers"         dictionary of header name -> value (strings, with no
+//                     line breaks)
 //   "body"            string sent as-is (its UTF-8 bytes); default none
-//   "timeoutMs"       connect, send and response timeout each; default 30000
+//   "timeoutMs"       longest wait for the connection, for the response to
+//                     start, and then for more of it; default 30000. A long
+//                     download that keeps arriving is not cut off.
 //   "followRedirects" true (default) or false
 //
 // response:
@@ -20,7 +23,8 @@ unit HttpNatives;
 //   "ok"          true for 2xx
 //   "headers"     dictionary, lowercase names; repeated headers joined ", "
 //   "body"        the body. Text (see bodyIsText) is UTF-8: a body in
-//                 another charset (charset=iso-8859-1, ...) is converted.
+//                 another charset (charset=iso-8859-1, ...) is converted,
+//                 and a byte order mark is removed.
 //                 Anything else is the raw bytes, unchanged.
 //   "bodyIsText"  true for text/*, JSON, XML, JavaScript and form bodies
 //
@@ -46,25 +50,6 @@ uses
 
 const
   DEFAULT_TIMEOUT_MS = 30000;
-
-// dict[key] for a string key; False when absent.
-function DictGetStr(dict: pObjDictionary; const key: AnsiString; out v: TValue): Boolean;
-begin
-  Result := DictGet(dict, CreateStringValue(key), v);
-end;
-
-// dict[key] := val with GC safety: val stays rooted while the key string is
-// allocated.
-procedure DictSetStr(dict: pObjDictionary; const key: AnsiString; const val: TValue);
-var
-  k: TValue;
-begin
-  pushStack(VM.Stack, val);
-  k := CreateStringValue(key);
-  pushStack(VM.Stack, k);
-  DictSet(dict, k, val, VM.MemTracker);
-  Dec(VM.Stack.StackTop, 2);
-end;
 
 function IsTextMime(const contentType: string): Boolean;
 var
@@ -104,7 +89,7 @@ end;
 function BodyToSuto(const bytes: TBytes; isText: Boolean; const charset: string): AnsiString;
 var
   enc: TEncoding;
-  cs: string;
+  cs, s: string;
 begin
   cs := LowerCase(charset);
   if isText and (cs <> '') and (cs <> 'utf-8') and (cs <> 'utf8') and
@@ -118,7 +103,10 @@ begin
     end;
     if enc <> nil then
     try
-      Exit(WideToUtf8(enc.GetString(bytes)));
+      s := enc.GetString(bytes);
+      if (s <> '') and (s[1] = #$FEFF) then
+        Delete(s, 1, 1);
+      Exit(WideToUtf8(s));
     finally
       enc.Free;
     end;
@@ -126,6 +114,8 @@ begin
   if Length(bytes) = 0 then
     Exit('');
   SetString(Result, PAnsiChar(@bytes[0]), Length(bytes));
+  if isText and (Copy(Result, 1, 3) = AnsiString(#$EF#$BB#$BF)) then
+    Delete(Result, 1, 3);
 end;
 
 function OptString(opts: pObjDictionary; const key: AnsiString; const def: string;
@@ -162,7 +152,9 @@ type
     FSink, FSource: TBytesStream;
     FRequest: IHTTPRequest;
     FAr: IAsyncResult;
-    FDeadline: UInt64;
+    FDeadline: UInt64;          // the worker moves it on as data arrives
+    procedure ReceiveData(const Sender: TObject; AContentLength, AReadCount: Int64;
+      var AAbort: Boolean);
   public
     destructor Destroy; override;
     // Starts the request on THTTPClient's worker. False (with err) if it
@@ -188,6 +180,13 @@ begin
   inherited;
 end;
 
+// On the request's worker thread.
+procedure THttpCall.ReceiveData(const Sender: TObject; AContentLength, AReadCount: Int64;
+  var AAbort: Boolean);
+begin
+  FDeadline := TThread.GetTickCount64 + UInt64(FTimeoutMs);
+end;
+
 function THttpCall.Start(out err: string): Boolean;
 begin
   Result := False;
@@ -200,6 +199,7 @@ begin
     FClient.ConnectionTimeout := FTimeoutMs;
     FClient.SendTimeout := FTimeoutMs;
     FClient.ResponseTimeout := FTimeoutMs;
+    FClient.OnReceiveData := ReceiveData;       // before GetRequest, which copies it
     FClient.UserAgent := 'Suto';
     FClient.AutomaticDecompression := [THTTPCompressionMethod.Any];
     if FHasBody then
@@ -211,8 +211,8 @@ begin
     // headers (a server that accepts and then says nothing hangs for as
     // long as it likes), so the deadline is enforced by the caller: Ready
     // turns true at FDeadline and Collect then cancels the request.
-    FAr := FClient.BeginExecute(FRequest, FSink, FHeaders);
     FDeadline := TThread.GetTickCount64 + UInt64(FTimeoutMs);
+    FAr := FClient.BeginExecute(FRequest, FSink, FHeaders);
     Result := True;
   except
     on E: Exception do
@@ -339,7 +339,7 @@ function ParseHttpOptions(const arg: TValue; const fn: string): THttpCall;
 var
   opts, hdrDict: pObjDictionary;
   v: TValue;
-  url, method: string;
+  url, method, name, value: string;
   timeoutMs, i, n: Integer;
   follow: Boolean;
   headers: TNetHeaders;
@@ -410,10 +410,21 @@ begin
           RuntimeError(fn + '(): header names and values must be strings.');
           Exit;
         end;
-        n := Length(headers);
-        SetLength(headers, n + 1);
-        headers[n] := TNameValuePair.Create(AsWideString(hdrDict^.Entries[i].key),
-          AsWideString(hdrDict^.Entries[i].value));
+        name := AsWideString(hdrDict^.Entries[i].key);
+        value := AsWideString(hdrDict^.Entries[i].value);
+        // A line break would end the header and start another.
+        if (name = '') or (name.IndexOfAny([':', #13, #10, #0]) >= 0) then
+        begin
+          RuntimeError(fn + '(): a header name must not be empty or contain a colon, a line break or a NUL.');
+          Exit;
+        end;
+        if value.IndexOfAny([#13, #10, #0]) >= 0 then
+        begin
+          RuntimeError(fn + '(): the value of header "' + name + '" contains a line break or a NUL.');
+          Exit;
+        end;
+        n := Length(headers);        SetLength(headers, n + 1);
+        headers[n] := TNameValuePair.Create(name, value);
       end;
   end;
 

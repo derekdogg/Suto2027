@@ -315,21 +315,35 @@ var
   objName: AnsiString;
   i: Integer;
   nativeObj: pObjNativeObject;
-  rt: TRttiType;
-  prop: TRttiProperty;
-  method: TRttiMethod;
-  attr: TCustomAttribute;
-  hasLoxClass: Boolean;
+  info: pNativeClassInfo;
   dict: pObjDictionary;
-  dictVal: TValue;
-  propsArr, methodsArr: pObjArray;
-  nameStr, keyStr: pObjString;
-  classNameStr: pObjString;
-  seen: TStringList;
-  mName: string;
-  ctx: TRttiContext;
-begin
-  if not isString(args[0]) then
+  arr: pObjArray;
+  val: TValue;
+
+  // value is on the stack already.
+  procedure SetKey(const key: AnsiString; const value: TValue);
+  var
+    keyVal: TValue;
+  begin
+    keyVal := StringToValue(CreateString(key, VM.MemTracker));
+    pushStack(VM.Stack, keyVal);
+    DictSet(dict, keyVal, value, VM.MemTracker);
+    Dec(VM.Stack.StackTop);
+  end;
+
+  procedure AddName(const name: AnsiString);
+  var
+    nameVal: TValue;
+  begin
+    nameVal := StringToValue(CreateString(name, VM.MemTracker));
+    pushStack(VM.Stack, nameVal);
+    EnsureArrayCapacity(arr, VM.MemTracker);
+    arr^.Elements[arr^.Count] := nameVal;
+    Inc(arr^.Count);
+    Dec(VM.Stack.StackTop);
+  end;
+
+begin  if not isString(args[0]) then
   begin
     RuntimeError('loxObjectInfo() argument must be a string.');
     Exit(CreateNilValue);
@@ -360,118 +374,34 @@ begin
     Exit(CreateNilValue);
   end;
 
-  ctx := TRttiContext.Create;
-  try
-    rt := ctx.GetType(nativeObj^.classInfo^.rttiClass);
-    if rt = nil then
-    begin
-      RuntimeError('loxObjectInfo(): RTTI not available for "' + Utf8BytesToWide(PAnsiChar(objName), Length(objName)) + '".');
-      Exit(CreateNilValue);
-    end;
+  // The lists that property access and method calls use, so what is shown is
+  // what a script can read and call.
+  info := nativeObj^.classInfo;
+  dict := newDictionary(VM.MemTracker);
+  Result := CreateObject(pObj(dict));
+  pushStack(VM.Stack, Result);
 
-    // Check if this class has [LoxClass] ? if so, only show attributed members
-    hasLoxClass := False;
-    for attr in rt.GetAttributes do
-      if attr is LoxClassAttribute then
-      begin
-        hasLoxClass := True;
-        Break;
-      end;
+  val := StringToValue(CreateString(info^.name, VM.MemTracker));
+  pushStack(VM.Stack, val);
+  SetKey('class', val);
+  Dec(VM.Stack.StackTop);
 
-    // Build result dict
-    dict := newDictionary(VM.MemTracker);
-    dictVal := CreateObject(pObj(dict));
-    pushStack(VM.Stack, dictVal);
+  arr := newArray(VM.MemTracker);
+  val := CreateObject(pObj(arr));
+  pushStack(VM.Stack, val);
+  for i := 0 to High(info^.rttiProps) do
+    if info^.rttiProps[i].readable then
+      AddName(info^.rttiProps[i].name);
+  SetKey('properties', val);
+  Dec(VM.Stack.StackTop);
 
-    // --- "class" key ---
-    classNameStr := CreateString(nativeObj^.classInfo^.name, VM.MemTracker);
-    pushStack(VM.Stack, StringToValue(classNameStr));
-    keyStr := CreateString('class', VM.MemTracker);
-    pushStack(VM.Stack, StringToValue(keyStr));
-    DictSet(dict, StringToValue(keyStr), StringToValue(classNameStr), VM.MemTracker);
-    Dec(VM.Stack.StackTop);
-    Dec(VM.Stack.StackTop);
-
-    // --- Properties array ---
-    propsArr := newArray(VM.MemTracker);
-    pushStack(VM.Stack, CreateObject(pObj(propsArr)));
-    for prop in rt.GetProperties do
-    begin
-      if not prop.IsReadable then Continue;
-      if hasLoxClass then
-      begin
-        // Only include properties with [LoxProperty]
-        if not HasAttributeLocal(prop.GetAttributes, LoxPropertyAttribute) then Continue;
-      end;
-      nameStr := CreateString(WideToUtf8(prop.Name), VM.MemTracker);
-      pushStack(VM.Stack, StringToValue(nameStr));
-      EnsureArrayCapacity(propsArr, VM.MemTracker);
-      propsArr^.Elements[propsArr^.Count] := StringToValue(nameStr);
-      Inc(propsArr^.Count);
-      Dec(VM.Stack.StackTop);
-    end;
-    keyStr := CreateString('properties', VM.MemTracker);
-    pushStack(VM.Stack, CreateObject(pObj(keyStr)));
-    DictSet(dict, CreateObject(pObj(keyStr)), CreateObject(pObj(propsArr)), VM.MemTracker);
-    Dec(VM.Stack.StackTop);
-    Dec(VM.Stack.StackTop); // pop propsArr guard
-
-    // --- Methods array ---
-    methodsArr := newArray(VM.MemTracker);
-    pushStack(VM.Stack, CreateObject(pObj(methodsArr)));
-    seen := TStringList.Create;
-    try
-      seen.CaseSensitive := False;
-      seen.Sorted := True;
-      seen.Duplicates := dupIgnore;
-      for method in rt.GetMethods do
-      begin
-        mName := method.Name;
-        if hasLoxClass then
-        begin
-          // Only include methods with [LoxMethod]
-          if not HasAttributeLocal(method.GetAttributes, LoxMethodAttribute) then Continue;
-        end
-        else
-        begin
-          // No [LoxClass] ? use denylist (legacy behavior)
-          if SameText(mName, 'Free') or SameText(mName, 'Destroy') or
-             SameText(mName, 'DisposeOf') or SameText(mName, 'FreeInstance') or
-             SameText(mName, 'CleanupInstance') or SameText(mName, 'AfterConstruction') or
-             SameText(mName, 'BeforeDestruction') or SameText(mName, 'Create') or
-             SameText(mName, 'GetHashCode') or SameText(mName, 'Equals') or
-             SameText(mName, 'ToString') or SameText(mName, 'ClassName') or
-             SameText(mName, 'ClassType') or SameText(mName, 'ClassParent') or
-             SameText(mName, 'ClassInfo') or SameText(mName, 'InstanceSize') or
-             SameText(mName, 'InheritsFrom') or SameText(mName, 'DefaultHandler') or
-             SameText(mName, 'SafeCallException') or SameText(mName, 'NewInstance') or
-             SameText(mName, 'UnitName') or SameText(mName, 'QualifiedClassName') then
-            Continue;
-        end;
-        if seen.IndexOf(mName) >= 0 then Continue;
-        seen.Add(mName);
-
-        nameStr := CreateString(WideToUtf8(mName), VM.MemTracker);
-        pushStack(VM.Stack, StringToValue(nameStr));
-        EnsureArrayCapacity(methodsArr, VM.MemTracker);
-        methodsArr^.Elements[methodsArr^.Count] := StringToValue(nameStr);
-        Inc(methodsArr^.Count);
-        Dec(VM.Stack.StackTop);
-      end;
-    finally
-      seen.Free;
-    end;
-    keyStr := CreateString('methods', VM.MemTracker);
-    pushStack(VM.Stack, CreateObject(pObj(keyStr)));
-    DictSet(dict, CreateObject(pObj(keyStr)), CreateObject(pObj(methodsArr)), VM.MemTracker);
-    Dec(VM.Stack.StackTop);
-    Dec(VM.Stack.StackTop); // pop methodsArr guard
-
-    Dec(VM.Stack.StackTop); // pop dict guard
-    Result := dictVal;
-  finally
-    ctx.Free;
-  end;
+  arr := newArray(VM.MemTracker);
+  val := CreateObject(pObj(arr));
+  pushStack(VM.Stack, val);
+  for i := 0 to High(info^.rttiMethods) do
+    AddName(info^.rttiMethods[i].name);
+  SetKey('methods', val);
+  Dec(VM.Stack.StackTop, 2);   // and the dictionary
 end;
 
 procedure RegisterIntrospectionNatives;

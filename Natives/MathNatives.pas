@@ -122,7 +122,7 @@ begin
     Result := CreateNilValue;
     Exit;
   end;
-  if GetNumber(args[0]) <= GetNumber(args[1]) then
+  if (GetNumber(args[0]) <= GetNumber(args[1])) or IsNan(GetNumber(args[0])) then
     Result := CreateNumber(GetNumber(args[0]))
   else
     Result := CreateNumber(GetNumber(args[1]));
@@ -142,7 +142,7 @@ begin
     Result := CreateNilValue;
     Exit;
   end;
-  if GetNumber(args[0]) >= GetNumber(args[1]) then
+  if (GetNumber(args[0]) >= GetNumber(args[1])) or IsNan(GetNumber(args[0])) then
     Result := CreateNumber(GetNumber(args[0]))
   else
     Result := CreateNumber(GetNumber(args[1]));
@@ -305,7 +305,7 @@ begin
   Result := CreateNumber(v);
 end;
 
-// sign(x) -> -1, 0, or 1
+// sign(x) -> -1, 0, or 1 (nan for nan, as min, max and approach)
 // Removes the "facing = 0 if both keys released" bug the two-branch
 // direction pick creates when the author forgets the else-if guard.
 function signNative(argCount: integer; args: pValue): TValue;
@@ -329,8 +329,10 @@ begin
     Result := CreateNumber(1)
   else if x < 0 then
     Result := CreateNumber(-1)
+  else if x = 0 then
+    Result := CreateNumber(0)
   else
-    Result := CreateNumber(0);
+    Result := CreateNumber(x);   // nan
 end;
 
 // lerp(a, b, t) -> number
@@ -384,6 +386,11 @@ begin
   current := GetNumber(args[0]);
   target  := GetNumber(args[1]);
   step    := GetNumber(args[2]);
+  if IsNan(current) or IsNan(target) or IsNan(step) then
+  begin
+    Result := CreateNumber(NaN);
+    Exit;
+  end;
   if step <= 0 then
   begin
     Result := CreateNumber(current);

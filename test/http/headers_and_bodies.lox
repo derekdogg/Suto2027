@@ -1,0 +1,30 @@
+// Header checks, slow bodies and byte order marks.
+var base = "http://127.0.0.1:" + str(testHttpServerStart());
+
+fun err(options) {
+  var r = pcall(() => httpRequest(options));
+  if (r["ok"]) { return "no error"; }
+  return r["error"]["message"];
+}
+
+// A line break in a header would start another header.
+print err(["url": base, "headers": ["X-A": "1\r\nX-B: 2"]]); // expect: httpRequest(): the value of header "X-A" contains a line break or a NUL.
+print err(["url": base, "headers": ["X-A": "1" + chr(0)]]);  // expect: httpRequest(): the value of header "X-A" contains a line break or a NUL.
+print err(["url": base, "headers": ["X-A\nX-B": "1"]]);      // expect: httpRequest(): a header name must not be empty or contain a colon, a line break or a NUL.
+print err(["url": base, "headers": ["X-A:": "1"]]);          // expect: httpRequest(): a header name must not be empty or contain a colon, a line break or a NUL.
+print err(["url": base, "headers": ["": "1"]]);              // expect: httpRequest(): a header name must not be empty or contain a colon, a line break or a NUL.
+
+// timeoutMs is the longest silence, not the longest download: five bytes
+// 300 ms apart take longer than 900 ms in all.
+print httpRequest(["url": base + "/drip/5/300", "timeoutMs": 900])["body"]; // expect: xxxxx
+print indexOf(err(["url": base + "/drip/2/1000", "timeoutMs": 400]), "timed out after 400 ms.") > 0; // expect: true
+
+// A byte order mark is not part of the text.
+print httpRequest(["url": base + "/bom"])["body"] == "hi";   // expect: true
+
+// The test server takes any Authorization scheme and any body.
+var r = httpRequest(["url": base + "/echo", "headers": ["Authorization": "Bearer abc"]]);
+print r["status"];                                           // expect: 200
+print indexOf(r["body"], "Bearer abc") > 0;                  // expect: true
+r = httpRequest(["url": base + "/echo", "method": "POST", "body": httpRequest(["url": base + "/bytes/256"])["body"]]);
+print r["status"];                                           // expect: 200

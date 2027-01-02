@@ -1,0 +1,5 @@
+// Shortening a text never cuts a character in half.
+var e = createEdit(10, 10, 100, 20);
+setEditText(e, "a😀b");
+setEditMaxLength(e, 2);
+print getEditText(e) == "a";      // expect: true

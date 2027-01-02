@@ -1,0 +1,23 @@
+// Mistakes that are found before anything is connected to. A misspelled
+// "auth", or a user given without "auth": "sql", used to sign in with the
+// Windows account.
+fun err(f) {
+  var r = pcall(f);
+  if (r["ok"]) { return "no error"; }
+  return r["error"]["message"];
+}
+fun config(extra) {
+  var c = ["server": "(none)", "database": "x"];
+  for (k in extra.Keys()) c[k] = extra[k];
+  return c;
+}
+print err(() => sqlConnect(["database": "x"]));               // expect: sqlConnect() config missing "server" key.
+print err(() => sqlConnect(["server": "x", "database": 1]));  // expect: sqlConnect() "database" must be a string.
+print err(() => sqlConnect(config(["auth": "sqlserver"])));   // expect: sqlConnect() "auth" must be "windows" or "sql".
+print err(() => sqlConnect(config(["auth": true])));          // expect: sqlConnect() "auth" must be a string.
+print err(() => sqlConnect(config(["auth": "sql", "user": "a", "password": 1234]))); // expect: sqlConnect() "password" must be a string.
+print err(() => sqlConnect(config(["user": "a", "password": "b"]))); // expect: sqlConnect() "user" and "password" are only used with "auth": "sql".
+print err(() => sqlConnect(config(["auth": "Windows", "user": "a"]))); // expect: sqlConnect() "user" and "password" are only used with "auth": "sql".
+
+// The callback is checked before the query runs.
+print err(() => sqlEach(config(dictNew()), "select 1", () => 1)); // expect: sqlEach() callback must take 1 parameter, but takes 0.

@@ -11,8 +11,9 @@ unit DateTimeNatives;
 //                                              are in UTC: the difference from
 //                                              now() is the local offset)
 //   today()                      -> number     current date, time 00:00:00
-//   dateParse(s)                 -> number|nil parses ISO-8601 or common
-//                                              SQL Server output; nil on fail
+//   dateParse(s)                 -> number|nil ISO-8601 or SQL Server text,
+//                                              e.g. 2027-01-31 10:00:00.5
+//                                              +10:00; nil on fail
 //   dateFormat(d, fmt)           -> string     Delphi FormatDateTime picture
 //   dateAddSeconds(d, secs)      -> number
 //   dateAddDays(d, days)         -> number
@@ -29,52 +30,74 @@ uses
   System.SysUtils, System.DateUtils, System.Math, Suto, NativeRegistry;
 
 // ---- Parser ------------------------------------------------------------
-// Accepts, in order:
-//   1. ISO-8601 via System.DateUtils.TryISO8601ToDate. Text that ends in a
-//      time zone ('Z' or an offset such as +10:00) is converted to local
-//      time; without one it is kept as written.
-//   2. 'YYYY-MM-DD [HH:MM[:SS[.fff]]]' via TryStrToDateTime with ISO settings
-//   3. System-locale format via default TryStrToDateTime
+// Accepts a year-month-day date (2027-01-31, 2027-1-31 or 20270131), then
+// optionally 'T' or a space and a time (10:00, 10:00:00, 10:00:00.123; more
+// decimals are cut off). A time that ends in a time zone ('Z' or an offset
+// such as +10:00) is converted to local time; without one it is kept as
+// written. The machine's own date settings are never used.
 // Returns True and sets dt on success; False otherwise.
 function TryParseDateTime(const s: string; out dt: TDateTime): Boolean;
-
-  // True if s ends in a time zone. iso is then s as TryISO8601ToDate wants
-  // it: SQL Server writes 2027-01-01 10:00:00 +10:00.
-  function HasTimeZone(out iso: string): Boolean;
-  var
-    time : Integer;
-    tail : string;
-  begin
-    // An offset can only follow a time: the '-' in 2027-01-01 is not one.
-    time := s.IndexOfAny(['T', 't', ' ']);
-    if time < 0 then Exit(False);
-    tail := UpperCase(StringReplace(s.Substring(time + 1), ' ', '', [rfReplaceAll]));
-    iso := s.Substring(0, time) + 'T' + tail;
-    Result := tail.EndsWith('Z') or (tail.IndexOfAny(['+', '-']) >= 0);
-  end;
-
 var
   fs : TFormatSettings;
-  iso : string;
+  datePart, time : string;
+  parts : TArray<string>;
+  split, point, last, i : Integer;
+  zoned : Boolean;
 begin
+  Result := False;
+  split := s.IndexOfAny(['T', 't', ' ']);
+  if split < 0 then
+  begin
+    datePart := s;
+    time := '';
+  end
+  else
+  begin
+    datePart := s.Substring(0, split);
+    // SQL Server writes 2027-01-01 10:00:00 +10:00.
+    time := UpperCase(StringReplace(s.Substring(split + 1), ' ', '', [rfReplaceAll]));
+    if time = '' then Exit;
+  end;
+  // Without this, 2027-01-01+10:00 is read as ten in the morning.
+  for i := 1 to Length(datePart) do
+    if not CharInSet(datePart[i], ['0'..'9', '-']) then Exit;
+  parts := datePart.Split(['-']);
+  if Length(parts) = 1 then
+  begin
+    if Length(datePart) <> 8 then Exit;
+  end
+  else if (Length(parts) <> 3) or (Length(parts[0]) <> 4) or
+          not (Length(parts[1]) in [1, 2]) or not (Length(parts[2]) in [1, 2]) then
+    Exit;
+
+  // Exactly three decimals: SQL Server's datetime2 has seven.
+  point := time.IndexOfAny(['.', ',']) + 1;
+  if point > 0 then
+  begin
+    last := point;
+    while (last < Length(time)) and CharInSet(time[last + 1], ['0'..'9']) do
+      Inc(last);
+    if last = point then Exit;
+    time := Copy(time, 1, point - 1) + '.' + (Copy(time, point + 1, last - point) + '00').Substring(0, 3) +
+      Copy(time, last + 1, MaxInt);
+  end;
+
+  zoned := time.IndexOfAny(['Z', '+', '-']) >= 0;
   // The last argument asks for UTC, which is the time as written when the
   // text has no zone of its own.
-  if HasTimeZone(iso) then
+  if time = '' then
+    Result := TryISO8601ToDate(datePart, dt, True)
+  else
+    Result := TryISO8601ToDate(datePart + 'T' + time, dt, not zoned);
+  if not Result and not zoned then
   begin
-    if TryISO8601ToDate(iso, dt, False) then Exit(True);
-  end
-  else if TryISO8601ToDate(s, dt, True) then
-    Exit(True);
-
-  fs := TFormatSettings.Create;
-  fs.DateSeparator   := '-';
-  fs.TimeSeparator   := ':';
-  fs.ShortDateFormat := 'yyyy-mm-dd';
-  fs.LongTimeFormat  := 'hh:nn:ss';
-  fs.DecimalSeparator := '.';
-  if TryStrToDateTime(s, dt, fs) then Exit(True);
-
-  Result := TryStrToDateTime(s, dt);
+    fs := TFormatSettings.Invariant;
+    fs.DateSeparator   := '-';
+    fs.ShortDateFormat := 'yyyy-mm-dd';
+    Result := TryStrToDateTime(Trim(datePart + ' ' + time), dt, fs);
+  end;
+  // The other natives start at the year 100, as FormatDateTime does.
+  Result := Result and (Int(dt) >= MinDateTime);
 end;
 
 // A TDateTime is a day number plus a time of day, but before 1899-12-30 the
@@ -109,10 +132,10 @@ function InRange(plainDays: Double; const fn: string): Boolean;
 begin
   Result := not IsNan(plainDays) and (plainDays >= MinDateTime) and (plainDays <= MaxDateTime);
   if not Result then
-    RuntimeError(fn + '() datetime is out of range (years 1 to 9999).');
+    RuntimeError(fn + '() datetime is out of range (years 100 to 9999).');
 end;
 
-// A datetime Delphi can work with: 0001-01-01 to 9999-12-31. Anything else
+// A datetime Delphi can work with: 0100-01-01 to 9999-12-31. Anything else
 // (1e308, nan, inf) makes IncSecond, Round and FormatDateTime raise, so the
 // natives check first and report a runtime error. Fuzzer finding a12230a8.
 function CheckDate(const v: TValue; const fn: string): Boolean;
@@ -224,7 +247,7 @@ begin
   d := ToPlainDays(GetNumber(args[0])) + Round(secs) / SecsPerDay;
   if (d < MinDateTime) or (d > MaxDateTime) then
   begin
-    RuntimeError('dateAddSeconds() result is out of range (years 1 to 9999).');
+    RuntimeError('dateAddSeconds() result is out of range (years 100 to 9999).');
     Exit(CreateNilValue);
   end;
   Result := CreateNumber(IncSecond(GetNumber(args[0]), Round(secs)));
@@ -295,7 +318,7 @@ end;
 
 function utcNowNative(argCount: integer; args: pValue): TValue;
 begin
-  Result := CreateNumber(TTimeZone.Local.ToUniversalTime(Now));
+  Result := CreateNumber(TDateTime.NowUTC);
 end;
 
 // ---- Registration ------------------------------------------------------

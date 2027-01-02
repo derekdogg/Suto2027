@@ -1,0 +1,14 @@
+// listFiles() returns full paths for a relative folder too.
+createDir("list_full/sub");
+writeFile("list_full/one.txt", "1");
+writeFile("list_full/sub/two.txt", "2");
+writeFile("list_full/sub/three.dat", "3");
+
+var top = listFiles("list_full", "*.txt");
+print arrayLen(top);                                   // expect: 1
+print indexOf(top[0], ":\\") == 1 or indexOf(top[0], "\\\\") == 0; // expect: true
+print readFile(top[0]);                                // expect: 1
+
+var all = listFiles("list_full", "*.txt", true);
+print arrayLen(all);                                   // expect: 2
+print readFile(all[1]);                                // expect: 2

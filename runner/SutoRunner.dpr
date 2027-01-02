@@ -103,7 +103,7 @@ begin
   // require() resolves modules against the script's folder first.
   SetScriptBaseDir(ExtractFilePath(ScriptPath));
   try
-    IR := frmGame.RunScript(ReadTextFileUtf8(ScriptPath));
+    IR := frmGame.RunScript(ReadScriptFile(ScriptPath));
   except
     on E: Exception do
     begin

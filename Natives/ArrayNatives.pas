@@ -7,7 +7,7 @@ procedure RegisterArrayNatives;
 implementation
 
 uses
-  System.SysUtils, Suto, NativeRegistry;
+  System.Math, System.SysUtils, Suto, NativeRegistry;
 
 // ---- Array native functions ----
 
@@ -602,11 +602,12 @@ begin
   y := GetNumber(b);
   if x < y then Result := -1
   else if x > y then Result := 1
-  else Result := 0;
+  else if x = y then Result := 0
+  else Result := Ord(IsNan(x)) - Ord(IsNan(y));   // nan sorts last
 end;
 
 // arraySort(a) / a.Sort(): sorts in place, ascending, and returns the array.
-// The elements must be all numbers or all strings. A stable merge sort, so
+// The elements must be all numbers (nan goes last) or all strings. A stable merge sort, so
 // it never calls back into the VM and never allocates VM objects.
 function arraySortNative(argCount: integer; args: pValue): TValue;
 type

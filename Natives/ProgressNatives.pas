@@ -339,6 +339,7 @@ begin
   if FBar.Style <> pbstMarquee then
     FBar.Style := pbstMarquee;
   ElapsedTimerTick(nil);
+  ApplyVisibility;  // now: a script that doesn't pump messages gets no timer
   if Visible then
     Update;  // paint now, before the VM disappears into a long native call
 end;
@@ -357,6 +358,7 @@ begin
   FBar.Max := 1000;
   FBar.Position := Round(ACurrent / ATotal * 1000);
   ElapsedTimerTick(nil);
+  ApplyVisibility;
   if Visible then
     Update;
 end;
@@ -365,6 +367,7 @@ procedure TLoxProgressForm.HideProgress;
 begin
   FScriptShown := False;
   RequestVisibility;
+  ApplyVisibility;
 end;
 
 procedure TLoxProgressForm.ArmCancel(const AExecutor: IFDStanAsyncExecutor);

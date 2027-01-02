@@ -61,7 +61,7 @@ begin
   try
     path := TPath.GetFullPath(ParamStr(1));
     SetScriptBaseDir(ExtractFilePath(path));
-    src := ReadTextFileUtf8(path);
+    src := ReadScriptFile(path);
     InitVM;
     try
       RegisterCanvasNatives;

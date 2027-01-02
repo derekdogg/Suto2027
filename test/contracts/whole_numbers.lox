@@ -45,5 +45,5 @@ print msg(fun() { return setAlpha(0/0); }); // expect: setAlpha() alpha must be 
 print msg(fun() { return clearCanvas(0/0); }); // expect: clearCanvas() color must be a number (0xRRGGBB or 0xAARRGGBB), got nan.
 print measureText("abc", 1e308) == measureText("abc", 256); // expect: true
 print measureText("abc", 1e308) > 0; // expect: true
-print msg(fun() { return dateAddDays(today(), 1/0); }); // expect: dateAddDays() datetime is out of range (years 1 to 9999).
-print msg(fun() { return dateDiffDays(0/0, 1); }); // expect: dateDiffDays() datetime is out of range (years 1 to 9999).
+print msg(fun() { return dateAddDays(today(), 1/0); }); // expect: dateAddDays() datetime is out of range (years 100 to 9999).
+print msg(fun() { return dateDiffDays(0/0, 1); }); // expect: dateDiffDays() datetime is out of range (years 100 to 9999).
