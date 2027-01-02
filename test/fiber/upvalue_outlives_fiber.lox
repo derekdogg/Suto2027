@@ -1,0 +1,80 @@
+// A closure made inside a fiber can outlive every other reference to that
+// fiber. While its variable is still open it lives in the fiber's stack, so
+// the closure must keep the fiber alive (suspended), or the variable must
+// move into the closure when the fiber dies (error).
+
+var getters = [];
+
+fun churn() {
+  for (i in 0...100000) { var junk = ["junk ${i}", i, i, i]; }
+  var parked = [];
+  for (i in 0...200) {
+    var g = newFiber(fun() {
+      var a = "other"; var b = "other2"; var c = "other3";
+      fiberYield();
+    });
+    fiberResume(g);
+    parked.Push(g);
+  }
+  return parked;
+}
+
+// 1. Suspended and dropped.
+fun suspended() {
+  fiberResume(newFiber(fun() {
+    var secret = ["suspended", 1];
+    getters.Push(fun() { return secret; });
+    fiberYield();
+  }));
+}
+
+// 2. Ended by a caught error.
+fun failed() {
+  var f = newFiber(fun() {
+    var secret = ["failed", 2];
+    getters.Push(fun() { return secret; });
+    nil.x;
+  });
+  print pcall(fun() { fiberResume(f); })["ok"];
+}
+
+// 3. A fiber that was waiting on the one that failed.
+fun chained() {
+  var outer = newFiber(fun() {
+    var secret = ["outer", 3];
+    getters.Push(fun() { return secret; });
+    fiberResume(newFiber(fun() {
+      var inner = ["inner", 4];
+      getters.Push(fun() { return inner; });
+      nil.x;
+    }));
+  });
+  print pcall(fun() { fiberResume(outer); })["ok"];
+}
+
+// 4. Two closures share one variable; writes still reach both.
+var setShared;
+fun shared() {
+  fiberResume(newFiber(fun() {
+    var value = ["before"];
+    getters.Push(fun() { return value; });
+    setShared = fun(v) { value = v; };
+    fiberYield();
+  }));
+}
+
+suspended();
+failed();       // expect: false
+chained();      // expect: false
+shared();
+
+var keep = churn();
+setShared(["after"]);
+keep = churn();
+
+for (g in getters) print g();
+// expect: [suspended, 1]
+// expect: [failed, 2]
+// expect: [outer, 3]
+// expect: [inner, 4]
+// expect: [after]

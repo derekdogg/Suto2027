@@ -233,7 +233,8 @@ function arrayJoinNative(argCount: integer; args: pValue): TValue;
 var
   arr: pObjArray;
   sep: PAnsiChar;
-  sepLen, total, i, n, pos: integer;
+  sepLen, i, n, pos: integer;
+  total: Int64;
   texts: TArray<AnsiString>;
   buf: AnsiString;
   v: TValue;
@@ -257,7 +258,7 @@ begin
     Exit(CreateStringValue(''));
   // Pass 1: sizes. Non-strings are converted once and kept.
   SetLength(texts, n);
-  total := sepLen * (n - 1);
+  total := Int64(sepLen) * (n - 1);
   for i := 0 to n - 1 do
   begin
     v := arr^.Elements[i];
@@ -268,6 +269,11 @@ begin
       texts[i] := WideToUtf8(ValueToStr(v));
       Inc(total, Length(texts[i]));
     end;
+  end;
+  if total > MaxInt div 2 then
+  begin
+    RuntimeError('Join() result is too long.');
+    Exit;
   end;
   // Pass 2: copy. No allocation on the Suto heap happens until the end, so
   // the element pointers stay valid.

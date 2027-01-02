@@ -255,6 +255,10 @@ type
   // into INTERPRET_RUNTIME_ERROR so deep recursion / runaway pushes surface
   // as a clean script error instead of crashing the host app.
   ELoxRuntimeError = class(Exception);
+
+  // A collection has reached the largest size it can have. Not an
+  // ELoxRuntimeError, which scripts can't catch.
+  ELoxTooLarge = class(Exception);
   //Enums
   TValueKind = (vkNumber, vkBoolean, vkNull, vkObject);
   TObjectKind = (okString, okFunction, okNative, okClosure, okUpvalue, okArray, okRecordType, okRecord, okNativeObject, okDictionary, okNativeClass, okFiber);
@@ -436,6 +440,7 @@ type
     location : pValue;  // points to stack slot when open
     closed   : TValue;  // holds value after closing
     next     : pObjUpvalue; // intrusive list for open upvalues
+    owner    : pObjFiber;   // fiber whose stack location points into; nil once closed
   end;
 
   TObjClosure = record
@@ -580,8 +585,8 @@ type
 
   TMemTracker = record
     CreatedObjects  : pObj;
-    BytesAllocated  : integer;
-    NextGC          : integer;
+    BytesAllocated  : NativeInt;   // can pass 2 GB, so not integer
+    NextGC          : NativeInt;
     GrayCount       : integer;
     GrayCapacity    : integer;
     GrayStack       : ^pObj;
@@ -2059,7 +2064,7 @@ begin
 end;
 
 
-procedure IncrementBytesAllocated(memTracker : pMemTracker; Amount : integer);inline;
+procedure IncrementBytesAllocated(memTracker : pMemTracker; Amount : NativeInt);inline;
 begin
   {$IFOPT C+}
   AssertMemTrackerIsNotNil(MemTracker);
@@ -3549,6 +3554,7 @@ begin
   Result^.location := slot;
   Result^.closed := CreateNilValue;
   Result^.next := nil;
+  Result^.owner := nil;
   AddToCreatedObjects(pObj(Result), MemTracker);
 
   // ---- Exit assertions ----
@@ -3590,7 +3596,12 @@ begin
   result := obj.ObjectKind = okArray;
 end;
 
+// Allocate takes its sizes as Integer, so one block holds at most MaxInt
+// bytes. Past that this raises an ordinary exception, which a script can
+// catch when a native was adding the element.
 procedure EnsureArrayCapacity(arr : pObjArray; MemTracker : pMemTracker);
+const
+  MAX_ELEMENTS = MaxInt div SizeOf(TValue);
 var
   newCap, oldSize, newSize: Integer;
 begin
@@ -3599,8 +3610,12 @@ begin
   //growth path
   if arr^.Capacity = 0 then
     newCap := ARRAY_START_CAPACITY
+  else if arr^.Capacity <= MAX_ELEMENTS div GROWTH_FACTOR then
+    newCap := arr^.Capacity * GROWTH_FACTOR
+  else if arr^.Capacity < MAX_ELEMENTS then
+    newCap := MAX_ELEMENTS
   else
-    newCap := arr^.Capacity * GROWTH_FACTOR;
+    raise ELoxTooLarge.CreateFmt('an array can hold at most %d elements.', [MAX_ELEMENTS]);
 
   oldSize := arr^.Capacity * SizeOf(TValue);
   newSize := newCap * SizeOf(TValue);
@@ -3928,6 +3943,8 @@ begin
 end;
 
 procedure DictGrow(dict : pObjDictionary; MemTracker : pMemTracker); inline;
+const
+  MAX_ENTRIES = MaxInt div SizeOf(TDictEntry);   // see EnsureArrayCapacity
 var
   newCapacity, i, oldCount : integer;
   newEntries : pDictEntry;
@@ -3947,8 +3964,10 @@ begin
 
   if dict^.Capacity < TABLE_START_CAPACITY then
     newCapacity := TABLE_START_CAPACITY
+  else if dict^.Capacity <= MAX_ENTRIES div GROWTH_FACTOR then
+    newCapacity := dict^.Capacity * GROWTH_FACTOR
   else
-    newCapacity := dict^.Capacity * GROWTH_FACTOR;
+    raise ELoxTooLarge.CreateFmt('a dictionary with %d entries is too large to grow.', [dict^.Count]);
 
    {$IFOPT C+}
   Assert(newCapacity > dict^.Count, 'DictGrow: new capacity must exceed current count');
@@ -6296,6 +6315,7 @@ begin
 
   createdUpvalue := newUpvalue(local, VM.MemTracker);
   createdUpvalue^.next := upvalue;
+  createdUpvalue^.owner := VM.CurrentFiber;
 
   if prevUpvalue = nil then
     VM.OpenUpvalues := createdUpvalue
@@ -6326,6 +6346,7 @@ begin
     upvalue := VM.OpenUpvalues;
     upvalue^.closed := upvalue^.location^;
     upvalue^.location := @upvalue^.closed;
+    upvalue^.owner := nil;
     VM.OpenUpvalues := upvalue^.next;
   end;
 end;
@@ -7026,10 +7047,20 @@ begin
       // be safely resumed again -- mark fsDone so a later fiberResume on
       // them fires the standard "finished fiber" error rather than corrupt
       // state further.
+      // Then abandon each one's context as FinishCurrentFiber does, after
+      // moving its open variables into the closures that hold them. For the
+      // failed fiber only VM.OpenUpvalues is current: its own copy, and its
+      // FrameCount, date from when it last parked.
       current := VM.CurrentFiber;
       while (current <> nil) and (current <> entryFiber) do
       begin
         next := current^.Caller;
+        if current <> VM.CurrentFiber then
+          loadFiberContext(current);
+        closeUpvalues(current^.Stack.Values);
+        current^.OpenUpvalues := nil;
+        current^.FrameCount := 0;
+        current^.Stack.StackTop := current^.Stack.Values;
         current^.Status := fsDone;
         current^.Caller := nil;
         current := next;
@@ -10671,8 +10702,12 @@ begin
   {$ENDIF}
 
   case obj^.ObjectKind of
-    okUpvalue:
+    okUpvalue: begin
       MarkValue(pObjUpvalue(obj)^.closed);
+      // An open upvalue points into its fiber's stack, so a closure that
+      // outlives every other reference to the fiber must keep it alive.
+      MarkObject(pObj(pObjUpvalue(obj)^.owner));  // nil-safe
+    end;
     okFunction: begin
       {$IFOPT C+}
       Assert(pObjFunction(obj)^.chunk <> nil, 'BlackenObject: function chunk is nil');
@@ -10890,7 +10925,7 @@ end;
 procedure CollectGarbage;
 {$IFDEF DEBUG_LOG_GC}
 var
-  bytesBefore : integer;
+  bytesBefore : NativeInt;
 {$ENDIF}
 begin
   if VM = nil then Exit;
@@ -10960,10 +10995,7 @@ begin
   end;
   {$ENDIF}
 
-  if VM.MemTracker.BytesAllocated <= MaxInt div GC_HEAP_GROW_FACTOR then
-    VM.MemTracker.NextGC := VM.MemTracker.BytesAllocated * GC_HEAP_GROW_FACTOR
-  else
-    VM.MemTracker.NextGC := MaxInt;
+  VM.MemTracker.NextGC := VM.MemTracker.BytesAllocated * GC_HEAP_GROW_FACTOR;
   if VM.MemTracker.NextGC < GC_NEXT_MIN then
     VM.MemTracker.NextGC := GC_NEXT_MIN;
 

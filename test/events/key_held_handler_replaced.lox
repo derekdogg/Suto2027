@@ -1,0 +1,22 @@
+// An onKeyHeld handler that registers a new handler. The next held key must
+// go to the new one; the old one may already have been collected. The long
+// key names make a collection likely between keys.
+var calls = 0;
+var wrong = 0;
+
+fun makeHandler(generation) {
+  return fun(key) {
+    calls += 1;
+    if (generation != calls) wrong += 1;
+    onKeyHeld(makeHandler(generation + 1));
+  };
+}
+
+fun press(c) { simulateKeyDown(c.Repeat(4000000)); }
+
+onKeyHeld(makeHandler(1));
+press("a"); press("b"); press("c"); press("d");
+for (i in 0...6) processEvents();
+
+print calls; // expect: 24
+print wrong; // expect: 0

@@ -1,0 +1,13 @@
+// StringList offers add, get, count and remove, and nothing else of the
+// Delphi class behind it: some of its members can free a list that a script
+// still holds.
+var s = StringList();
+s.add("one");
+fun refuses(f) { return !pcall(f)["ok"]; }
+
+print refuses(fun() { s.OwnsObjects = true; });           // expect: true
+print refuses(fun() { s.AddObject("t", StringList()); }); // expect: true
+print refuses(fun() { s.Clear(); });                      // expect: true
+print refuses(fun() { print s.Text; });                   // expect: true
+print s.count();                                          // expect: 1
+print s.get(0);                                           // expect: one
