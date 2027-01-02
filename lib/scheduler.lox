@@ -70,8 +70,9 @@
 //     callback a native runs (onFrame handlers, invoke()): a fiber can't
 //     yield across a native call. sleep() in a fiber the task made itself
 //     yields to that task, not to the scheduler. For the same
-//     reason, a task that cancels itself inside pcall() is marked done but
-//     carries on until its next wait.
+//     reason cancel() raises an error if a task cancels itself inside
+//     pcall(): the task is marked done, pcall() returns the error, and the
+//     code after it runs until the next wait.
 //   * A runtime error inside a task ends the whole script, as anywhere else.
 //     If the caller of tick() catches it with pcall, that task is over and
 //     the next tick() carries on with the rest.

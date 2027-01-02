@@ -12,7 +12,16 @@ print sched.inTask(); // expect: false
 print sched.isDone(bad); // expect: true
 print sched.count(); // expect: 0
 
-// Each of these works straight after the error, before the next tick().
+// Each of these works straight after the error, before the next tick(), and
+// without another call having settled the task first.
+bad = sched.spawn(fun() { error("first ask"); });
+print failTick(); // expect: first ask
+print sched.isDone(bad); // expect: true
+
+bad = sched.spawn(fun() { error("count it"); });
+print failTick(); // expect: count it
+print sched.count(); // expect: 0
+
 bad = sched.spawn(fun() { error("again"); });
 print failTick(); // expect: again
 sched.cancel(bad);
