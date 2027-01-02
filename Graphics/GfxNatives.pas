@@ -689,6 +689,9 @@ end;
 
 // setClipRect(x, y, w, h): target pixels (no camera), clamped to the
 // target. Reset by clearClipRect(), setTarget() and setCanvasSize().
+//
+// Bounds checks in this unit subtract rather than add: x + w can pass 2^31 and
+// come out negative, which let rectangles outside an image through.
 function setClipRectNative(argCount: integer; args: pValue): TValue;
 var
   buf: TPixelBuffer;
@@ -702,10 +705,10 @@ begin
   y := AsInteger(args[1]);
   w := AsInteger(args[2]);
   h := AsInteger(args[3]);
-  if x < 0 then begin w := w + x; x := 0; end;
-  if y < 0 then begin h := h + y; y := 0; end;
-  if x + w > buf.Width then w := buf.Width - x;
-  if y + h > buf.Height then h := buf.Height - y;
+  if (x < 0) and (w > 0) then begin w := w + x; x := 0; end;
+  if (y < 0) and (h > 0) then begin h := h + y; y := 0; end;
+  if w > buf.Width - x then w := buf.Width - x;
+  if h > buf.Height - y then h := buf.Height - y;
   if (w <= 0) or (h <= 0) then
   begin
     FClipX1 := 0; FClipY1 := 0; FClipX2 := 0; FClipY2 := 0;
@@ -1167,7 +1170,7 @@ begin
       ErrMsg := 'PNG region width/height must be positive.';
       Exit;
     end;
-    if (sx < 0) or (sy < 0) or (sx + sw > png.Width) or (sy + sh > png.Height) then
+    if (sx < 0) or (sy < 0) or (sw > png.Width - sx) or (sh > png.Height - sy) then
     begin
       ErrMsg := Format('PNG region (%d,%d %dx%d) outside image bounds (%dx%d).',
         [sx, sy, sw, sh, png.Width, png.Height]);
@@ -1544,7 +1547,8 @@ begin
   t := AsInteger(args[6]);
   r := AsInteger(args[7]);
   b := AsInteger(args[8]);
-  if (l < 0) or (t < 0) or (r < 0) or (b < 0) or (l + r > img.W) or (t + b > img.H) then
+  if (l < 0) or (t < 0) or (r < 0) or (b < 0) or
+     (l > img.W - r) or (t > img.H - b) then
   begin
     RuntimeError('drawNineSlice() borders must be >= 0 and fit inside the image.');
     Exit;
@@ -1553,13 +1557,13 @@ begin
   dl := l; dr := r;
   if l + r > w then
   begin
-    dl := (w * l) div (l + r);
+    dl := (Int64(w) * l) div (l + r);
     dr := w - dl;
   end;
   dt := t; db := b;
   if t + b > h then
   begin
-    dt := (h * t) div (t + b);
+    dt := (Int64(h) * t) div (t + b);
     db := h - dt;
   end;
   cw := w - dl - dr;
@@ -1720,7 +1724,8 @@ begin
   y := AsInteger(args[1]);
   w := AsInteger(args[2]);
   h := AsInteger(args[3]);
-  if (w <= 0) or (h <= 0) or (x < 0) or (y < 0) or (x + w > img.W) or (y + h > img.H) then
+  if (w <= 0) or (h <= 0) or (x < 0) or (y < 0) or
+     (w > img.W - x) or (h > img.H - y) then
   begin
     RuntimeError(Format('region() rectangle (%d, %d, %d, %d) must be non-empty and inside the %dx%d image.',
       [x, y, w, h, img.W, img.H]));
@@ -2150,14 +2155,14 @@ begin
     RuntimeError('createSpriteSheet() frame size must be positive and margin/spacing >= 0.');
     Exit;
   end;
-  cols := (img.W - 2 * margin + spacing) div (fw + spacing);
-  rows := (img.H - 2 * margin + spacing) div (fh + spacing);
-  if (cols <= 0) or (rows <= 0) then
+  if (fw > img.W - 2 * Int64(margin)) or (fh > img.H - 2 * Int64(margin)) then
   begin
     RuntimeError(Format('createSpriteSheet() no %dx%d frame fits in the %dx%d image.',
       [fw, fh, img.W, img.H]));
     Exit;
   end;
+  cols := (img.W - 2 * margin + Int64(spacing)) div (Int64(fw) + spacing);
+  rows := (img.H - 2 * margin + Int64(spacing)) div (Int64(fh) + spacing);
   sh := TGfxSheet.Create;
   sh.Image := img;
   ImageAddRef(img);

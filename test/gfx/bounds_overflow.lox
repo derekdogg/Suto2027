@@ -1,0 +1,52 @@
+// Sizes and positions so large that adding them passes 2^31 used to get past
+// the bounds checks, and gave access to memory outside the image.
+fun err(f) {
+  var r = pcall(f);
+  if (r["ok"]) { return "no error"; }
+  return r["error"]["message"];
+}
+var big = 2147483647;
+var img = createImage(4, 4);
+img.clear(0xff0000);
+
+print err(() => img.region(1, 0, big, 1));  // expect: region() rectangle (1, 0, 2147483647, 1) must be non-empty and inside the 4x4 image.
+print err(() => img.region(0, 1, 1, big));  // expect: region() rectangle (0, 1, 1, 2147483647) must be non-empty and inside the 4x4 image.
+print err(() => img.region(big, 0, 1, 1));  // expect: region() rectangle (2147483647, 0, 1, 1) must be non-empty and inside the 4x4 image.
+print img.region(3, 3, 1, 1).width();       // expect: 1
+
+print err(() => drawNineSlice(img, 0, 0, 9, 9, big, 0, big, 0)); // expect: drawNineSlice() borders must be >= 0 and fit inside the image.
+print err(() => drawNineSlice(img, 0, 0, 9, 9, 0, big, 0, big)); // expect: drawNineSlice() borders must be >= 0 and fit inside the image.
+print err(() => drawNineSlice(img, 0, 0, 9, 9, 2, 2, 2, 2));     // expect: no error
+
+print err(() => createSpriteSheet(img, 1, 1, big));         // expect: createSpriteSheet() no 1x1 frame fits in the 4x4 image.
+print err(() => createSpriteSheet(img, 1, 1, big, big));    // expect: createSpriteSheet() no 1x1 frame fits in the 4x4 image.
+print err(() => createSpriteSheet(img, big, big, 0, big));  // expect: createSpriteSheet() no 2147483647x2147483647 frame fits in the 4x4 image.
+var one = createSpriteSheet(img, 4, 4, 0, big);             // one frame needs no gap
+print one.count();                                          // expect: 1
+print one.frame(0).getPixel(3, 3) == 0xff0000;              // expect: true
+print createSpriteSheet(img, 1, 1, 1, 0).count();           // expect: 4
+
+img.save("bounds_overflow.png");
+print err(() => loadImage("bounds_overflow.png", big, 0, 1, 1));  // expect: loadImage(): PNG region (2147483647,0 1x1) outside image bounds (4x4).
+print err(() => loadImage("bounds_overflow.png", 0, big, 1, 1));  // expect: loadImage(): PNG region (0,2147483647 1x1) outside image bounds (4x4).
+print err(() => loadImage("bounds_overflow.png", 1, 1, big, big)); // expect: loadImage(): PNG region (1,1 2147483647x2147483647) outside image bounds (4x4).
+print loadImage("bounds_overflow.png", 3, 3, 1, 1).width();       // expect: 1
+
+// A clip area past the canvas is cut to it, not turned into an empty one.
+fun drawn(x, y, w, h) {
+  clearClipRect();
+  clearCanvas(0);
+  setClipRect(x, y, w, h);
+  fillRect(0, 0, 8, 8);
+  clearClipRect();
+  var n = 0;
+  for (py in 0...8) for (px in 0...8) if (getPixel(px, py) != 0) n += 1;
+  return n;
+}
+setCanvasSize(8, 8);
+setColor(255, 255, 255);
+print drawn(2, 3, big, big);        // expect: 30
+print drawn(-big, 0, big, 8);       // expect: 0
+print drawn(-big, 0, -5, 8);        // expect: 0
+print drawn(big, 0, big, 8);        // expect: 0
+print drawn(-2, -2, 4, 4);          // expect: 4
