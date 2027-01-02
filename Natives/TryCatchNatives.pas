@@ -24,27 +24,6 @@ uses
 // natives because there is no try/except here; CallNativeChecked re-raises
 // them past the dispatch loop.
 
-// Parses a trailing ' [line N]' tag (appended by runtimeErrorAtIp) out of a
-// runtime error message. Errors that never got tagged yield line = -1.
-function SplitLineTag(var msg: string): Integer;
-var
-  i, num: Integer;
-begin
-  Result := -1;
-  if (msg = '') or (msg[Length(msg)] <> ']') then
-    Exit;
-  for i := Length(msg) - 1 downto 1 do
-    if Copy(msg, i, 7) = ' [line ' then
-    begin
-      if TryStrToInt(Copy(msg, i + 7, Length(msg) - (i + 7)), num) then
-      begin
-        Result := num;
-        msg := Copy(msg, 1, i - 1);
-      end;
-      Exit;
-    end;
-end;
-
 // Adds dict[key] := val for an AnsiString key. The key allocation can
 // trigger a collection, so callers must keep `val` GC-reachable (on the
 // stack) if it is a fresh object.
@@ -59,30 +38,26 @@ begin
 end;
 
 // Builds the error payload dictionary:
-//   message : error text, with any ' [line N]' tag stripped
-//   line    : the stripped tag's N, or -1 for untagged errors
+//   message : error text
+//   line    : the line that raised it, or -1 if that isn't known
 //   function: '' (reserved — populated when error-handling-review Phase 2 lands)
 // The dict is left pushed on the value stack as a GC guard; the CALLER pops it.
-function BuildErrorDict(const rawMsg: string): TValue;
+function BuildErrorDict(const msg: string; line: Integer): TValue;
 var
-  msg: string;
-  lineNum: Integer;
   dict: pObjDictionary;
   valStr: pObjString;
 begin
-  msg := rawMsg;
-  lineNum := SplitLineTag(msg);
-
+  if line = 0 then line := -1;
   dict := newDictionary(VM.MemTracker);
   Result := CreateObject(pObj(dict));
   pushStack(VM.Stack, Result); // guard — stays pushed for the caller
 
-  valStr := CreateString(AnsiString(msg), VM.MemTracker);
+  valStr := CreateString(WideToUtf8(msg), VM.MemTracker);
   pushStack(VM.Stack, CreateObject(pObj(valStr)));
   DictSetAnsiKey(dict, 'message', CreateObject(pObj(valStr)));
   Dec(VM.Stack.StackTop);
 
-  DictSetAnsiKey(dict, 'line', CreateNumber(lineNum));
+  DictSetAnsiKey(dict, 'line', CreateNumber(line));
 
   valStr := CreateString('', VM.MemTracker);
   pushStack(VM.Stack, CreateObject(pObj(valStr)));
@@ -123,6 +98,7 @@ var
   outcome: TInterpretResult;
   body, handler, ret, errDict: TValue;
   errMsg: string;
+  errLine: Integer;
 begin
   Result := CreateNilValue;
   // Copy the closure values out of the arg slots NOW: `args` points into the
@@ -148,8 +124,9 @@ begin
 
   // -- error path: rewind to the call point, then run the handler --
   errMsg := VM.RuntimeErrorStr;
+  errLine := VM.RuntimeErrorLine;
   RestoreVMToPoint(point);            // also clears the pending-error flag
-  errDict := BuildErrorDict(errMsg);  // leaves the dict GC-guarded on the stack
+  errDict := BuildErrorDict(errMsg, errLine);  // leaves the dict GC-guarded on the stack
 
   outcome := InvokeCallback(handler, [errDict], ret);
   if outcome.code = INTERPRET_OK then
@@ -161,8 +138,10 @@ begin
   // Handler itself failed: restore the VM shape again (the guard slot goes
   // with the cut) but re-flag the handler's error so it keeps propagating.
   errMsg := VM.RuntimeErrorStr;
+  errLine := VM.RuntimeErrorLine;
   RestoreVMToPoint(point);
   RuntimeError(errMsg);
+  VM.RuntimeErrorLine := errLine;
 end;
 
 // pcall(body) — protected call returning a result dictionary:
@@ -174,6 +153,7 @@ var
   outcome: TInterpretResult;
   body, ret, errDict: TValue;
   errMsg: string;
+  errLine: Integer;
   dict: pObjDictionary;
 begin
   Result := CreateNilValue;
@@ -201,8 +181,9 @@ begin
     Exit;
 
   errMsg := VM.RuntimeErrorStr;
+  errLine := VM.RuntimeErrorLine;
   RestoreVMToPoint(point);
-  errDict := BuildErrorDict(errMsg); // leaves errDict guarded on the stack
+  errDict := BuildErrorDict(errMsg, errLine); // leaves errDict guarded on the stack
   dict := newDictionary(VM.MemTracker);
   Result := CreateObject(pObj(dict));
   pushStack(VM.Stack, Result);
@@ -216,12 +197,18 @@ end;
 // non-string message is written the way str() writes it. Unlike abort(),
 // which halts the run and can't be caught.
 function errorNative(argCount: integer; args: pValue): TValue;
+var
+  msg: string;
 begin
   Result := CreateNilValue;
   if isString(args[0]) then
-    RuntimeError(AsWideString(args[0]))
+    msg := AsWideString(args[0])
   else
-    RuntimeError(ValueToStr(args[0]));
+    msg := ValueToStr(args[0]);
+  // An empty RuntimeErrorStr means no error, so the script would carry on.
+  if msg = '' then
+    msg := 'error() called with an empty message.';
+  RuntimeError(msg);
 end;
 
 procedure RegisterTryCatchNatives;

@@ -1,0 +1,11 @@
+// Option names in errors, and file names, keep characters outside ASCII.
+fun message(f) { return pcall(f)["error"]["message"]; }
+
+print message(fun() { systemFont("Consolas", 12, ["café ☃": 1]); });  // expect: systemFont() unknown option "café ☃" (bold).
+print message(fun() { loadImage("нет ☃.png"); }).Contains("нет ☃.png"); // expect: true
+
+// Saved under the right name, as fileExists sees it, and loaded back.
+var img = createImage(3, 2);
+img.save("café ☃.png");
+print fileExists(scriptDir() + "\\café ☃.png");                         // expect: true
+print loadImage("café ☃.png").width();                                   // expect: 3

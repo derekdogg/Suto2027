@@ -699,7 +699,8 @@ type
     PendingFiberOp  : TPendingFiberOp;
     PendingFiber    : pObjFiber;      // pfResume target
     PendingTransfer : TValue;         // value carried across the pending switch
-    RuntimeErrorStr : String;
+    RuntimeErrorStr : String;   // '' = no error pending
+    RuntimeErrorLine: Integer;  // its source line; 0 = not known yet, -1 = none
     // Set when a HOST exception (EAccessViolation, EStackOverflow, ...)
     // escaped the dispatch loop and was converted to a runtime error by
     // Run's handler. After one of these the VM state is suspect, so
@@ -1936,6 +1937,7 @@ begin
   AssertVMIsAssigned;
   {$ENDIF}
   VM.RuntimeErrorStr := msg;
+  VM.RuntimeErrorLine := 0;
 end;
 
 // Emit a runtime error tagged with the source line of the currently-
@@ -1948,7 +1950,6 @@ procedure runtimeErrorAtIp(const msg : string; ip : pByte; frame : pCallFrame);
 var
   chunk  : pChunk;
   offset : NativeInt;
-  line   : Integer;
 begin
   {$IFOPT C+}
   AssertVMIsAssigned;
@@ -1956,35 +1957,28 @@ begin
   frame^.ip := ip;
   chunk := frame^.closure^.func^.chunk;
   offset := NativeInt(ip) - NativeInt(chunk^.Code) - 1;
+  VM.RuntimeErrorStr := msg;
   if (offset >= 0) and (offset < chunk^.Count) then
-    line := chunk^.Lines[offset]
+    VM.RuntimeErrorLine := chunk^.Lines[offset]
   else
-    line := -1;
-  VM.RuntimeErrorStr := Format('%s [line %d]', [msg, line]);
+    VM.RuntimeErrorLine := -1;
 end;
 
-// True when msg already ends in a ' [line N]' tag.
-function HasLineTag(const msg: string): Boolean;
-var
-  i : Integer;
+// The pending error as hosts show it: the message, then ' [line N]'.
+function PendingErrorText: string;
 begin
-  Result := False;
-  if (msg = '') or (msg[Length(msg)] <> ']') then
-    Exit;
-  i := Length(msg) - 1;
-  while (i > 0) and CharInSet(msg[i], ['0'..'9', '-']) do
-    Dec(i);
-  Result := (i >= 7) and (i < Length(msg) - 1) and
-    (Copy(msg, i - 6, 7) = ' [line ');
+  Result := VM.RuntimeErrorStr;
+  if (Result <> '') and (VM.RuntimeErrorLine <> 0) then
+    Result := Format('%s [line %d]', [Result, VM.RuntimeErrorLine]);
 end;
 
-// Appends ' [line N]' to a pending runtime error that has no line yet, using
+// Gives a pending runtime error that has no line yet its line, using
 // the instruction the top frame was executing. Run() calls this once when
 // RunLoop exits with an error; every RunLoop error exit leaves the top
 // frame's ip synced for it (call sites sync before calling, the in-line error
 // arms sync with frame^.ip := ip). The innermost Run tags first, so an error
 // inside a callback carries the callback's line and the outer Runs it
-// unwinds through leave the tag alone.
+// unwinds through leave the line alone.
 procedure TagRuntimeErrorLine;
 var
   frame  : pCallFrame;
@@ -1992,7 +1986,7 @@ var
   offset : NativeInt;
 begin
   if (VM.RuntimeErrorStr = '') or (VM.FrameCount <= 0) or
-     HasLineTag(VM.RuntimeErrorStr) then
+     (VM.RuntimeErrorLine <> 0) then
     Exit;
   frame := @VM.Frames[VM.FrameCount - 1];
   if (frame^.closure = nil) or (frame^.ip = nil) then
@@ -2000,8 +1994,7 @@ begin
   chunk := frame^.closure^.func^.chunk;
   offset := NativeInt(frame^.ip) - NativeInt(chunk^.Code) - 1;
   if (offset >= 0) and (offset < chunk^.Count) then
-    VM.RuntimeErrorStr := Format('%s [line %d]',
-      [VM.RuntimeErrorStr, chunk^.Lines[offset]]);
+    VM.RuntimeErrorLine := chunk^.Lines[offset];
 end;
 
 //memory creation routines
@@ -4695,7 +4688,7 @@ begin
             runtimeError('Set elements must be strings (enum names).');
             Exit(System.Rtti.TValue.Empty);
           end;
-          setElemName := String(ObjStringToAnsiString(pObjString(GetObject(setArr^.Elements[setI]))));
+          setElemName := ObjStringToWideStr(pObjString(GetObject(setArr^.Elements[setI])));
           setElemOrd := GetEnumValue(setBaseInfo2, setElemName);
           if setElemOrd < 0 then
           begin
@@ -9916,7 +9909,7 @@ begin
      end;
      on E: ELoxRuntimeError do
      begin
-       VM.RuntimeErrorStr := E.Message;
+       runtimeError(E.Message);
        Result.code := INTERPRET_RUNTIME_ERROR;
        Result.ErrorStr := E.Message;
        Result.OutputStr := VM.PrintBuilder.ToString;
@@ -9924,7 +9917,7 @@ begin
      end;
    end;
    if Result.code = INTERPRET_RUNTIME_ERROR then
-     Result.ErrorStr := VM.RuntimeErrorStr
+     Result.ErrorStr := PendingErrorText
    else if (Result.code = INTERPRET_OK) and isString(Result.value) then
      Result.ResultStr := ObjStringToWideStr(ValueToString(Result.value));
    Result.OutputStr := VM.PrintBuilder.ToString;
@@ -10239,6 +10232,7 @@ begin
   VM.OpenUpvalues := nil;
   VM.OnPrint := nil;
   VM.RuntimeErrorStr := '';
+  VM.RuntimeErrorLine := 0;
   VM.HostFaulted := False;
   VM.PrintBuilder := TStringBuilder.Create;
 
@@ -11528,7 +11522,7 @@ begin
     token := ScanToken();
 
     // Convert pointer+length to a proper Delphi string
-    lexeme := String(TokenToString(token));
+    lexeme := Utf8BytesToWide(PAnsiChar(token.Start), token.Length);
 
     // Print line number only once per line
     if token.Line <> lastLine then
@@ -11578,7 +11572,8 @@ begin
       ; // nothing
 
   else
-    SetString(tokenText, Token.Start, Token.Length);
+    // The source is UTF-8.
+    tokenText := Utf8BytesToWide(PAnsiChar(Token.Start), Token.Length);
     s := s + ' at ''' + tokenText + '''';
   end;
 

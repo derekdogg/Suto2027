@@ -1,0 +1,15 @@
+// A caught message keeps every character, whoever raised it.
+fun message(f) { return pcall(f)["error"]["message"]; }
+print message(fun() { error("café ☃ 漢字 😀"); });                  // expect: café ☃ 漢字 😀
+print tryCatch(fun() { error("café ☃"); }, e => e["message"] == "café ☃");  // expect: true
+print message(fun() { readFile("нет ☃.txt"); }).Contains("нет ☃.txt");       // expect: true
+
+// Caught, added to and raised again.
+print message(fun() {
+  tryCatch(fun() { error("☃"); }, e => error("again: " + e["message"]));
+});                                                                 // expect: again: ☃
+
+// The name in a module's compile error.
+writeFile(scriptDir() + "\\unicode_error_module.tmp", "var \"café ☃\" = 1;");
+var compileError = message(fun() { require("./unicode_error_module.tmp"); });
+print compileError.Contains("Error at '\"café ☃\"': Expect variable name.");  // expect: true
