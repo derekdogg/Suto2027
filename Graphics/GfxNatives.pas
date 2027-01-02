@@ -329,6 +329,12 @@ end;
 
 { ---- Argument helpers ------------------------------------------------------ }
 
+// Script text as a Delphi string. It is UTF-8, which string(S) would misread.
+function WideText(const S: AnsiString): string;
+begin
+  Result := Utf8BytesToWide(PAnsiChar(S), Length(S));
+end;
+
 function NumArgs(args: pValue; First, Count: Integer): Boolean;
 var
   i: Integer;
@@ -822,7 +828,7 @@ begin
   Result := CreateNilValue;
   if not CheckArgs(argCount, 1, 1, 'saveCanvasPNG', 'path') then Exit;
   if not ArgString(args, 0, 'saveCanvasPNG', s) then Exit;
-  path := ResolveScriptRelativePath(string(s));
+  path := ResolveScriptRelativePath(WideText(s));
   try
     SaveBufferPNG(TargetBuf, path, False);
   except
@@ -1209,11 +1215,11 @@ begin
   if argCount = 5 then
   begin
     if not ArgNums(args, 1, 4, 'loadImage') then Exit;
-    img := LoadPng(ResolveScriptRelativePath(string(s)), AsInteger(args[1]),
+    img := LoadPng(ResolveScriptRelativePath(WideText(s)), AsInteger(args[1]),
       AsInteger(args[2]), AsInteger(args[3]), AsInteger(args[4]), True, err);
   end
   else
-    img := LoadPng(ResolveScriptRelativePath(string(s)), 0, 0, 0, 0, False, err);
+    img := LoadPng(ResolveScriptRelativePath(WideText(s)), 0, 0, 0, 0, False, err);
   if img = nil then
   begin
     RuntimeError('loadImage(): ' + err);
@@ -1323,7 +1329,7 @@ begin
   if Result then
     N := GetNumber(v)
   else
-    RuntimeError(Name + '() option "' + string(Key) + '" must be a number.');
+    RuntimeError(Name + '() option "' + WideText(Key) + '" must be a number.');
 end;
 
 function OptBool(const Name: string; const Key: AnsiString; v: TValue; out B: Boolean): Boolean;
@@ -1332,7 +1338,7 @@ begin
   if Result then
     B := GetBoolean(v)
   else
-    RuntimeError(Name + '() option "' + string(Key) + '" must be true or false.');
+    RuntimeError(Name + '() option "' + WideText(Key) + '" must be true or false.');
 end;
 
 function ParseBlendName(const S: AnsiString; out B: TBlendMode): Boolean;
@@ -1438,7 +1444,7 @@ begin
       end
       else
       begin
-        RuntimeError(Name + '() unknown option "' + string(key) + '" (scale, scaleX, scaleY, ' +
+        RuntimeError(Name + '() unknown option "' + WideText(key) + '" (scale, scaleX, scaleY, ' +
           'angle, origin, originX, originY, flipX, flipY, alpha, tint, blend).');
         Exit;
       end;
@@ -1772,7 +1778,7 @@ begin
   Result := CreateNilValue;
   if not CheckArgs(argCount, 1, 1, 'save', 'path') then Exit;
   if not ArgString(args, 0, 'save', s) then Exit;
-  path := ResolveScriptRelativePath(string(s));
+  path := ResolveScriptRelativePath(WideText(s));
   img := ImgOf(instance);
   tmp := nil;
   if img.Parent <> nil then
@@ -2656,7 +2662,7 @@ begin
       end
       else
       begin
-        RuntimeError(Name + '() unknown option "' + string(key) +
+        RuntimeError(Name + '() unknown option "' + WideText(key) +
           '" (font, scale, color, align, valign, width, lineHeight).');
         Exit;
       end;
@@ -2938,7 +2944,7 @@ begin
         end
         else
         begin
-          RuntimeError('createFont() unknown option "' + string(key) +
+          RuntimeError('createFont() unknown option "' + WideText(key) +
             '" (spacing, proportional, spaceWidth, lineHeight, colored).');
           Exit;
         end;
@@ -2999,7 +3005,7 @@ begin
         end
         else
         begin
-          RuntimeError('systemFont() unknown option "' + string(key) + '" (bold).');
+          RuntimeError('systemFont() unknown option "' + WideText(key) + '" (bold).');
           Exit;
         end;
       end;

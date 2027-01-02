@@ -1,0 +1,30 @@
+// A message that ends in "[line N]" is only text: it stays whole, and the
+// line reported is the one that raised the error.
+fun report(f) { var e = pcall(f)["error"]; print e["message"]; print e["line"]; }
+
+report(fun() { error("bad row [line 99]"); });
+// expect: bad row [line 99]
+// expect: 5
+report(fun() { error(" [line 99]"); });
+// expect:  [line 99]
+// expect: 8
+
+// A handler that fails: its own line is kept as the error passes outward.
+report(fun() {
+  tryCatch(fun() { error("first"); }, fun(e) {
+    error("second [line 1]");
+  });
+});
+// expect: second [line 1]
+// expect: 15
+
+// Raised in a callback, caught outside it.
+report(fun() {
+  callWith(fun(x) {
+    nil.x;
+  }, []);
+});
+// expect: Only records and native objects have properties.
+// expect: 24
+
+error("uncaught [line 99]");    // expect runtime error: uncaught [line 99] [line 30]

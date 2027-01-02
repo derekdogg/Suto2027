@@ -1,0 +1,7 @@
+// error("") used to do nothing, so the script carried on past it.
+var r = pcall(fun() { error(""); return "still running"; });
+print r["ok"];                  // expect: false
+print r["error"]["message"];    // expect: error() called with an empty message.
+print r["error"]["line"];       // expect: 2
+print tryCatch(fun() { error("   "); }, e => e["message"]) == "   ";  // expect: true
+error("");                      // expect runtime error: error() called with an empty message.
