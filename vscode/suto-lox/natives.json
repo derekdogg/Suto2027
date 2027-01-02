@@ -14,7 +14,7 @@
   "signature": "abs(x)",
   "doc": "Returns the absolute value of `x`.",
   "source": "Natives/MathNatives.pas",
-  "line": 14,
+  "line": 21,
   "gui": false
  },
  {
@@ -23,7 +23,7 @@
   "signature": "addComboItem(id, text)",
   "doc": "Returns number (new item index).",
   "source": "Natives/WidgetNatives.pas",
-  "line": 932,
+  "line": 946,
   "gui": true
  },
  {
@@ -32,7 +32,7 @@
   "signature": null,
   "doc": "",
   "source": "Natives/WidgetNatives.pas",
-  "line": 1005,
+  "line": 1019,
   "gui": true
  },
  {
@@ -41,7 +41,7 @@
   "signature": "angleTo(x1, y1, x2, y2)",
   "doc": "Returns radians.\n\nRadians from point 1 to point 2 in (-pi, pi]. Argument order matches the other 2D helpers (from-x, from-y, to-x, to-y) rather than atan2's raw (y, x). Special case: coincident points return 0.",
   "source": "Natives/MathNatives.pas",
-  "line": 694,
+  "line": 718,
   "gui": false
  },
  {
@@ -50,7 +50,7 @@
   "signature": "appendFile(path, content)",
   "doc": "Returns nil Appends a string to a file, creating it if absent (unlike writeFile, which overwrites).",
   "source": "Natives/FileNatives.pas",
-  "line": 725,
+  "line": 738,
   "gui": false
  },
  {
@@ -59,7 +59,7 @@
   "signature": "approach(current, target, step)",
   "doc": "Returns number.\n\nMove current toward target by at most step, never overshoot. step should be non-negative; negative step is treated as 0 (no-op) rather than raising, matching the \"reduce a cooldown timer to 0\" idiom used everywhere (invulnTimer = approach(invulnTimer, 0, dt)).",
   "source": "Natives/MathNatives.pas",
-  "line": 339,
+  "line": 368,
   "gui": false
  },
  {
@@ -590,7 +590,7 @@
   "signature": "buttonClicked(id)",
   "doc": "Returns bool Consume-once. True the first time you call it after a full press+release-inside gesture; False afterward until the next click. This mirrors the polling pattern of keyPressed() / mouseClicked() in the canvas natives.",
   "source": "Natives/WidgetNatives.pas",
-  "line": 663,
+  "line": 677,
   "gui": true
  },
  {
@@ -599,7 +599,7 @@
   "signature": null,
   "doc": "",
   "source": "Natives/WidgetNatives.pas",
-  "line": 679,
+  "line": 693,
   "gui": true
  },
  {
@@ -608,7 +608,7 @@
   "signature": "buttonHover(id)",
   "doc": "Returns bool.",
   "source": "Natives/WidgetNatives.pas",
-  "line": 669,
+  "line": 683,
   "gui": true
  },
  {
@@ -617,7 +617,7 @@
   "signature": "buttonPressed(id)",
   "doc": "Returns bool Non-consuming state peeks. Return False for unknown ids.",
   "source": "Natives/WidgetNatives.pas",
-  "line": 674,
+  "line": 688,
   "gui": true
  },
  {
@@ -626,7 +626,7 @@
   "signature": null,
   "doc": "",
   "source": "Natives/WidgetNatives.pas",
-  "line": 684,
+  "line": 698,
   "gui": true
  },
  {
@@ -653,7 +653,7 @@
   "signature": "canvasHash()",
   "doc": "Returns 32-bit FNV-1a over the R, G, B bytes of the target, row-major (alpha ignored). For golden-image tests: call before present(), which clears the canvas.",
   "source": "Graphics/GfxNatives.pas",
-  "line": 741,
+  "line": 747,
   "gui": true
  },
  {
@@ -680,7 +680,7 @@
   "signature": "ceil(x)",
   "doc": "Returns the smallest whole number >= `x`.",
   "source": "Natives/MathNatives.pas",
-  "line": 48,
+  "line": 72,
   "gui": false
  },
  {
@@ -689,7 +689,7 @@
   "signature": "chance(prob)",
   "doc": "Returns bool.\n\nTrue with probability prob. Boundary values behave as expected: chance(<=0) always false, chance(>=1) always true. The reading `if (chance(0.35))` is materially clearer than `random() < 0.35`.",
   "source": "Natives/MathNatives.pas",
-  "line": 776,
+  "line": 800,
   "gui": false
  },
  {
@@ -716,7 +716,7 @@
   "signature": "chdir(path)",
   "doc": "Returns true on success, runtime error on failure.",
   "source": "Natives/SystemNatives.pas",
-  "line": 434,
+  "line": 426,
   "gui": false
  },
  {
@@ -725,7 +725,7 @@
   "signature": "chr(n)",
   "doc": "Returns the character with code point n, as UTF-8 (1 to 4 bytes). 0-127 give the single ASCII byte, as before.",
   "source": "Natives/StringNatives.pas",
-  "line": 442,
+  "line": 448,
   "gui": false
  },
  {
@@ -734,7 +734,7 @@
   "signature": "circlesOverlap(ax, ay, ar, bx, by, br)",
   "doc": "Returns bool.\n\nTrue iff the two circles' centers are strictly closer than the sum of their radii. Edges (touching but not crossing) do NOT count, mirroring rectsOverlap's convention so the two collision primitives compose predictably in mixed-shape games.",
   "source": "Natives/MathNatives.pas",
-  "line": 497,
+  "line": 526,
   "gui": false
  },
  {
@@ -743,7 +743,7 @@
   "signature": "clamp(v, lo, hi)",
   "doc": "Returns number.\n\nReturns lo if v < lo, hi if v > hi, else v. When hi < lo the result is hi (documented but not guarded - callers with sane bounds never hit it). Replaces the two-line\n\n```suto\nif (x < 0) x = 0;\nif (x > max) x = max;\n```\n\nidiom found in 1942/space_invaders/crystal_caverns/tilemap_demo.",
   "source": "Natives/MathNatives.pas",
-  "line": 255,
+  "line": 284,
   "gui": false
  },
  {
@@ -752,7 +752,7 @@
   "signature": "clearCanvas()",
   "doc": "clears the target to transparent black; clearCanvas(color) and clearCanvas(r, g, b) fill it. A plain store: the clip rectangle, global alpha and blend mode don't apply.",
   "source": "Graphics/GfxNatives.pas",
-  "line": 534,
+  "line": 540,
   "gui": true
  },
  {
@@ -761,7 +761,7 @@
   "signature": null,
   "doc": "",
   "source": "Graphics/GfxNatives.pas",
-  "line": 714,
+  "line": 720,
   "gui": true
  },
  {
@@ -770,7 +770,7 @@
   "signature": "clearComboItems(id)",
   "doc": "Returns nil.",
   "source": "Natives/WidgetNatives.pas",
-  "line": 937,
+  "line": 951,
   "gui": true
  },
  {
@@ -779,7 +779,7 @@
   "signature": null,
   "doc": "",
   "source": "Natives/WidgetNatives.pas",
-  "line": 1010,
+  "line": 1024,
   "gui": true
  },
  {
@@ -788,7 +788,7 @@
   "signature": "clearWidgets()",
   "doc": "Returns nil.",
   "source": "Natives/WidgetNatives.pas",
-  "line": 507,
+  "line": 521,
   "gui": true
  },
  {
@@ -806,7 +806,7 @@
   "signature": "closeTail(handle)",
   "doc": "Returns nil Follow a file another process keeps writing, through a handle that stays open. Use these rather than readFileFrom when polling a file often: opening a file that was written since it was last opened can cost tens of milliseconds (the virus scanner checks it on open), while a read through an open handle costs microseconds. readTail returns like readFileFrom. openTail returns nil if the file can't be opened. The handle shares read, write and delete, so the writer can still append, rename or delete the file.",
   "source": "Natives/FileNatives.pas",
-  "line": 914,
+  "line": 922,
   "gui": false
  },
  {
@@ -824,7 +824,7 @@
   "signature": "comboChanged(id)",
   "doc": "Returns bool. (consume-once) Selection changed by the user (click or arrow keys).",
   "source": "Natives/WidgetNatives.pas",
-  "line": 964,
+  "line": 978,
   "gui": true
  },
  {
@@ -833,7 +833,7 @@
   "signature": "comboItemCount(id)",
   "doc": "Returns number.",
   "source": "Natives/WidgetNatives.pas",
-  "line": 942,
+  "line": 956,
   "gui": true
  },
  {
@@ -842,7 +842,7 @@
   "signature": "cos(radians)",
   "doc": "Returns the cosine of an angle in radians. See `degToRad`.",
   "source": "Natives/MathNatives.pas",
-  "line": 179,
+  "line": 208,
   "gui": false
  },
  {
@@ -851,7 +851,7 @@
   "signature": "createAnimation(frames, fps [, mode])",
   "doc": "frames is an array of Images or a SpriteSheet (all its frames); mode \"loop\" (default), \"once\" or \"pingpong\". createAnimation(sheet, fps, mode, first, last): frames first..last of a sheet (inclusive; last < first plays them backwards).",
   "source": "Graphics/GfxNatives.pas",
-  "line": 2280,
+  "line": 2286,
   "gui": true
  },
  {
@@ -860,7 +860,7 @@
   "signature": "createButton(x, y, w, h, caption [, onClick])",
   "doc": "Returns number (widget id) Adds a Delphi-styled push button at the given LOGICAL canvas coordinates. Returns an integer id used by every other native in this module. The optional onClick function is attached as the button's click handler (see setButtonOnClick).",
   "source": "Natives/WidgetNatives.pas",
-  "line": 308,
+  "line": 322,
   "gui": true
  },
  {
@@ -869,7 +869,7 @@
   "signature": "createCombo(x, y, w, h)",
   "doc": "Returns number (widget id) Adds a drop-down combo (pick-from-list, no free text). Click toggles the dropdown; it overlays other widgets and swallows the pointer while open (click outside folds it). Up/down step the selection when closed and the highlight when open; Enter commits, Escape folds. Populate with addComboItem.",
   "source": "Natives/WidgetNatives.pas",
-  "line": 915,
+  "line": 929,
   "gui": true
  },
  {
@@ -878,7 +878,7 @@
   "signature": "createDir(path)",
   "doc": "Returns bool Creates a directory, including any missing parent directories. Returns true if the directory exists afterwards (already existing counts as success). Returns false if creation failed.",
   "source": "Natives/FileNatives.pas",
-  "line": 775,
+  "line": 788,
   "gui": false
  },
  {
@@ -887,7 +887,7 @@
   "signature": "createEdit(x, y, w, h [, text])",
   "doc": "Returns number (widget id) Adds a classic single-line edit box. Click focuses it and places the caret; typing/backspace autorepeat like a real TEdit; left/right/home/end/delete navigate (edge-triggered). Enter fires the submitted edge.",
   "source": "Natives/WidgetNatives.pas",
-  "line": 691,
+  "line": 705,
   "gui": true
  },
  {
@@ -896,7 +896,7 @@
   "signature": "createFont(image, glyphW, glyphH, chars [, options])",
   "doc": "options are spacing (1), proportional (false), spaceWidth (glyphW / 2), lineHeight (glyphH + 2) and colored (false).",
   "source": "Graphics/GfxNatives.pas",
-  "line": 2872,
+  "line": 2878,
   "gui": true
  },
  {
@@ -905,7 +905,7 @@
   "signature": "createImage(w, h)",
   "doc": "transparent image (also a target) createImage(w, h, pixels)             '.' transparent, others pen colour createImage(w, h, pixels, palette)    palette: dict of 1-char string -> colour",
   "source": "Graphics/GfxNatives.pas",
-  "line": 1041,
+  "line": 1047,
   "gui": true
  },
  {
@@ -914,7 +914,7 @@
   "signature": "createRadioGroup(x, y, w, h, caption)",
   "doc": "Returns number (widget id) Adds a radio-button group — ONE widget for the whole group (TRadioGroup-style), so mutual exclusivity is just its item index. Click an item to select; up/down move the selection while focused. Items that don't fit the height are hidden (size the group to its items).",
   "source": "Natives/WidgetNatives.pas",
-  "line": 981,
+  "line": 995,
   "gui": true
  },
  {
@@ -923,7 +923,7 @@
   "signature": "createSpriteSheet(image, frameW, frameH [, margin [, spacing]])",
   "doc": "frames left to right, top to bottom. margin is the border around the grid, spacing the gap between frames.",
   "source": "Graphics/GfxNatives.pas",
-  "line": 2123,
+  "line": 2129,
   "gui": true
  },
  {
@@ -932,7 +932,7 @@
   "signature": "createTilemap(cols, rows, tileW, tileH)",
   "doc": "every cell empty (nil).",
   "source": "Graphics/GfxNatives.pas",
-  "line": 1798,
+  "line": 1804,
   "gui": true
  },
  {
@@ -941,7 +941,7 @@
   "signature": "dateAddDays(d, days)",
   "doc": "Returns number.",
   "source": "Natives/DateTimeNatives.pas",
-  "line": 172,
+  "line": 233,
   "gui": false
  },
  {
@@ -950,7 +950,7 @@
   "signature": "dateAddSeconds(d, secs)",
   "doc": "Returns number.",
   "source": "Natives/DateTimeNatives.pas",
-  "line": 138,
+  "line": 199,
   "gui": false
  },
  {
@@ -959,7 +959,7 @@
   "signature": "dateDiffDays(a, b)",
   "doc": "Returns number. fractional days.",
   "source": "Natives/DateTimeNatives.pas",
-  "line": 215,
+  "line": 277,
   "gui": false
  },
  {
@@ -968,7 +968,7 @@
   "signature": "dateDiffSeconds(a, b)",
   "doc": "Returns number. rounded to whole seconds.",
   "source": "Natives/DateTimeNatives.pas",
-  "line": 195,
+  "line": 257,
   "gui": false
  },
  {
@@ -977,7 +977,7 @@
   "signature": "dateFormat(d, fmt)",
   "doc": "Returns string. Delphi FormatDateTime picture.",
   "source": "Natives/DateTimeNatives.pas",
-  "line": 111,
+  "line": 172,
   "gui": false
  },
  {
@@ -986,7 +986,7 @@
   "signature": "dateParse(s)",
   "doc": "Returns number|nil parses ISO-8601 or common SQL Server output; nil on fail.",
   "source": "Natives/DateTimeNatives.pas",
-  "line": 89,
+  "line": 150,
   "gui": false
  },
  {
@@ -995,7 +995,7 @@
   "signature": "degToRad(deg)",
   "doc": "Returns radians.\n\nHalf of every rotation demo does this inline; drawSpriteRotated takes degrees but sin/cos take radians.",
   "source": "Natives/MathNatives.pas",
-  "line": 668,
+  "line": 692,
   "gui": false
  },
  {
@@ -1094,7 +1094,7 @@
   "signature": "dist(x1, y1, x2, y2)",
   "doc": "Returns number.\n\nEuclidean distance. Wraps sqrt(dx*dx+dy*dy) so game code stops spelling out the Pythagorean expansion (galaga.lox#L399, 1942.lox#L1235).",
   "source": "Natives/MathNatives.pas",
-  "line": 412,
+  "line": 441,
   "gui": false
  },
  {
@@ -1103,7 +1103,7 @@
   "signature": "distSquared(x1, y1, x2, y2)",
   "doc": "Returns number.\n\nSquared Euclidean distance. Provided separately from dist() so proximity checks against a fixed radius can compare against r*r and skip the sqrt - boids.lox's O(n^2) inner loop does exactly this ~625 times per frame at FLOCK_SIZE=25.",
   "source": "Natives/MathNatives.pas",
-  "line": 386,
+  "line": 415,
   "gui": false
  },
  {
@@ -1112,7 +1112,7 @@
   "signature": "dot(ax, ay, bx, by)",
   "doc": "Returns number 2D dot product ax*bx + ay*by. Sign tells you which side of a facing vector a point falls on; magnitude tells you how far.",
   "source": "Natives/MathNatives.pas",
-  "line": 649,
+  "line": 673,
   "gui": false
  },
  {
@@ -1121,7 +1121,7 @@
   "signature": null,
   "doc": "",
   "source": "Graphics/GfxNatives.pas",
-  "line": 876,
+  "line": 882,
   "gui": true
  },
  {
@@ -1130,7 +1130,7 @@
   "signature": "drawImage(img, x, y)",
   "doc": "",
   "source": "Graphics/GfxNatives.pas",
-  "line": 1233,
+  "line": 1239,
   "gui": true
  },
  {
@@ -1139,7 +1139,7 @@
   "signature": null,
   "doc": "",
   "source": "Graphics/GfxNatives.pas",
-  "line": 1495,
+  "line": 1501,
   "gui": true
  },
  {
@@ -1148,7 +1148,7 @@
   "signature": "drawImageRotated(img, x, y, scale, angle)",
   "doc": "(x, y) is the centre; angle in degrees, clockwise; edges 2x2 supersampled.",
   "source": "Graphics/GfxNatives.pas",
-  "line": 1270,
+  "line": 1276,
   "gui": true
  },
  {
@@ -1157,7 +1157,7 @@
   "signature": "drawImageScaled(img, x, y, scale)",
   "doc": "nearest-neighbour, integer scale >= 1.",
   "source": "Graphics/GfxNatives.pas",
-  "line": 1247,
+  "line": 1253,
   "gui": true
  },
  {
@@ -1166,7 +1166,7 @@
   "signature": null,
   "doc": "",
   "source": "Graphics/GfxNatives.pas",
-  "line": 856,
+  "line": 862,
   "gui": true
  },
  {
@@ -1175,7 +1175,7 @@
   "signature": null,
   "doc": "",
   "source": "Graphics/GfxNatives.pas",
-  "line": 866,
+  "line": 872,
   "gui": true
  },
  {
@@ -1184,7 +1184,7 @@
   "signature": null,
   "doc": "Corners are drawn 1:1, edges stretched along one axis and the centre in both. When (w, h) is smaller than the two borders, the borders shrink in proportion and the centre vanishes.",
   "source": "Graphics/GfxNatives.pas",
-  "line": 1516,
+  "line": 1522,
   "gui": true
  },
  {
@@ -1193,7 +1193,7 @@
   "signature": null,
   "doc": "",
   "source": "Graphics/GfxNatives.pas",
-  "line": 926,
+  "line": 932,
   "gui": true
  },
  {
@@ -1202,7 +1202,7 @@
   "signature": "drawPixels(xs, ys [, colorOrColors])",
   "doc": "plot many pixels in one call. The optional third argument is one colour for all, or an array with a colour per pixel. Mismatched lengths use the shortest; entries that aren't numbers are skipped.",
   "source": "Graphics/GfxNatives.pas",
-  "line": 940,
+  "line": 946,
   "gui": true
  },
  {
@@ -1211,7 +1211,7 @@
   "signature": null,
   "doc": "",
   "source": "Graphics/GfxNatives.pas",
-  "line": 846,
+  "line": 852,
   "gui": true
  },
  {
@@ -1220,7 +1220,7 @@
   "signature": "drawText(x, y, text [, scale [, color]])",
   "doc": "the current font (built-in 5x7 unless setFont() chose one). Newlines start a new line.",
   "source": "Graphics/GfxNatives.pas",
-  "line": 2749,
+  "line": 2755,
   "gui": true
  },
  {
@@ -1229,7 +1229,7 @@
   "signature": "drawTextCentered(y, text [, scale [, color]])",
   "doc": "each line centred horizontally on the current target.",
   "source": "Graphics/GfxNatives.pas",
-  "line": 2847,
+  "line": 2853,
   "gui": true
  },
  {
@@ -1238,7 +1238,7 @@
   "signature": "drawTextEx(x, y, text [, options])",
   "doc": "",
   "source": "Graphics/GfxNatives.pas",
-  "line": 2770,
+  "line": 2776,
   "gui": true
  },
  {
@@ -1247,7 +1247,7 @@
   "signature": "drawTilemap(map, scrollX, scrollY)",
   "doc": "world pixel (scrollX + camera X, scrollY + camera Y) lands at the target's top-left. Tiles whose image is not the tile size are stretched to fit.",
   "source": "Graphics/GfxNatives.pas",
-  "line": 1944,
+  "line": 1950,
   "gui": true
  },
  {
@@ -1256,7 +1256,7 @@
   "signature": null,
   "doc": "",
   "source": "Graphics/GfxNatives.pas",
-  "line": 896,
+  "line": 902,
   "gui": true
  },
  {
@@ -1265,7 +1265,7 @@
   "signature": null,
   "doc": "",
   "source": "Graphics/GfxNatives.pas",
-  "line": 906,
+  "line": 912,
   "gui": true
  },
  {
@@ -1274,7 +1274,7 @@
   "signature": "drawWidgets()",
   "doc": "Returns nil Render every visible widget over the current canvas back buffer. Call between your world draw and present().",
   "source": "Natives/WidgetNatives.pas",
-  "line": 603,
+  "line": 617,
   "gui": true
  },
  {
@@ -1310,7 +1310,7 @@
   "signature": "editChanged(id)",
   "doc": "Returns bool. (consume-once).",
   "source": "Natives/WidgetNatives.pas",
-  "line": 776,
+  "line": 790,
   "gui": true
  },
  {
@@ -1319,7 +1319,7 @@
   "signature": "editSubmitted(id)",
   "doc": "Returns bool. (consume-once) Polling counterparts of onChange / onSubmit.",
   "source": "Natives/WidgetNatives.pas",
-  "line": 784,
+  "line": 798,
   "gui": true
  },
  {
@@ -1337,7 +1337,7 @@
   "signature": "error(message)",
   "doc": "— raises a runtime error with exactly this message, which tryCatch/pcall catch like any other (the line is added as usual). A non-string message is written the way str() writes it. Unlike abort(), which halts the run and can't be caught.",
   "source": "Natives/TryCatchNatives.pas",
-  "line": 218,
+  "line": 199,
   "gui": false
  },
  {
@@ -1391,7 +1391,7 @@
   "signature": "fileModified(path)",
   "doc": "Returns number Last-write time as a TDateTime number (feeds the date* natives, e.g. dateFormat(fileModified(p), \"yyyy-mm-dd\")). Runtime error if not found.",
   "source": "Natives/FileNatives.pas",
-  "line": 810,
+  "line": 823,
   "gui": false
  },
  {
@@ -1400,7 +1400,7 @@
   "signature": "fileSize(path)",
   "doc": "Returns number File size in bytes. Runtime error if not found.",
   "source": "Natives/FileNatives.pas",
-  "line": 746,
+  "line": 759,
   "gui": false
  },
  {
@@ -1409,7 +1409,7 @@
   "signature": null,
   "doc": "",
   "source": "Graphics/GfxNatives.pas",
-  "line": 886,
+  "line": 892,
   "gui": true
  },
  {
@@ -1418,7 +1418,7 @@
   "signature": null,
   "doc": "",
   "source": "Graphics/GfxNatives.pas",
-  "line": 836,
+  "line": 842,
   "gui": true
  },
  {
@@ -1427,7 +1427,7 @@
   "signature": null,
   "doc": "",
   "source": "Graphics/GfxNatives.pas",
-  "line": 916,
+  "line": 922,
   "gui": true
  },
  {
@@ -1436,16 +1436,16 @@
   "signature": "floor(x)",
   "doc": "Returns the largest whole number <= `x`.",
   "source": "Natives/MathNatives.pas",
-  "line": 31,
+  "line": 55,
   "gui": false
  },
  {
   "name": "fmod",
   "arity": 2,
   "signature": "fmod(a, b)",
-  "doc": "Returns number.\n\nFloored floating-point modulo, a - floor(a/b) * b. Matches the crystal_caverns.lox#L32 definition exactly. Errors on b == 0 like integer % would, rather than returning NaN silently.",
+  "doc": "Returns number.\n\nFloored floating-point modulo, exact for any size. Matches the crystal_caverns.lox#L32 definition exactly. Errors on b == 0 like integer % would, rather than returning NaN silently.",
   "source": "Natives/MathNatives.pas",
-  "line": 577,
+  "line": 601,
   "gui": false
  },
  {
@@ -1454,7 +1454,7 @@
   "signature": "focusedWidget()",
   "doc": "Returns number (0 = none) Keyboard focus. Only the focused widget receives typed keys; a click on empty canvas or a non-focusable widget clears focus. Scripts mixing gameplay keys with widgets should gate their keyPressed()/keyHeld() polling on focusedWidget() == 0 — the engine does not steal keys from script polling.",
   "source": "Natives/WidgetNatives.pas",
-  "line": 1070,
+  "line": 1084,
   "gui": true
  },
  {
@@ -1463,7 +1463,7 @@
   "signature": "focusWidget(idOrNil)",
   "doc": "Returns nil.",
   "source": "Natives/WidgetNatives.pas",
-  "line": 1051,
+  "line": 1065,
   "gui": true
  },
  {
@@ -1472,7 +1472,7 @@
   "signature": null,
   "doc": "",
   "source": "Natives/WidgetNatives.pas",
-  "line": 492,
+  "line": 506,
   "gui": true
  },
  {
@@ -1481,7 +1481,7 @@
   "signature": "freeWidget(id)",
   "doc": "Returns nil.",
   "source": "Natives/WidgetNatives.pas",
-  "line": 492,
+  "line": 506,
   "gui": true
  },
  {
@@ -1508,7 +1508,7 @@
   "signature": "getClipboard()",
   "doc": "Returns string The clipboard's text, or \"\" if it holds none.",
   "source": "Natives/SystemNatives.pas",
-  "line": 477,
+  "line": 469,
   "gui": false
  },
  {
@@ -1517,7 +1517,7 @@
   "signature": "getComboIndex(id)",
   "doc": "/ setComboIndex(id, i) -> number / nil",
   "source": "Natives/WidgetNatives.pas",
-  "line": 948,
+  "line": 962,
   "gui": true
  },
  {
@@ -1526,7 +1526,7 @@
   "signature": "getComboText(id)",
   "doc": "Returns string ('' if none) Item-list accessors; 0-based indices, -1 = no selection. setComboIndex does NOT fire the changed edge (same contract as setEditText). Wrong-kind ids raise a runtime error; stale ids are silently ignored.",
   "source": "Natives/WidgetNatives.pas",
-  "line": 959,
+  "line": 973,
   "gui": true
  },
  {
@@ -1535,7 +1535,7 @@
   "signature": "getCwd()",
   "doc": "Returns current working directory as string.",
   "source": "Natives/SystemNatives.pas",
-  "line": 428,
+  "line": 420,
   "gui": false
  },
  {
@@ -1544,7 +1544,7 @@
   "signature": "getEditText(id)",
   "doc": "Returns string.",
   "source": "Natives/WidgetNatives.pas",
-  "line": 719,
+  "line": 733,
   "gui": true
  },
  {
@@ -1553,7 +1553,7 @@
   "signature": "getPixel(x, y)",
   "doc": "Returns the target's visible colour 0xRRGGBB (alpha dropped), or -1 outside it. Target pixels, no camera.",
   "source": "Graphics/GfxNatives.pas",
-  "line": 722,
+  "line": 728,
   "gui": true
  },
  {
@@ -1562,7 +1562,7 @@
   "signature": null,
   "doc": "",
   "source": "Natives/WidgetNatives.pas",
-  "line": 1021,
+  "line": 1035,
   "gui": true
  },
  {
@@ -1571,7 +1571,7 @@
   "signature": null,
   "doc": "",
   "source": "Natives/WidgetNatives.pas",
-  "line": 1032,
+  "line": 1046,
   "gui": true
  },
  {
@@ -1580,7 +1580,7 @@
   "signature": "hideProgress()",
   "doc": "-- hide the dialog",
   "source": "Natives/ProgressNatives.pas",
-  "line": 645,
+  "line": 647,
   "gui": true
  },
  {
@@ -1607,7 +1607,7 @@
   "signature": "includeTrailingBackslash(path)",
   "doc": "Returns `path` with a `\\` on the end, adding one only if it is missing.",
   "source": "Natives/StringNatives.pas",
-  "line": 489,
+  "line": 495,
   "gui": false
  },
  {
@@ -1643,7 +1643,7 @@
   "signature": "ioCancel(handle)",
   "doc": "Returns nil.",
   "source": "Natives/IoNatives.pas",
-  "line": 235,
+  "line": 231,
   "gui": false
  },
  {
@@ -1652,7 +1652,7 @@
   "signature": "ioPending()",
   "doc": "Returns number.",
   "source": "Natives/IoNatives.pas",
-  "line": 249,
+  "line": 245,
   "gui": false
  },
  {
@@ -1661,7 +1661,7 @@
   "signature": "ioPoll(handle)",
   "doc": "Returns nil | result.",
   "source": "Natives/IoNatives.pas",
-  "line": 151,
+  "line": 146,
   "gui": false
  },
  {
@@ -1670,7 +1670,7 @@
   "signature": "ioWait(handles, ms)",
   "doc": "Returns true if one is done, false on timeout.",
   "source": "Natives/IoNatives.pas",
-  "line": 170,
+  "line": 165,
   "gui": false
  },
  {
@@ -1706,7 +1706,7 @@
   "signature": "length(x, y)",
   "doc": "Returns number.\n\nVector magnitude from origin. Twin of dist() but for (dx, dy) tuples rather than point pairs - reads as intent when the input is a *vector* (velocity, aim delta) not a point pair.",
   "source": "Natives/MathNatives.pas",
-  "line": 615,
+  "line": 639,
   "gui": false
  },
  {
@@ -1715,7 +1715,7 @@
   "signature": "lengthSquared(x, y)",
   "doc": "Returns number.\n\nSkip the sqrt. Twin of distSquared for vectors - used for proximity checks that compare against r*r.",
   "source": "Natives/MathNatives.pas",
-  "line": 632,
+  "line": 656,
   "gui": false
  },
  {
@@ -1724,7 +1724,7 @@
   "signature": "lerp(a, b, t)",
   "doc": "Returns number.\n\nStandard linear interpolation, a + (b - a) * t. t is NOT clamped - callers who need clamping compose with clamp(t, 0, 1). Matches the GLSL/shader convention and the exact shape used in the smooth-follow camera at crystal_caverns.lox#L594.",
   "source": "Natives/MathNatives.pas",
-  "line": 312,
+  "line": 341,
   "gui": false
  },
  {
@@ -1751,7 +1751,7 @@
   "signature": "loadImage(path [, x, y, w, h])",
   "doc": "a PNG, or a region of it. Relative paths resolve against the script's folder.",
   "source": "Graphics/GfxNatives.pas",
-  "line": 1196,
+  "line": 1202,
   "gui": true
  },
  {
@@ -1769,7 +1769,7 @@
   "signature": "lower(s)",
   "doc": "Returns `s` in lower case (Unicode-aware).",
   "source": "Natives/StringNatives.pas",
-  "line": 312,
+  "line": 318,
   "gui": false
  },
  {
@@ -1778,7 +1778,7 @@
   "signature": null,
   "doc": "",
   "source": "Natives/IntrospectionNatives.pas",
-  "line": 122,
+  "line": 112,
   "gui": false
  },
  {
@@ -1787,7 +1787,7 @@
   "signature": null,
   "doc": "",
   "source": "Natives/IntrospectionNatives.pas",
-  "line": 161,
+  "line": 151,
   "gui": false
  },
  {
@@ -1796,7 +1796,7 @@
   "signature": null,
   "doc": "",
   "source": "Natives/IntrospectionNatives.pas",
-  "line": 323,
+  "line": 313,
   "gui": false
  },
  {
@@ -1805,7 +1805,7 @@
   "signature": null,
   "doc": "",
   "source": "Natives/IntrospectionNatives.pas",
-  "line": 288,
+  "line": 278,
   "gui": false
  },
  {
@@ -1832,7 +1832,7 @@
   "signature": "max(a, b)",
   "doc": "Returns the larger of two numbers.",
   "source": "Natives/MathNatives.pas",
-  "line": 102,
+  "line": 131,
   "gui": false
  },
  {
@@ -1850,7 +1850,7 @@
   "signature": "measureText(text [, scale or options])",
   "doc": "Returns width of the widest line.",
   "source": "Graphics/GfxNatives.pas",
-  "line": 2804,
+  "line": 2810,
   "gui": true
  },
  {
@@ -1859,7 +1859,7 @@
   "signature": "min(a, b)",
   "doc": "Returns the smaller of two numbers.",
   "source": "Natives/MathNatives.pas",
-  "line": 82,
+  "line": 111,
   "gui": false
  },
  {
@@ -1949,7 +1949,7 @@
   "signature": "now()",
   "doc": "Returns number. current local datetime.",
   "source": "Natives/DateTimeNatives.pas",
-  "line": 69,
+  "line": 130,
   "gui": false
  },
  {
@@ -2057,7 +2057,7 @@
   "signature": "openTail(path)",
   "doc": "Returns number | nil.",
   "source": "Natives/FileNatives.pas",
-  "line": 834,
+  "line": 847,
   "gui": false
  },
  {
@@ -2066,7 +2066,7 @@
   "signature": "pcall(body)",
   "doc": "— protected call returning a result dictionary:\n\n```suto\nsuccess: { \"ok\": true,  \"value\": <body's return value> }\nerror:   { \"ok\": false, \"error\": <same payload dict as tryCatch> }\n```",
   "source": "Natives/TryCatchNatives.pas",
-  "line": 171,
+  "line": 150,
   "gui": false
  },
  {
@@ -2075,7 +2075,7 @@
   "signature": "pick(array)",
   "doc": "Returns value.\n\nUniform-random element. Errors on empty array - that's a caller bug, not a defensible sane bound (unlike randomInt's zero-width range which just returns lo).",
   "source": "Natives/MathNatives.pas",
-  "line": 795,
+  "line": 819,
   "gui": false
  },
  {
@@ -2120,7 +2120,7 @@
   "signature": "pointInCircle(px, py, cx, cy, r)",
   "doc": "Returns bool.\n\nStrict less-than against r*r - a point exactly on the circle boundary is NOT considered inside, matching rectsOverlap's \"edges don't count\" convention.",
   "source": "Natives/MathNatives.pas",
-  "line": 468,
+  "line": 497,
   "gui": false
  },
  {
@@ -2129,7 +2129,7 @@
   "signature": "pointInRect(px, py, rx, ry, rw, rh)",
   "doc": "Returns bool.\n\nHalf-open rectangle test: point is inside iff its coordinates are within [rx, rx+rw) x [ry, ry+rh). Matches the standard \"left/top edge counts, right/bottom edge doesn't\" convention used for pixel coverage and hit-testing.",
   "source": "Natives/MathNatives.pas",
-  "line": 439,
+  "line": 468,
   "gui": false
  },
  {
@@ -2138,7 +2138,7 @@
   "signature": "pow(base, exponent)",
   "doc": "Returns `base` raised to `exponent`.",
   "source": "Natives/MathNatives.pas",
-  "line": 145,
+  "line": 174,
   "gui": false
  },
  {
@@ -2282,7 +2282,7 @@
   "signature": "radioChanged(id)",
   "doc": "Returns (consume-once) Radio counterparts of the combo item accessors, identical contracts (0-based, -1 = none, programmatic set fires no edge). setWidgetCaption changes the group's frame caption.",
   "source": "Natives/WidgetNatives.pas",
-  "line": 1037,
+  "line": 1051,
   "gui": true
  },
  {
@@ -2291,7 +2291,7 @@
   "signature": null,
   "doc": "",
   "source": "Natives/WidgetNatives.pas",
-  "line": 1015,
+  "line": 1029,
   "gui": true
  },
  {
@@ -2300,7 +2300,7 @@
   "signature": "radToDeg(rad)",
   "doc": "Returns degrees.\n\nTwin of degToRad.",
   "source": "Natives/MathNatives.pas",
-  "line": 680,
+  "line": 704,
   "gui": false
  },
  {
@@ -2309,7 +2309,7 @@
   "signature": "random()",
   "doc": "Returns a random number in [0, 1). See also `randomInt`, `randomFloat`, `chance`, `pick`.",
   "source": "Natives/MathNatives.pas",
-  "line": 196,
+  "line": 225,
   "gui": false
  },
  {
@@ -2318,7 +2318,7 @@
   "signature": "randomFloat(lo, hi)",
   "doc": "Returns number.\n\nUniform float in [lo, hi). Matches the demos' `lo + random() * (hi - lo)` idiom. Returns lo if hi <= lo.",
   "source": "Natives/MathNatives.pas",
-  "line": 756,
+  "line": 780,
   "gui": false
  },
  {
@@ -2327,7 +2327,7 @@
   "signature": "randomInt(lo, hi)",
   "doc": "Returns integer.\n\nUniform integer in [Trunc(lo), Trunc(hi)). Matches the demos' `floor(random() * n)` idiom (which is `randomInt(0, n)`). Returns Trunc(lo) if hi <= lo (defined-but-degenerate for callers with a zero-width range).",
   "source": "Natives/MathNatives.pas",
-  "line": 717,
+  "line": 741,
   "gui": false
  },
  {
@@ -2361,9 +2361,9 @@
   "name": "readFileFrom",
   "arity": -1,
   "signature": "readFileFrom(path, offset [, maxBytes])",
-  "doc": "Returns string | nil.\n\nReads a file from byte `offset` to its end (or at most maxBytes), for following a file that another process is still writing, like a live IIS log. Opened with full sharing, so the writer is never blocked. The bytes come back unconverted, one byte per string character, so the caller advances with `offset = offset + strlen(chunk)`. The chunk can end part-way through a line; keep the tail until the next read completes it. Returns \"\" when nothing new has been written, and nil when offset is past the end of the file, meaning the file was truncated or replaced: start again from 0.",
+  "doc": "Returns string | nil.",
   "source": "Natives/FileNatives.pas",
-  "line": 631,
+  "line": 656,
   "gui": false
  },
  {
@@ -2372,7 +2372,7 @@
   "signature": "readLines(path)",
   "doc": "Returns array of string Reads a file as an array of lines (CRLF/LF split, no terminators). Runtime error if not found.",
   "source": "Natives/FileNatives.pas",
-  "line": 700,
+  "line": 713,
   "gui": false
  },
  {
@@ -2381,7 +2381,7 @@
   "signature": "readTail(handle, offset [, maxBytes])",
   "doc": "Returns string | nil.",
   "source": "Natives/FileNatives.pas",
-  "line": 856,
+  "line": 881,
   "gui": false
  },
  {
@@ -2390,7 +2390,7 @@
   "signature": "rectsOverlap(ax, ay, aw, ah, bx, by, bw, bh)",
   "doc": "Returns bool.\n\nAxis-aligned bounding-box overlap test. Ported from the identical hand-written Lox helper used by every game demo's collision detection (e.g. an arcade game's rectsOverlap) - called many times per frame in tight nested loops (every bullet against every enemy, every enemy against the player, etc.), so moving it to a native cuts out a Lox function-call + 4 comparisons' worth of VM dispatch per check. Same edge case as the original: touching-but-not-crossing edges (e.g. ax+aw = bx) do NOT count as overlapping.",
   "source": "Natives/MathNatives.pas",
-  "line": 216,
+  "line": 245,
   "gui": false
  },
  {
@@ -2408,7 +2408,7 @@
   "signature": null,
   "doc": "",
   "source": "Graphics/GfxNatives.pas",
-  "line": 669,
+  "line": 675,
   "gui": true
  },
  {
@@ -2426,7 +2426,7 @@
   "signature": "rgb(r, g, b)",
   "doc": "Returns 0xRRGGBB.",
   "source": "Graphics/GfxNatives.pas",
-  "line": 600,
+  "line": 606,
   "gui": true
  },
  {
@@ -2435,7 +2435,7 @@
   "signature": "rgba(r, g, b, a)",
   "doc": "Returns 0xAARRGGBB; alpha 0 gives -1 (fully transparent).",
   "source": "Graphics/GfxNatives.pas",
-  "line": 611,
+  "line": 617,
   "gui": true
  },
  {
@@ -2444,7 +2444,7 @@
   "signature": "round(x)",
   "doc": "Returns `x` rounded to the nearest whole number. Halves go to the even neighbour: `round(2.5)` is 2, `round(3.5)` is 4.",
   "source": "Natives/MathNatives.pas",
-  "line": 65,
+  "line": 89,
   "gui": false
  },
  {
@@ -2462,7 +2462,7 @@
   "signature": "saveCanvasPNG(path)",
   "doc": "the target as an opaque PNG (screenshots). Call before present(). Relative paths resolve against the script's folder.",
   "source": "Graphics/GfxNatives.pas",
-  "line": 817,
+  "line": 823,
   "gui": true
  },
  {
@@ -2480,7 +2480,7 @@
   "signature": null,
   "doc": "",
   "source": "Graphics/GfxNatives.pas",
-  "line": 624,
+  "line": 630,
   "gui": true
  },
  {
@@ -2489,7 +2489,7 @@
   "signature": null,
   "doc": "",
   "source": "Graphics/GfxNatives.pas",
-  "line": 639,
+  "line": 645,
   "gui": true
  },
  {
@@ -2498,7 +2498,7 @@
   "signature": null,
   "doc": "",
   "source": "Natives/WidgetNatives.pas",
-  "line": 444,
+  "line": 458,
   "gui": true
  },
  {
@@ -2507,7 +2507,7 @@
   "signature": null,
   "doc": "",
   "source": "Natives/WidgetNatives.pas",
-  "line": 423,
+  "line": 437,
   "gui": true
  },
  {
@@ -2516,7 +2516,7 @@
   "signature": null,
   "doc": "",
   "source": "Natives/WidgetNatives.pas",
-  "line": 462,
+  "line": 476,
   "gui": true
  },
  {
@@ -2525,7 +2525,7 @@
   "signature": "setButtonOnClick(id, fn)",
   "doc": "Returns nil.",
   "source": "Natives/WidgetNatives.pas",
-  "line": 405,
+  "line": 419,
   "gui": true
  },
  {
@@ -2534,7 +2534,7 @@
   "signature": null,
   "doc": "",
   "source": "Natives/WidgetNatives.pas",
-  "line": 478,
+  "line": 492,
   "gui": true
  },
  {
@@ -2543,7 +2543,7 @@
   "signature": null,
   "doc": "",
   "source": "Graphics/GfxNatives.pas",
-  "line": 675,
+  "line": 681,
   "gui": true
  },
  {
@@ -2561,7 +2561,7 @@
   "signature": "setClipboard(text)",
   "doc": "Returns bool Puts text on the Windows clipboard. False if the clipboard is busy.",
   "source": "Natives/SystemNatives.pas",
-  "line": 461,
+  "line": 453,
   "gui": false
  },
  {
@@ -2570,7 +2570,7 @@
   "signature": "setClipRect(x, y, w, h)",
   "doc": "target pixels (no camera), clamped to the target. Reset by clearClipRect(), setTarget() and setCanvasSize().",
   "source": "Graphics/GfxNatives.pas",
-  "line": 686,
+  "line": 692,
   "gui": true
  },
  {
@@ -2579,7 +2579,7 @@
   "signature": "setColor(color)",
   "doc": "| setColor(r, g, b) | setColor(r, g, b, a)",
   "source": "Graphics/GfxNatives.pas",
-  "line": 577,
+  "line": 583,
   "gui": true
  },
  {
@@ -2588,7 +2588,7 @@
   "signature": null,
   "doc": "",
   "source": "Natives/WidgetNatives.pas",
-  "line": 954,
+  "line": 968,
   "gui": true
  },
  {
@@ -2597,7 +2597,7 @@
   "signature": "setComboOnChange(id, fn)",
   "doc": "Returns nil.",
   "source": "Natives/WidgetNatives.pas",
-  "line": 973,
+  "line": 987,
   "gui": true
  },
  {
@@ -2606,7 +2606,7 @@
   "signature": "setEditMaxLength(id, n)",
   "doc": "Returns nil. (0 = unlimited) Text accessors. setEditText moves the caret to the end and does NOT fire the changed edge (scripts shouldn't observe their own set). Using an existing non-edit widget id raises a runtime error; stale ids are silently ignored ('' for the getter).",
   "source": "Natives/WidgetNatives.pas",
-  "line": 760,
+  "line": 774,
   "gui": true
  },
  {
@@ -2615,7 +2615,7 @@
   "signature": "setEditOnChange(id, fn)",
   "doc": "Returns nil.",
   "source": "Natives/WidgetNatives.pas",
-  "line": 411,
+  "line": 425,
   "gui": true
  },
  {
@@ -2624,7 +2624,7 @@
   "signature": "setEditOnSubmit(id, fn)",
   "doc": "Returns nil.",
   "source": "Natives/WidgetNatives.pas",
-  "line": 417,
+  "line": 431,
   "gui": true
  },
  {
@@ -2633,7 +2633,7 @@
   "signature": "setEditText(id, text)",
   "doc": "Returns nil.",
   "source": "Natives/WidgetNatives.pas",
-  "line": 740,
+  "line": 754,
   "gui": true
  },
  {
@@ -2642,7 +2642,7 @@
   "signature": "setFont(font | nil)",
   "doc": "the font drawText, drawTextEx and the measures use by default. nil is the built-in 5x7 font.",
   "source": "Graphics/GfxNatives.pas",
-  "line": 3023,
+  "line": 3029,
   "gui": true
  },
  {
@@ -2669,7 +2669,7 @@
   "signature": null,
   "doc": "",
   "source": "Natives/WidgetNatives.pas",
-  "line": 1027,
+  "line": 1041,
   "gui": true
  },
  {
@@ -2678,7 +2678,7 @@
   "signature": "setRadioOnChange(id, fn)",
   "doc": "Returns nil Attach or replace a handler for one of the widget's edges; pass nil to detach. Handlers fire from inside updateWidgets() when their edge completes, and may declare zero parameters (fun() {...}) or one (fun(id) {...}) — the id is passed when declared, the Delphi Sender analogue, so one handler can serve several widgets. A widget with a handler has that edge CONSUMED by the dispatch, so the matching polling native (buttonClicked / editChanged / editSubmitted) will not also report it; widgets without a handler keep the polling behaviour unchanged.",
   "source": "Natives/WidgetNatives.pas",
-  "line": 1043,
+  "line": 1057,
   "gui": true
  },
  {
@@ -2687,7 +2687,7 @@
   "signature": "setTarget(img)",
   "doc": "draws into an image from now on; setTarget(nil) returns to the canvas. Either resets the clip rectangle.",
   "source": "Graphics/GfxNatives.pas",
-  "line": 1585,
+  "line": 1591,
   "gui": true
  },
  {
@@ -2696,7 +2696,7 @@
   "signature": null,
   "doc": "",
   "source": "Graphics/GfxNatives.pas",
-  "line": 657,
+  "line": 663,
   "gui": true
  },
  {
@@ -2705,7 +2705,7 @@
   "signature": "setWidgetBounds(id, x, y, w, h)",
   "doc": "Returns nil.",
   "source": "Natives/WidgetNatives.pas",
-  "line": 444,
+  "line": 458,
   "gui": true
  },
  {
@@ -2714,7 +2714,7 @@
   "signature": "setWidgetCaption(id, caption)",
   "doc": "Returns nil.",
   "source": "Natives/WidgetNatives.pas",
-  "line": 423,
+  "line": 437,
   "gui": true
  },
  {
@@ -2723,7 +2723,7 @@
   "signature": "setWidgetEnabled(id, enabled)",
   "doc": "Returns nil.",
   "source": "Natives/WidgetNatives.pas",
-  "line": 462,
+  "line": 476,
   "gui": true
  },
  {
@@ -2732,7 +2732,7 @@
   "signature": "setWidgetVisible(id, visible)",
   "doc": "Returns nil.",
   "source": "Natives/WidgetNatives.pas",
-  "line": 478,
+  "line": 492,
   "gui": true
  },
  {
@@ -2741,7 +2741,7 @@
   "signature": "sign(x)",
   "doc": "Returns -1, 0, or 1.\n\nRemoves the \"facing = 0 if both keys released\" bug the two-branch direction pick creates when the author forgets the else-if guard.",
   "source": "Natives/MathNatives.pas",
-  "line": 282,
+  "line": 311,
   "gui": false
  },
  {
@@ -2813,7 +2813,7 @@
   "signature": "sin(radians)",
   "doc": "Returns the sine of an angle in radians. See `degToRad`.",
   "source": "Natives/MathNatives.pas",
-  "line": 162,
+  "line": 191,
   "gui": false
  },
  {
@@ -2840,7 +2840,7 @@
   "signature": "split(s, separator)",
   "doc": "Returns an array of the pieces of `s` between each `separator`. An empty separator splits into single bytes; an empty `s` gives `[\"\"]`.",
   "source": "Natives/StringNatives.pas",
-  "line": 349,
+  "line": 355,
   "gui": false
  },
  {
@@ -2903,7 +2903,7 @@
   "signature": "sqrt(x)",
   "doc": "Returns the square root of `x`. Raises an error if `x` is negative.",
   "source": "Natives/MathNatives.pas",
-  "line": 122,
+  "line": 151,
   "gui": false
  },
  {
@@ -2948,7 +2948,7 @@
   "signature": "strContains(s, sub)",
   "doc": "/ s.Contains(sub)",
   "source": "Natives/StringNatives.pas",
-  "line": 541,
+  "line": 547,
   "gui": false
  },
  {
@@ -2957,7 +2957,7 @@
   "signature": "strEndsWith(s, suffix)",
   "doc": "/ s.EndsWith(suffix)",
   "source": "Natives/StringNatives.pas",
-  "line": 557,
+  "line": 563,
   "gui": false
  },
  {
@@ -2966,7 +2966,7 @@
   "signature": null,
   "doc": "",
   "source": "Natives/IntrospectionNatives.pas",
-  "line": 94,
+  "line": 84,
   "gui": false
  },
  {
@@ -2984,7 +2984,7 @@
   "signature": "strRepeat(s, n)",
   "doc": "/ s.Repeat(n): s written n times (n >= 0).",
   "source": "Natives/StringNatives.pas",
-  "line": 600,
+  "line": 632,
   "gui": false
  },
  {
@@ -2993,7 +2993,7 @@
   "signature": "strReplace(s, old, new)",
   "doc": "/ s.Replace(old, new): every occurrence of old, left to right and not overlapping. old must not be empty.",
   "source": "Natives/StringNatives.pas",
-  "line": 567,
+  "line": 573,
   "gui": false
  },
  {
@@ -3002,7 +3002,7 @@
   "signature": "strStartsWith(s, prefix)",
   "doc": "/ s.StartsWith(prefix)",
   "source": "Natives/StringNatives.pas",
-  "line": 549,
+  "line": 555,
   "gui": false
  },
  {
@@ -3065,7 +3065,7 @@
   "signature": "systemFont(face, sizePx [, options])",
   "doc": "an installed Windows font (\"Segoe UI\", \"Consolas\") rendered anti-aliased at sizePx pixels high, as a Font for setFont / drawTextEx. Options: bold (false). Runtime error if the font isn't installed. Printable ASCII only.",
   "source": "Graphics/GfxNatives.pas",
-  "line": 2966,
+  "line": 2972,
   "gui": true
  },
  {
@@ -3074,7 +3074,7 @@
   "signature": "tailSize(handle)",
   "doc": "Returns the file's current size in bytes, or nil if it can't be read. Unlike fileSize, doesn't reopen the file.",
   "source": "Natives/FileNatives.pas",
-  "line": 935,
+  "line": 938,
   "gui": false
  },
  {
@@ -3092,7 +3092,7 @@
   "signature": "textSize(text [, scale or options])",
   "doc": "Returns [\"width\": w, \"height\": h,.\n\n\"lines\": n], after wrapping.",
   "source": "Graphics/GfxNatives.pas",
-  "line": 2826,
+  "line": 2832,
   "gui": true
  },
  {
@@ -3101,7 +3101,7 @@
   "signature": "today()",
   "doc": "Returns number. current date, time 00:00:00.",
   "source": "Natives/DateTimeNatives.pas",
-  "line": 79,
+  "line": 140,
   "gui": false
  },
  {
@@ -3110,7 +3110,7 @@
   "signature": "trim(s)",
   "doc": "drops leading and trailing bytes <= ' ' (spaces, tabs, line breaks, other control characters). UTF-8 multi-byte characters are all >= $80, so they are never cut.",
   "source": "Natives/StringNatives.pas",
-  "line": 326,
+  "line": 332,
   "gui": false
  },
  {
@@ -3119,7 +3119,7 @@
   "signature": "tryCatch(body, handler)",
   "doc": "— one protected call. Body's return value on success; handler(errDict)'s return value on error. Handler errors propagate as a normal fatal runtime error (or an enclosing tryCatch's problem) — no retry, no swallowing.",
   "source": "Natives/TryCatchNatives.pas",
-  "line": 120,
+  "line": 95,
   "gui": false
  },
  {
@@ -3137,7 +3137,7 @@
   "signature": "updateWidgets()",
   "doc": "Returns nil Refresh hover/pressed/click state for every widget from the latest mouse position + button state. Call once per frame, AFTER the message pump has run (runGameLoop pumps before every onFrame call; in a manual loop that means after processMessages()) and BEFORE any polling of buttonClicked / hover / etc.",
   "source": "Natives/WidgetNatives.pas",
-  "line": 569,
+  "line": 583,
   "gui": true
  },
  {
@@ -3146,7 +3146,7 @@
   "signature": "upper(s)",
   "doc": "Returns `s` in upper case (Unicode-aware).",
   "source": "Natives/StringNatives.pas",
-  "line": 301,
+  "line": 307,
   "gui": false
  },
  {
@@ -3155,7 +3155,7 @@
   "signature": "utcNow()",
   "doc": "Returns number. current UTC datetime (IIS logs are in UTC: the difference from now() is the local offset).",
   "source": "Natives/DateTimeNatives.pas",
-  "line": 234,
+  "line": 296,
   "gui": false
  },
  {
@@ -3218,7 +3218,7 @@
   "signature": "widgetCount()",
   "doc": "Returns number.",
   "source": "Natives/WidgetNatives.pas",
-  "line": 514,
+  "line": 528,
   "gui": true
  },
  {
@@ -3227,7 +3227,7 @@
   "signature": "widgetEnabled(id)",
   "doc": "Returns bool.",
   "source": "Natives/WidgetNatives.pas",
-  "line": 679,
+  "line": 693,
   "gui": true
  },
  {
@@ -3236,7 +3236,7 @@
   "signature": "widgetExists(id)",
   "doc": "Returns bool.",
   "source": "Natives/WidgetNatives.pas",
-  "line": 519,
+  "line": 533,
   "gui": true
  },
  {
@@ -3245,16 +3245,16 @@
   "signature": "widgetVisible(id)",
   "doc": "Returns bool.",
   "source": "Natives/WidgetNatives.pas",
-  "line": 684,
+  "line": 698,
   "gui": true
  },
  {
   "name": "wrap",
   "arity": 2,
   "signature": "wrap(v, lim)",
-  "doc": "Returns number.\n\nAsteroids-style wrap-around: returns v mapped into [0, lim). Uses the floored-modulo formula (v - floor(v/lim) * lim) so it handles arbitrarily large negative or positive v, unlike the one-step boids.lox#L38 version which assumes |delta| < lim. Non-positive lim returns v unchanged (no meaningful wrap range).",
+  "doc": "Returns number.\n\nAsteroids-style wrap-around: returns v mapped into [0, lim). Uses an exact floored modulo, so it handles arbitrarily large negative or positive v, unlike the one-step boids.lox#L38 version which assumes |delta| < lim. Non-positive lim returns v unchanged (no meaningful wrap range).",
   "source": "Natives/MathNatives.pas",
-  "line": 547,
+  "line": 571,
   "gui": false
  },
  {

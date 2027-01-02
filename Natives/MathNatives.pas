@@ -11,6 +11,13 @@ uses
 
 // ---- Math native functions ----
 
+// True for a number with nothing to round: from 2^52 up a Double has no
+// fraction, and nan and the infinities stay as they are.
+function AlreadyWhole(d: Double): Boolean; inline;
+begin
+  Result := IsNan(d) or (Abs(d) >= 4503599627370496.0);
+end;
+
 function absNative(argCount: integer; args: pValue): TValue;
 begin
   if argCount <> 1 then
@@ -28,6 +35,23 @@ begin
   Result := CreateNumber(Abs(GetNumber(args[0])));
 end;
 
+// Floor and ceiling as Doubles: Math.Floor and Math.Ceil return an Integer.
+function FloorNum(d: Double): Double; inline;
+begin
+  if AlreadyWhole(d) then Exit(d);
+  Result := Trunc(d);   // below 2^52, so it fits an Int64
+  if Result > d then
+    Result := Result - 1;
+end;
+
+function CeilNum(d: Double): Double; inline;
+begin
+  if AlreadyWhole(d) then Exit(d);
+  Result := Trunc(d);
+  if Result < d then
+    Result := Result + 1;
+end;
+
 function floorNative(argCount: integer; args: pValue): TValue;
 begin
   if argCount <> 1 then
@@ -42,7 +66,7 @@ begin
     Result := CreateNilValue;
     Exit;
   end;
-  Result := CreateNumber(Math.Floor(GetNumber(args[0])));
+  Result := CreateNumber(FloorNum(GetNumber(args[0])));
 end;
 
 function ceilNative(argCount: integer; args: pValue): TValue;
@@ -59,10 +83,12 @@ begin
     Result := CreateNilValue;
     Exit;
   end;
-  Result := CreateNumber(Math.Ceil(GetNumber(args[0])));
+  Result := CreateNumber(CeilNum(GetNumber(args[0])));
 end;
 
 function roundNative(argCount: integer; args: pValue): TValue;
+var
+  d: Double;
 begin
   if argCount <> 1 then
   begin
@@ -76,7 +102,10 @@ begin
     Result := CreateNilValue;
     Exit;
   end;
-  Result := CreateNumber(Round(GetNumber(args[0])));
+  d := GetNumber(args[0]);
+  if not AlreadyWhole(d) then
+    d := Round(d);   // a half goes to the even number
+  Result := CreateNumber(d);
 end;
 
 function minNative(argCount: integer; args: pValue): TValue;
@@ -518,30 +547,25 @@ begin
   Result := CreateBoolean(dx * dx + dy * dy < sumR * sumR);
 end;
 
-// Floored-modulo helper that stays entirely in the Double domain.
-// Math.Floor returns a 32-bit Integer, so the naive
-// v - Math.Floor(v/lim)*lim silently overflows once |v/lim| >= 2^31
-// (e.g. wrap(3e9, 0.001)) — and the header comments below promise
-// "arbitrarily large v". Instead: truncated remainder via Int(),
-// then the standard truncated->floored sign fix. The final clamp
-// handles the FP boundary where the adjustment lands on lim itself
-// (e.g. wrap(-1e-16, 10) computes -1e-16 + 10 = 10.0 exactly, below
-// 10's ulp), which would violate the [0, lim) contract — a script
-// using wrap(x, mapWidth) as a scaled tile index would go one
-// out of bounds.
+// Floored modulo: the exact remainder, moved to the sign of lim. The last
+// check handles an adjustment that rounds to lim itself (wrap(-1e-16, 10)
+// computes -1e-16 + 10 = 10 exactly), which would break wrap's [0, lim) range
+// and put a script using it as an index one out of bounds. Nothing wraps at
+// an infinite limit, so v comes back as it is.
 function FlooredMod(v, lim: Double): Double;
 begin
-  Result := v - Int(v / lim) * lim;      // truncated remainder, sign of v
+  Result := FloatRemainder(v, lim);
+  if IsInfinite(lim) then
+    Exit;
   if (Result <> 0) and ((Result < 0) <> (lim < 0)) then
-    Result := Result + lim;              // truncated -> floored adjustment
+    Result := Result + lim;
   if Result = lim then
     Result := 0;
 end;
 
 // wrap(v, lim) -> number
 // Asteroids-style wrap-around: returns v mapped into [0, lim).
-// Uses the floored-modulo formula (v - floor(v/lim) * lim) so it
-// handles arbitrarily large negative or positive v, unlike the
+// Uses an exact floored modulo, so it handles arbitrarily large negative or positive v, unlike the
 // one-step boids.lox#L38 version which assumes |delta| < lim.
 // Non-positive lim returns v unchanged (no meaningful wrap range).
 function wrapNative(argCount: integer; args: pValue): TValue;
@@ -571,7 +595,7 @@ begin
 end;
 
 // fmod(a, b) -> number
-// Floored floating-point modulo, a - floor(a/b) * b. Matches the
+// Floored floating-point modulo, exact for any size. Matches the
 // crystal_caverns.lox#L32 definition exactly. Errors on b == 0
 // like integer % would, rather than returning NaN silently.
 function fmodNative(argCount: integer; args: pValue): TValue;

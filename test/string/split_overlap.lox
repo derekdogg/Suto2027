@@ -1,0 +1,11 @@
+// The last piece is empty only when the text after the last separator is:
+// split("aaa", "aa") used to add a third piece.
+print split("aaa", "aa").Length();         // expect: 2
+print split("aaa", "aa")[1];            // expect: a
+print split("aaaa", "aa").Length();        // expect: 3
+print split("aa", "aa").Length();          // expect: 2
+print split("abababx", "abab")[1];      // expect: abx
+print split("a,b,", ",").Length();         // expect: 3
+print split("a,b,", ",")[2] == "";      // expect: true
+print split(",", ",").Length();            // expect: 2
+print split("ab", "abc").Length();         // expect: 1

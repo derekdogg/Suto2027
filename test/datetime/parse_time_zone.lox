@@ -1,0 +1,28 @@
+// A date with no time zone is kept as written. It used to be read as UTC and
+// moved to local time, but only when it had a "T" or no time at all.
+var f = "yyyy-mm-dd hh:nn:ss";
+print dateFormat(dateParse("2027-01-01"), f);                // expect: 2027-01-01 00:00:00
+print dateFormat(dateParse("2027-01-01T10:00:00"), f);       // expect: 2027-01-01 10:00:00
+print dateFormat(dateParse("2027-01-01 10:00:00"), f);       // expect: 2027-01-01 10:00:00
+print dateFormat(dateParse("2027-07-01T10:00:00.250"), "hh:nn:ss.zzz"); // expect: 10:00:00.250
+print dateFormat(dateParse("20270101"), f);                  // expect: 2027-01-01 00:00:00
+
+// With one, it is converted to local time, whatever that is here.
+var z = dateParse("2027-01-01T10:00:00Z");
+print dateDiffSeconds(z, dateParse("2027-01-01T20:00:00+10:00"));  // expect: 0
+print dateDiffSeconds(z, dateParse("2027-01-01T05:00:00-05:00"));  // expect: 0
+print dateParse("not a date") == nil;                              // expect: true
+
+// The zone counts after a space too, as SQL Server writes it, and in
+// lower case.
+for (s in ["2027-01-01 10:00:00Z", "2027-01-01t10:00:00z", "2027-01-01 20:00:00+10:00",
+           "2027-01-01 20:00:00 +10:00", "2027-01-01 05:00:00 -05:00", "20270101T100000Z"]) {
+  print dateDiffSeconds(z, dateParse(s));
+}
+// expect: 0
+// expect: 0
+// expect: 0
+// expect: 0
+// expect: 0
+// expect: 0
+print dateDiffSeconds(z, dateParse(" 2027-01-01T20:00:00+10:00 ")); // expect: 0

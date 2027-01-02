@@ -433,7 +433,7 @@ begin
   end;
 
   // Handle trailing delimiter (e.g. "a," -> ["a", ""])
-  if (sLen >= delimLen) and (Copy(s, sLen - delimLen + 1, delimLen) = delim) then
+  if start > sLen then
   begin
     objStr := CreateString('', VM.MemTracker);
     ArrayAppendStr(objStr);
@@ -572,9 +572,18 @@ end;
 // left to right and not overlapping. old must not be empty.
 function strReplaceNative(argCount: integer; args: pValue): TValue;
 var
-  s, old : pObjString;
-  pos, at : integer;
-  src, rep, part : AnsiString;
+  s, old, rep : pObjString;
+  pos, at, dest, count : integer;
+  total : Int64;
+  buf : AnsiString;
+
+  procedure Append(from : pObjString; start, len : integer);
+  begin
+    if len <= 0 then Exit;
+    Move(from^.chars[start], buf[dest], len);
+    Inc(dest, len);
+  end;
+
 begin
   Result := CreateNilValue;
   if not ArgStrings(args, 3, 'strReplace') then Exit;
@@ -588,18 +597,35 @@ begin
   at := FindBytes(s, old, 0);
   if at < 0 then
     Exit(args[0]);
-  src := AsAnsiString(args[0]);
-  rep := AsAnsiString(args[2]);
-  part := '';
+  rep := StrObj(args[2]);
+  // Pass 1: count, so that the result is allocated once, at a checked size.
+  count := 0;
+  pos := at;
+  while pos >= 0 do
+  begin
+    Inc(count);
+    pos := FindBytes(s, old, pos + old^.length);
+  end;
+  total := s^.length + Int64(count) * (rep^.length - old^.length);
+  if total > MaxInt div 2 then
+  begin
+    RuntimeError('Replace() result is too long.');
+    Exit;
+  end;
+  // Pass 2: copy. Nothing is allocated on the Suto heap until the end, so
+  // the string objects stay where they are.
+  SetLength(buf, total);
+  dest := 1;
   pos := 0;
   while at >= 0 do
   begin
-    part := part + Copy(src, pos + 1, at - pos) + rep;
+    Append(s, pos, at - pos);
+    Append(rep, 0, rep^.length);
     pos := at + old^.length;
     at := FindBytes(s, old, pos);
   end;
-  part := part + Copy(src, pos + 1, s^.length - pos);
-  Result := CreateStringValue(part);
+  Append(s, pos, s^.length - pos);
+  Result := CreateStringValue(buf);
 end;
 
 // strRepeat(s, n) / s.Repeat(n): s written n times (n >= 0).
