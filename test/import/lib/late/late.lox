@@ -1,0 +1,4 @@
+// Used by late_require.lox: loads other files only when called.
+fun part() { return require("part")["name"]; }
+fun makeLoader() { return () => require("part")["name"]; }
+fun call(f) { return f(); }

@@ -2024,16 +2024,13 @@ function auSaveWavNative(argCount: Integer; args: pValue): TValue;
 const
   Fn = 'auSaveWav';
 var
+  Path: string;
   Bits: Double;
 begin
   Result := CreateNilValue;
   if not NeedOffline(Fn) then Exit;
   if not ArgCountOk(Fn, argCount, 1, 2, 'path, [bits]') then Exit;
-  if not isString(args[0]) then
-  begin
-    RuntimeError(Fn + '(): path must be a string.');
-    Exit;
-  end;
+  if not ArgPath(args[0], Fn, Path) then Exit;
   Bits := 16;
   if Present(argCount, args, 1) then
   begin
@@ -2045,10 +2042,10 @@ begin
     end;
   end;
   try
-    Host.Capture.SaveWav(AsWideString(args[0]), Round(Bits));
+    Host.Capture.SaveWav(Path, Round(Bits));
   except
     on E: Exception do
-      RuntimeError(Format('%s(): could not write "%s": %s', [Fn, AsWideString(args[0]), E.Message]));
+      RuntimeError(Format('%s(): could not write "%s": %s', [Fn, Path, E.Message]));
   end;
 end;
 

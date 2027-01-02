@@ -1,0 +1,11 @@
+// A relative path starts from the folder of the file whose code is calling,
+// also when that code runs long after its module was loaded.
+var late = require("lib/late/late");
+print late["part"]();                          // expect: late/part
+print late["makeLoader"]()();                  // expect: late/part
+
+var f = newFiber((x) => late["part"]());
+print fiberResume(f, nil);                     // expect: late/part
+
+// This script's code, called from the module, still uses this folder.
+print late["call"](() => dictHas(require("lib/late/late"), "part")); // expect: true

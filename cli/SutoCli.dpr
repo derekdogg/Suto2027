@@ -221,7 +221,7 @@ begin
       if FromStdin then
         Source := TextBytesToUtf8(ReadStdinBytes)
       else
-        Source := ReadTextFileUtf8(ScriptPath);
+        Source := ReadScriptFile(ScriptPath);
       if CheckOnly then
         ExitCode := CheckSource(Console, ScriptPath, Source)
       else

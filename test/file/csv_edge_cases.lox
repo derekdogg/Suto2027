@@ -1,0 +1,34 @@
+// CSV cases that used to lose data without saying so.
+fun err(f) {
+  var r = pcall(f);
+  if (r["ok"]) { return "no error"; }
+  return r["error"]["message"];
+}
+var path = "csv_edge_cases.tmp";
+
+// An empty cell in a one-column file is still a row.
+writeCsv(path, [["a": 1], ["a": nil], ["a": 3]]);
+var rows = readCsv(path);
+print arrayLen(rows);          // expect: 3
+print rows[1]["a"];            // expect: nil
+print rows[2]["a"];            // expect: 3
+writeFile(path, "a\n1\n\n3\n");
+print arrayLen(readCsv(path)); // expect: 2
+
+// Every row must be a dictionary, and nothing is written otherwise.
+writeFile(path, "before");
+print err(() => writeCsv(path, [["a": 1], 5]));   // expect: writeCsv() rows[1] must be a dictionary, got 5.
+print err(() => writeCsv(path, [nil], ["a"]));    // expect: writeCsv() rows[0] must be a dictionary, got nil.
+print readFile(path);                             // expect: before
+
+// A quote that is never closed would take in the rest of the file.
+writeFile(path, "a,b\n1,2\n3,\"oops\n4,5\n");
+print err(() => readCsv(path));  // expect: readCsv(): csv_edge_cases.tmp has a quoted field that is never closed, on line 3.
+writeFile(path, "a\n\"two\nlines\"");
+print readCsv(path)[0]["a"] == "two\nlines";      // expect: true
+
+// Two columns with one name; unnamed ones are let through.
+writeFile(path, "id,name,id\n1,x,2\n");
+print err(() => readCsv(path));  // expect: readCsv(): csv_edge_cases.tmp has two columns named "id".
+writeFile(path, "id,,\n1,,\n");
+print readCsv(path)[0]["id"];                     // expect: 1

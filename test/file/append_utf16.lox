@@ -1,0 +1,8 @@
+// appendFile() writes UTF-8, which would spoil a UTF-16 file.
+var path = "append_utf16.tmp";
+
+// The two bytes of a UTF-16 mark, taken from a file of every byte value.
+writeFile(path, httpRequest(["url": "http://127.0.0.1:" + str(testHttpServerStart()) + "/bytes/256"])["body"]);
+writeFile(path, readFileFrom(path, 255, 1) + readFileFrom(path, 254, 1) + "h" + chr(0));
+print fileSize(path);      // expect: 4
+appendFile(path, "x");     // expect runtime error: appendFile(): append_utf16.tmp is UTF-16, and appendFile writes UTF-8.

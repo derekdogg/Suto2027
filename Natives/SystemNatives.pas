@@ -347,12 +347,7 @@ begin
 
   if argCount = 1 then
   begin
-    if not isString(args[0]) then
-    begin
-      RuntimeError('loadEnv() argument must be a string (file path).');
-      Exit(CreateNilValue);
-    end;
-    filePath := AsWideString(args[0]);
+    if not ArgPath(args[0], 'loadEnv', filePath) then Exit(CreateNilValue);
   end
   else
     filePath := ExtractFilePath(ParamStr(0)) + '.env';
@@ -433,20 +428,19 @@ begin
     Result := CreateNilValue;
     Exit;
   end;
-  if not isString(args[0]) then
-  begin
-    RuntimeError('chdir() argument must be a string.');
-    Result := CreateNilValue;
-    Exit;
-  end;
-  path := AsWideString(args[0]);
+  if not ArgPath(args[0], 'chdir', path) then Exit(CreateNilValue);
   if not DirectoryExists(path) then
   begin
     RuntimeError('chdir(): directory does not exist: ' + path);
     Result := CreateNilValue;
     Exit;
   end;
-  SetCurrentDir(path);
+  // The folder can exist without being open to this user.
+  if not SetCurrentDir(path) then
+  begin
+    RuntimeError('chdir(): could not change to ' + path + ': ' + SysErrorMessage(GetLastError));
+    Exit(CreateNilValue);
+  end;
   Result := CreateBoolean(True);
 end;
 

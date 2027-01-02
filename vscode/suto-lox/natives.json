@@ -5,7 +5,7 @@
   "signature": "abort(message)",
   "doc": "or abort(message, exitCode) Immediately halts the VM. Default exit code is 1.",
   "source": "Natives/SystemNatives.pas",
-  "line": 395,
+  "line": 390,
   "gui": false
  },
  {
@@ -50,7 +50,7 @@
   "signature": "appendFile(path, content)",
   "doc": "Returns nil Appends a string to a file, creating it if absent (unlike writeFile, which overwrites).",
   "source": "Natives/FileNatives.pas",
-  "line": 738,
+  "line": 791,
   "gui": false
  },
  {
@@ -230,7 +230,7 @@
   "signature": "auAnalyze([from], [to])",
   "doc": "Returns dict.\n\nMeasures the capture between `from` and `to` seconds (default all of it). Keys: seconds, peak, peakDb, rms, rmsDb, maxStep (the largest jump between neighbouring samples: clicks show up here on smooth sounds), clipped (samples at full scale) and dc.",
   "source": "Audio/AudioNatives.pas",
-  "line": 2074,
+  "line": 2071,
   "gui": false
  },
  {
@@ -239,7 +239,7 @@
   "signature": "auAt(beat, fn)",
   "doc": "Returns callback.\n\nCalls fn(beat, time) once, at `beat` (see auOnBeat for when it runs).",
   "source": "Audio/AudioNatives.pas",
-  "line": 2667,
+  "line": 2664,
   "gui": false
  },
  {
@@ -248,7 +248,7 @@
   "signature": "auBeat([time])",
   "doc": "Returns number.\n\nThe beat (with a fraction) at `time` in seconds, default now.",
   "source": "Audio/AudioNatives.pas",
-  "line": 2296,
+  "line": 2293,
   "gui": false
  },
  {
@@ -257,7 +257,7 @@
   "signature": "auBeatTime(beat)",
   "doc": "Returns seconds.\n\nWhen `beat` falls, in seconds on the auNow() clock, under the tempo map as it is now. Use it to give auPlay() and friends a time in beats.",
   "source": "Audio/AudioNatives.pas",
-  "line": 2311,
+  "line": 2308,
   "gui": false
  },
  {
@@ -275,7 +275,7 @@
   "signature": "auCancel(callback)",
   "doc": "Returns bool.\n\nCancels a callback from auOnBeat() or auAt(); false if it had already run (or been cancelled).",
   "source": "Audio/AudioNatives.pas",
-  "line": 2685,
+  "line": 2682,
   "gui": false
  },
  {
@@ -302,7 +302,7 @@
   "signature": "auHzToMidi(hz)",
   "doc": "Returns number.\n\nThe MIDI note number (with a fraction) of a frequency in Hz.",
   "source": "Audio/AudioNatives.pas",
-  "line": 2747,
+  "line": 2744,
   "gui": false
  },
  {
@@ -338,7 +338,7 @@
   "signature": "auMidiToHz(note)",
   "doc": "Returns number.\n\nFrequency in Hz of a MIDI note number or name (A4 = 69 = 440 Hz).",
   "source": "Audio/AudioNatives.pas",
-  "line": 2736,
+  "line": 2733,
   "gui": false
  },
  {
@@ -347,7 +347,7 @@
   "signature": "auNextBeat([every], [offset])",
   "doc": "Returns beat.\n\nThe next beat at or after now on a grid of `every` beats (default 1), shifted by `offset`: auNextBeat(4) is the start of the next 4/4 bar.",
   "source": "Audio/AudioNatives.pas",
-  "line": 2325,
+  "line": 2322,
   "gui": false
  },
  {
@@ -356,7 +356,7 @@
   "signature": "auNote(name)",
   "doc": "Returns number.\n\nThe MIDI note number of a note name: \"C4\" is 60, \"A4\" 69, \"C#4\" and \"Db4\" 61, \"C-1\" 0.",
   "source": "Audio/AudioNatives.pas",
-  "line": 2724,
+  "line": 2721,
   "gui": false
  },
  {
@@ -401,7 +401,7 @@
   "signature": "auOnBeat(fn, [every], [offset])",
   "doc": "Returns callback.\n\nCalls fn(beat, time) on every `every` beats (default 1) from the next one, shifted by `offset` beats: auOnBeat(f, 4) is every 4/4 bar. `time` is when the beat falls, in seconds, so fn can schedule notes on it exactly. Callbacks run on the script's thread, from auWait() or auPoll(): live, about 0.1 s before their beat; offline, as the render reaches it. A game calls auPoll() from onFrame. Live, a beat the script was too busy to reach in time is skipped (counted in auStats() missedCallbacks).",
   "source": "Audio/AudioNatives.pas",
-  "line": 2645,
+  "line": 2642,
   "gui": false
  },
  {
@@ -410,7 +410,7 @@
   "signature": "auOnsets([thresholdDb], [minGapSeconds])",
   "doc": "Returns array.\n\nTimes (seconds) in the capture where the level rises above `thresholdDb` (default -50) after at least `minGapSeconds` (default 0.02) below it.",
   "source": "Audio/AudioNatives.pas",
-  "line": 2102,
+  "line": 2099,
   "gui": false
  },
  {
@@ -419,7 +419,7 @@
   "signature": "auPattern(notes, [length])",
   "doc": "Returns pattern.\n\nA loop of notes for auPlayPattern(). Each note is an array [beat, pitch, length, [velocity], [instrument]]: its start in beats from the pattern start, a MIDI note or name, a length in beats, velocity 0 to 1 (default 0.8) and an instrument (default the player's). `length` is the pattern's length in beats (default: whole 4-beat bars covering every note). A pattern never changes once made; make another to change it.",
   "source": "Audio/AudioNatives.pas",
-  "line": 2348,
+  "line": 2345,
   "gui": false
  },
  {
@@ -428,7 +428,7 @@
   "signature": "auPatternLength(pattern)",
   "doc": "Returns beats.",
   "source": "Audio/AudioNatives.pas",
-  "line": 2440,
+  "line": 2437,
   "gui": false
  },
  {
@@ -446,7 +446,7 @@
   "signature": "auPlayPattern(pattern, [settings])",
   "doc": "Returns player.\n\nPlays a pattern on the engine clock: it keeps exact time however busy the script is, and follows tempo changes. Settings, all optional:\n\n```suto\ninstrument  for notes that do not name one\nat          the beat to start on (default the next beat; auNextBeat(4)\n            for the next bar)\nrepeat      how many times to play it (default 0: loop until stopped)\ntranspose   semitones;  velocity  scales note velocities (0 to 2)\nswing       0 to 1: notes on every second `swingUnit` (default 0.5 beat)\n            come late, up to a triplet feel at 1\nonLoop      fun (iteration, beat, time) called as each loop starts\n            (from auWait() or auPoll(); see auOnBeat)\n```",
   "source": "Audio/AudioNatives.pas",
-  "line": 2492,
+  "line": 2489,
   "gui": false
  },
  {
@@ -455,7 +455,7 @@
   "signature": "auPoll()",
   "doc": "Returns number.\n\nRuns the callbacks that are due and returns how many ran. auWait() does this itself; a game calls auPoll() from onFrame.",
   "source": "Audio/AudioNatives.pas",
-  "line": 2706,
+  "line": 2703,
   "gui": false
  },
  {
@@ -527,7 +527,7 @@
   "signature": "auStats()",
   "doc": "Returns dict.\n\nEngine counters: time, sampleRate, voices (playing now), peakVoices, polyphony, voicesStolen, hardSteals, lateEvents (scheduled in the past), pendingEvents, badSamples, limiterGainDb (deepest gain reduction so far), live (true/false) and renderSpeed (offline: times faster than real time). Live engines add device (its name, \"\" while there is none), deviceRate, latency and period (seconds), deviceChanges, underruns (the device ran dry: an audible gap), errors, lastError, cpu (percent of real time spent rendering) and queued (commands not yet taken by the audio thread).",
   "source": "Audio/AudioNatives.pas",
-  "line": 2141,
+  "line": 2138,
   "gui": false
  },
  {
@@ -554,7 +554,7 @@
   "signature": "auStopPattern(player, [beat])",
   "doc": "Stops a pattern at `beat` (default now): it plays no note from then on. Notes already sounding finish their length.",
   "source": "Audio/AudioNatives.pas",
-  "line": 2604,
+  "line": 2601,
   "gui": false
  },
  {
@@ -563,7 +563,7 @@
   "signature": "auTempo([bpm], [beat])",
   "doc": "Returns number.\n\nSets the tempo to `bpm` (1 to 999) from `beat` on (default now), or with no arguments returns the tempo now. Beats count from 0 at the engine's start; the tempo is 120 until set. A change moves every pattern note and callback not yet played; notes scheduled in seconds stay where they are.",
   "source": "Audio/AudioNatives.pas",
-  "line": 2263,
+  "line": 2260,
   "gui": false
  },
  {
@@ -716,7 +716,7 @@
   "signature": "chdir(path)",
   "doc": "Returns true on success, runtime error on failure.",
   "source": "Natives/SystemNatives.pas",
-  "line": 426,
+  "line": 421,
   "gui": false
  },
  {
@@ -806,7 +806,7 @@
   "signature": "closeTail(handle)",
   "doc": "Returns nil Follow a file another process keeps writing, through a handle that stays open. Use these rather than readFileFrom when polling a file often: opening a file that was written since it was last opened can cost tens of milliseconds (the virus scanner checks it on open), while a read through an open handle costs microseconds. readTail returns like readFileFrom. openTail returns nil if the file can't be opened. The handle shares read, write and delete, so the writer can still append, rename or delete the file.",
   "source": "Natives/FileNatives.pas",
-  "line": 922,
+  "line": 962,
   "gui": false
  },
  {
@@ -851,7 +851,7 @@
   "signature": "createAnimation(frames, fps [, mode])",
   "doc": "frames is an array of Images or a SpriteSheet (all its frames); mode \"loop\" (default), \"once\" or \"pingpong\". createAnimation(sheet, fps, mode, first, last): frames first..last of a sheet (inclusive; last < first plays them backwards).",
   "source": "Graphics/GfxNatives.pas",
-  "line": 2286,
+  "line": 2285,
   "gui": true
  },
  {
@@ -878,7 +878,7 @@
   "signature": "createDir(path)",
   "doc": "Returns bool Creates a directory, including any missing parent directories. Returns true if the directory exists afterwards (already existing counts as success). Returns false if creation failed.",
   "source": "Natives/FileNatives.pas",
-  "line": 788,
+  "line": 841,
   "gui": false
  },
  {
@@ -896,7 +896,7 @@
   "signature": "createFont(image, glyphW, glyphH, chars [, options])",
   "doc": "options are spacing (1), proportional (false), spaceWidth (glyphW / 2), lineHeight (glyphH + 2) and colored (false).",
   "source": "Graphics/GfxNatives.pas",
-  "line": 2878,
+  "line": 2877,
   "gui": true
  },
  {
@@ -905,7 +905,7 @@
   "signature": "createImage(w, h)",
   "doc": "transparent image (also a target) createImage(w, h, pixels)             '.' transparent, others pen colour createImage(w, h, pixels, palette)    palette: dict of 1-char string -> colour",
   "source": "Graphics/GfxNatives.pas",
-  "line": 1047,
+  "line": 1046,
   "gui": true
  },
  {
@@ -923,7 +923,7 @@
   "signature": "createSpriteSheet(image, frameW, frameH [, margin [, spacing]])",
   "doc": "frames left to right, top to bottom. margin is the border around the grid, spacing the gap between frames.",
   "source": "Graphics/GfxNatives.pas",
-  "line": 2129,
+  "line": 2128,
   "gui": true
  },
  {
@@ -932,7 +932,7 @@
   "signature": "createTilemap(cols, rows, tileW, tileH)",
   "doc": "every cell empty (nil).",
   "source": "Graphics/GfxNatives.pas",
-  "line": 1804,
+  "line": 1803,
   "gui": true
  },
  {
@@ -1076,7 +1076,7 @@
   "signature": "directoryExists(path)",
   "doc": "Returns bool Returns true if the directory exists on disk.",
   "source": "Natives/FileNatives.pas",
-  "line": 158,
+  "line": 175,
   "gui": false
  },
  {
@@ -1121,7 +1121,7 @@
   "signature": null,
   "doc": "",
   "source": "Graphics/GfxNatives.pas",
-  "line": 882,
+  "line": 881,
   "gui": true
  },
  {
@@ -1130,7 +1130,7 @@
   "signature": "drawImage(img, x, y)",
   "doc": "",
   "source": "Graphics/GfxNatives.pas",
-  "line": 1239,
+  "line": 1238,
   "gui": true
  },
  {
@@ -1139,7 +1139,7 @@
   "signature": null,
   "doc": "",
   "source": "Graphics/GfxNatives.pas",
-  "line": 1501,
+  "line": 1500,
   "gui": true
  },
  {
@@ -1148,7 +1148,7 @@
   "signature": "drawImageRotated(img, x, y, scale, angle)",
   "doc": "(x, y) is the centre; angle in degrees, clockwise; edges 2x2 supersampled.",
   "source": "Graphics/GfxNatives.pas",
-  "line": 1276,
+  "line": 1275,
   "gui": true
  },
  {
@@ -1157,7 +1157,7 @@
   "signature": "drawImageScaled(img, x, y, scale)",
   "doc": "nearest-neighbour, integer scale >= 1.",
   "source": "Graphics/GfxNatives.pas",
-  "line": 1253,
+  "line": 1252,
   "gui": true
  },
  {
@@ -1166,7 +1166,7 @@
   "signature": null,
   "doc": "",
   "source": "Graphics/GfxNatives.pas",
-  "line": 862,
+  "line": 861,
   "gui": true
  },
  {
@@ -1175,7 +1175,7 @@
   "signature": null,
   "doc": "",
   "source": "Graphics/GfxNatives.pas",
-  "line": 872,
+  "line": 871,
   "gui": true
  },
  {
@@ -1184,7 +1184,7 @@
   "signature": null,
   "doc": "Corners are drawn 1:1, edges stretched along one axis and the centre in both. When (w, h) is smaller than the two borders, the borders shrink in proportion and the centre vanishes.",
   "source": "Graphics/GfxNatives.pas",
-  "line": 1522,
+  "line": 1521,
   "gui": true
  },
  {
@@ -1193,7 +1193,7 @@
   "signature": null,
   "doc": "",
   "source": "Graphics/GfxNatives.pas",
-  "line": 932,
+  "line": 931,
   "gui": true
  },
  {
@@ -1202,7 +1202,7 @@
   "signature": "drawPixels(xs, ys [, colorOrColors])",
   "doc": "plot many pixels in one call. The optional third argument is one colour for all, or an array with a colour per pixel. Mismatched lengths use the shortest; entries that aren't numbers are skipped.",
   "source": "Graphics/GfxNatives.pas",
-  "line": 946,
+  "line": 945,
   "gui": true
  },
  {
@@ -1211,7 +1211,7 @@
   "signature": null,
   "doc": "",
   "source": "Graphics/GfxNatives.pas",
-  "line": 852,
+  "line": 851,
   "gui": true
  },
  {
@@ -1220,7 +1220,7 @@
   "signature": "drawText(x, y, text [, scale [, color]])",
   "doc": "the current font (built-in 5x7 unless setFont() chose one). Newlines start a new line.",
   "source": "Graphics/GfxNatives.pas",
-  "line": 2755,
+  "line": 2754,
   "gui": true
  },
  {
@@ -1229,7 +1229,7 @@
   "signature": "drawTextCentered(y, text [, scale [, color]])",
   "doc": "each line centred horizontally on the current target.",
   "source": "Graphics/GfxNatives.pas",
-  "line": 2853,
+  "line": 2852,
   "gui": true
  },
  {
@@ -1238,7 +1238,7 @@
   "signature": "drawTextEx(x, y, text [, options])",
   "doc": "",
   "source": "Graphics/GfxNatives.pas",
-  "line": 2776,
+  "line": 2775,
   "gui": true
  },
  {
@@ -1247,7 +1247,7 @@
   "signature": "drawTilemap(map, scrollX, scrollY)",
   "doc": "world pixel (scrollX + camera X, scrollY + camera Y) lands at the target's top-left. Tiles whose image is not the tile size are stretched to fit.",
   "source": "Graphics/GfxNatives.pas",
-  "line": 1950,
+  "line": 1949,
   "gui": true
  },
  {
@@ -1256,7 +1256,7 @@
   "signature": null,
   "doc": "",
   "source": "Graphics/GfxNatives.pas",
-  "line": 902,
+  "line": 901,
   "gui": true
  },
  {
@@ -1265,7 +1265,7 @@
   "signature": null,
   "doc": "",
   "source": "Graphics/GfxNatives.pas",
-  "line": 912,
+  "line": 911,
   "gui": true
  },
  {
@@ -1382,7 +1382,7 @@
   "signature": "fileExists(path)",
   "doc": "Returns bool Returns true if the file exists on disk.",
   "source": "Natives/FileNatives.pas",
-  "line": 140,
+  "line": 158,
   "gui": false
  },
  {
@@ -1391,7 +1391,7 @@
   "signature": "fileModified(path)",
   "doc": "Returns number Last-write time as a TDateTime number (feeds the date* natives, e.g. dateFormat(fileModified(p), \"yyyy-mm-dd\")). Runtime error if not found.",
   "source": "Natives/FileNatives.pas",
-  "line": 823,
+  "line": 871,
   "gui": false
  },
  {
@@ -1400,7 +1400,7 @@
   "signature": "fileSize(path)",
   "doc": "Returns number File size in bytes. Runtime error if not found.",
   "source": "Natives/FileNatives.pas",
-  "line": 759,
+  "line": 817,
   "gui": false
  },
  {
@@ -1409,7 +1409,7 @@
   "signature": null,
   "doc": "",
   "source": "Graphics/GfxNatives.pas",
-  "line": 892,
+  "line": 891,
   "gui": true
  },
  {
@@ -1418,7 +1418,7 @@
   "signature": null,
   "doc": "",
   "source": "Graphics/GfxNatives.pas",
-  "line": 842,
+  "line": 841,
   "gui": true
  },
  {
@@ -1427,7 +1427,7 @@
   "signature": null,
   "doc": "",
   "source": "Graphics/GfxNatives.pas",
-  "line": 922,
+  "line": 921,
   "gui": true
  },
  {
@@ -1508,7 +1508,7 @@
   "signature": "getClipboard()",
   "doc": "Returns string The clipboard's text, or \"\" if it holds none.",
   "source": "Natives/SystemNatives.pas",
-  "line": 469,
+  "line": 463,
   "gui": false
  },
  {
@@ -1535,7 +1535,7 @@
   "signature": "getCwd()",
   "doc": "Returns current working directory as string.",
   "source": "Natives/SystemNatives.pas",
-  "line": 420,
+  "line": 415,
   "gui": false
  },
  {
@@ -1589,7 +1589,7 @@
   "signature": "httpRequest(options)",
   "doc": "Returns response. Blocks until the response arrives.",
   "source": "Natives/HttpNatives.pas",
-  "line": 444,
+  "line": 474,
   "gui": false
  },
  {
@@ -1598,7 +1598,7 @@
   "signature": "httpStart(options)",
   "doc": "Returns handle.\n\nStarts the same request as httpRequest(options) and returns at once. Collect the response with ioPoll(handle): nil while the request runs, then the response dictionary. A request that gets no response (bad host, refused connection, timeout, TLS failure) gives [\"ok\": false, \"status\": 0, \"error\": message] instead of raising. Wrong options still raise straight away. lib/scheduler.lox's await(handle) and lib/http.lox's getAsync(url) build on this.",
   "source": "Natives/HttpNatives.pas",
-  "line": 486,
+  "line": 516,
   "gui": false
  },
  {
@@ -1733,7 +1733,7 @@
   "signature": "listFiles(dir, pattern [, recursive])",
   "doc": "Returns array of full paths. recursive (default false) also searches every subfolder, e.g. IIS's LogFiles\\W3SVC<n>\\ per-site folders.",
   "source": "Natives/FileNatives.pas",
-  "line": 575,
+  "line": 631,
   "gui": false
  },
  {
@@ -1751,7 +1751,7 @@
   "signature": "loadImage(path [, x, y, w, h])",
   "doc": "a PNG, or a region of it. Relative paths resolve against the script's folder.",
   "source": "Graphics/GfxNatives.pas",
-  "line": 1202,
+  "line": 1201,
   "gui": true
  },
  {
@@ -1850,7 +1850,7 @@
   "signature": "measureText(text [, scale or options])",
   "doc": "Returns width of the widest line.",
   "source": "Graphics/GfxNatives.pas",
-  "line": 2810,
+  "line": 2809,
   "gui": true
  },
  {
@@ -2057,7 +2057,7 @@
   "signature": "openTail(path)",
   "doc": "Returns number | nil.",
   "source": "Natives/FileNatives.pas",
-  "line": 847,
+  "line": 890,
   "gui": false
  },
  {
@@ -2343,9 +2343,9 @@
   "name": "readCsv",
   "arity": 1,
   "signature": "readCsv(path)",
-  "doc": "Returns array of dictionaries Reads an RFC 4180 CSV. The first line is the header; each later line becomes a dictionary keyed by those headers. Handles quoted fields containing commas, newlines and doubled (\"\") quotes, and both CRLF and LF line endings. Blank lines are skipped. An empty cell reads back as nil, mirroring writeCsv's nil -> empty cell, so writeCsv/readCsv round-trip. Short rows leave the trailing keys nil; cells beyond the header count are ignored. Returns an empty array for an empty or header-only file. Runtime error if the file is not found.",
+  "doc": "Returns array of dictionaries Reads an RFC 4180 CSV. The first line is the header; each later line becomes a dictionary keyed by those headers. Handles quoted fields containing commas, newlines and doubled (\"\") quotes, and both CRLF and LF line endings. Blank lines are skipped. A quoted field that is never closed, or two columns with the same name, is an error. An empty cell reads back as nil, mirroring writeCsv's nil -> empty cell, so writeCsv/readCsv round-trip. Short rows leave the trailing keys nil; cells beyond the header count are ignored. Returns an empty array for an empty or header-only file. Runtime error if the file is not found.",
   "source": "Natives/FileNatives.pas",
-  "line": 491,
+  "line": 516,
   "gui": false
  },
  {
@@ -2354,7 +2354,7 @@
   "signature": "readFile(path)",
   "doc": "Returns string Reads entire file contents as a string. Runtime error if not found.",
   "source": "Natives/FileNatives.pas",
-  "line": 175,
+  "line": 191,
   "gui": false
  },
  {
@@ -2363,7 +2363,7 @@
   "signature": "readFileFrom(path, offset [, maxBytes])",
   "doc": "Returns string | nil.",
   "source": "Natives/FileNatives.pas",
-  "line": 656,
+  "line": 716,
   "gui": false
  },
  {
@@ -2372,7 +2372,7 @@
   "signature": "readLines(path)",
   "doc": "Returns array of string Reads a file as an array of lines (CRLF/LF split, no terminators). Runtime error if not found.",
   "source": "Natives/FileNatives.pas",
-  "line": 713,
+  "line": 771,
   "gui": false
  },
  {
@@ -2381,7 +2381,7 @@
   "signature": "readTail(handle, offset [, maxBytes])",
   "doc": "Returns string | nil.",
   "source": "Natives/FileNatives.pas",
-  "line": 881,
+  "line": 921,
   "gui": false
  },
  {
@@ -2399,7 +2399,7 @@
   "signature": "require(path)",
   "doc": "Returns dict Loads, compiles, executes, and caches the named .lox file (or a registered native module) and returns its exported names as a dict. - Everything defined at a module's top level (var / fun / record) is exported. - Re-requiring the same canonical path returns the same dict object. - Cycles are legal: a re-entrant require of a module that is still loading returns its (partially populated) dict immediately. - Paths resolve relative to the importing file's directory (or the host-set script dir / CWD for the top-level script). '.lox' is appended only when the request has no extension at all. - A module whose load fails is marked Failed and is re-attempted on the next require (failures don't poison the cache).",
   "source": "Natives/ImportNatives.pas",
-  "line": 203,
+  "line": 206,
   "gui": false
  },
  {
@@ -2471,7 +2471,7 @@
   "signature": null,
   "doc": "---- scriptDir() ----------------------------------------------------------- Exposes the host-set base directory (the folder holding the top-level .lox script) to Lox. Scripts pair readFile()/writeFile()/sqlExec() with scriptDir() to open sibling data files without depending on CWD.",
   "source": "Natives/ImportNatives.pas",
-  "line": 340,
+  "line": 337,
   "gui": false
  },
  {
@@ -2561,7 +2561,7 @@
   "signature": "setClipboard(text)",
   "doc": "Returns bool Puts text on the Windows clipboard. False if the clipboard is busy.",
   "source": "Natives/SystemNatives.pas",
-  "line": 453,
+  "line": 447,
   "gui": false
  },
  {
@@ -2642,7 +2642,7 @@
   "signature": "setFont(font | nil)",
   "doc": "the font drawText, drawTextEx and the measures use by default. nil is the built-in 5x7 font.",
   "source": "Graphics/GfxNatives.pas",
-  "line": 3029,
+  "line": 3028,
   "gui": true
  },
  {
@@ -2687,7 +2687,7 @@
   "signature": "setTarget(img)",
   "doc": "draws into an image from now on; setTarget(nil) returns to the canvas. Either resets the clip rectangle.",
   "source": "Graphics/GfxNatives.pas",
-  "line": 1591,
+  "line": 1590,
   "gui": true
  },
  {
@@ -3065,7 +3065,7 @@
   "signature": "systemFont(face, sizePx [, options])",
   "doc": "an installed Windows font (\"Segoe UI\", \"Consolas\") rendered anti-aliased at sizePx pixels high, as a Font for setFont / drawTextEx. Options: bold (false). Runtime error if the font isn't installed. Printable ASCII only.",
   "source": "Graphics/GfxNatives.pas",
-  "line": 2972,
+  "line": 2971,
   "gui": true
  },
  {
@@ -3074,7 +3074,7 @@
   "signature": "tailSize(handle)",
   "doc": "Returns the file's current size in bytes, or nil if it can't be read. Unlike fileSize, doesn't reopen the file.",
   "source": "Natives/FileNatives.pas",
-  "line": 938,
+  "line": 978,
   "gui": false
  },
  {
@@ -3083,7 +3083,7 @@
   "signature": "testHttpServerStart()",
   "doc": "Returns port.",
   "source": "Natives/HttpTestServerNatives.pas",
-  "line": 213,
+  "line": 249,
   "gui": false
  },
  {
@@ -3092,7 +3092,7 @@
   "signature": "textSize(text [, scale or options])",
   "doc": "Returns [\"width\": w, \"height\": h,.\n\n\"lines\": n], after wrapping.",
   "source": "Graphics/GfxNatives.pas",
-  "line": 2832,
+  "line": 2831,
   "gui": true
  },
  {
@@ -3261,9 +3261,9 @@
   "name": "writeCsv",
   "arity": -1,
   "signature": "writeCsv(path, rows [, columns])",
-  "doc": "Returns nil Writes an array of dictionaries to a CSV file. Column headers are taken from `columns` (an array of key names) when supplied, which fixes both the ORDER and the SET of columns written. Without it, headers come from the keys of the first row -- in hash order, which is arbitrary, and any key absent from row 0 is dropped. Pass `columns` whenever column order matters or rows may differ. Values are stringified; nil renders as an empty cell. Strings containing commas, quotes, or newlines are quoted per RFC 4180. With `columns`, an empty `rows` still writes the header line.",
+  "doc": "Returns nil Writes an array of dictionaries to a CSV file. Column headers are taken from `columns` (an array of key names) when supplied, which fixes both the ORDER and the SET of columns written. Without it, headers come from the keys of the first row -- in hash order, which is arbitrary, and any key absent from row 0 is dropped. Pass `columns` whenever column order matters or rows may differ. Values are stringified; nil renders as an empty cell. Strings containing commas, quotes, or newlines are quoted per RFC 4180. Every row must be a dictionary. With `columns`, an empty `rows` still writes the header line.",
   "source": "Natives/FileNatives.pas",
-  "line": 236,
+  "line": 258,
   "gui": false
  },
  {
@@ -3272,7 +3272,7 @@
   "signature": "writeFile(path, content)",
   "doc": "Returns nil Writes a string to a file (overwrites if exists, creates if not).",
   "source": "Natives/FileNatives.pas",
-  "line": 198,
+  "line": 209,
   "gui": false
  }
 ]

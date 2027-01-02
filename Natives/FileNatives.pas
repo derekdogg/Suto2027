@@ -24,13 +24,15 @@ unit FileNatives;
 //     Pass `columns` whenever column order matters or rows may differ.
 //     Values are stringified; nil renders as an empty cell. Strings
 //     containing commas, quotes, or newlines are quoted per RFC 4180.
+//     Every row must be a dictionary.
 //     With `columns`, an empty `rows` still writes the header line.
 //
 //   readCsv(path) -> array of dictionaries
 //     Reads an RFC 4180 CSV. The first line is the header; each later line
 //     becomes a dictionary keyed by those headers. Handles quoted fields
 //     containing commas, newlines and doubled ("") quotes, and both CRLF and
-//     LF line endings. Blank lines are skipped.
+//     LF line endings. Blank lines are skipped. A quoted field that is never
+//     closed, or two columns with the same name, is an error.
 //     An empty cell reads back as nil, mirroring writeCsv's nil -> empty
 //     cell, so writeCsv/readCsv round-trip. Short rows leave the trailing
 //     keys nil; cells beyond the header count are ignored.
@@ -115,6 +117,22 @@ begin
   end;
 end;
 
+// True for a file that starts with a UTF-16 byte order mark.
+function IsUtf16File(const FileName: string): Boolean;
+var
+  Stream : TFileStream;
+  Mark : array[0..1] of Byte;
+begin
+  if not FileExists(FileName) then Exit(False);
+  Stream := TFileStream.Create(FileName, fmOpenRead or fmShareDenyNone);
+  try
+    Result := (Stream.Read(Mark, 2) = 2) and
+      (((Mark[0] = $FF) and (Mark[1] = $FE)) or ((Mark[0] = $FE) and (Mark[1] = $FF)));
+  finally
+    Stream.Free;
+  end;
+end;
+
 // Writes raw bytes (a UTF-8 Suto string) with no BOM and no re-encoding.
 procedure WriteBytesToFile(const FileName: string; const Bytes: AnsiString;
   Append: Boolean);
@@ -149,8 +167,7 @@ begin
     Exit;
   end;
 
-  FileName := AsWideString(args[0]);
-
+  if not ArgPath(args[0], 'fileExists', FileName) then Exit(CreateNilValue);
   Result := CreateBoolean(FileExists(FileName));
 
 end;
@@ -162,13 +179,12 @@ var
 begin
   if argCount <> 1 then
   begin
-    RuntimeError('DirectoryExists() takes exactly 1 argument.');
+    RuntimeError('directoryExists() takes exactly 1 argument.');
     Result := CreateNilValue;
     Exit;
   end;
 
-  Directory := AsWideString(args[0]);
-
+  if not ArgPath(args[0], 'directoryExists', Directory) then Exit(CreateNilValue);
   Result := CreateBoolean(DirectoryExists(Directory));
 end;
 
@@ -181,12 +197,7 @@ begin
     RuntimeError('readFile() takes exactly 1 argument.');
     Exit(CreateNilValue);
   end;
-  if not isString(args[0]) then
-  begin
-    RuntimeError('readFile() argument must be a string.');
-    Exit(CreateNilValue);
-  end;
-  FileName := AsWideString(args[0]);
+  if not ArgPath(args[0], 'readFile', FileName) then Exit(CreateNilValue);
   if not FileExists(FileName) then
   begin
     RuntimeError('readFile(): file not found: ' + FileName);
@@ -205,17 +216,12 @@ begin
     RuntimeError('writeFile() takes exactly 2 arguments (path, content).');
     Exit(CreateNilValue);
   end;
-  if not isString(args[0]) then
-  begin
-    RuntimeError('writeFile() first argument must be a string (path).');
-    Exit(CreateNilValue);
-  end;
+  if not ArgPath(args[0], 'writeFile', FileName) then Exit(CreateNilValue);
   if not isString(args[1]) then
   begin
     RuntimeError('writeFile() second argument must be a string (content).');
     Exit(CreateNilValue);
   end;
-  FileName := AsWideString(args[0]);
   Content := AsAnsiString(args[1]);
   WriteBytesToFile(FileName, Content, False);
   Result := CreateNilValue;
@@ -233,6 +239,22 @@ begin
     Result := S;
 end;
 
+// One line of CSV. A lone empty cell is written as "": a blank line would be
+// skipped when the file is read back.
+function CsvLine(const Cells: array of string): string;
+var
+  j : Integer;
+begin
+  if (Length(Cells) = 1) and (Cells[0] = '') then
+    Exit('""');
+  Result := '';
+  for j := 0 to High(Cells) do
+  begin
+    if j > 0 then Result := Result + ',';
+    Result := Result + CsvEscape(Cells[j]);
+  end;
+end;
+
 function writeCsvNative(argCount: integer; args: pValue): TValue;
 var
   FileName: string;
@@ -244,7 +266,7 @@ var
   colKeys: array of TValue;
   colNames: array of string;
   val: TValue;
-  cellStr: string;
+  cells: array of string;
   colsArr: pObjArray;
   explicitCols: Boolean;
 begin
@@ -253,11 +275,7 @@ begin
     RuntimeError('writeCsv() takes 2 or 3 arguments (path, rows, [columns]).');
     Exit(CreateNilValue);
   end;
-  if not isString(args[0]) then
-  begin
-    RuntimeError('writeCsv() first argument must be a string (path).');
-    Exit(CreateNilValue);
-  end;
+  if not ArgPath(args[0], 'writeCsv', FileName) then Exit(CreateNilValue);
   if not isArray(args[1]) then
   begin
     RuntimeError('writeCsv() second argument must be an array of dictionaries.');
@@ -269,8 +287,14 @@ begin
     RuntimeError('writeCsv() third argument must be an array of column names.');
     Exit(CreateNilValue);
   end;
-  FileName := AsWideString(args[0]);
   rows := pObjArray(GetObject(args[1]));
+  for i := 0 to rows^.Count - 1 do
+    if not isDictionary(rows^.Elements[i]) then
+    begin
+      RuntimeError('writeCsv() rows[' + IntToStr(i) + '] must be a dictionary, got ' +
+        ValueToStr(rows^.Elements[i]) + '.');
+      Exit(CreateNilValue);
+    end;
   // Without explicit columns an empty row set carries no header information,
   // so the file is empty. With them, the header line is still meaningful.
   if (rows^.Count = 0) and (not explicitCols) then
@@ -298,11 +322,6 @@ begin
     // First row determines column headers. NOTE: dictionary entries are
     // walked in hash-bucket order, so the resulting column order is
     // arbitrary (stable for a given key set, but not insertion order).
-    if not isDictionary(rows^.Elements[0]) then
-    begin
-      RuntimeError('writeCsv() rows must contain dictionaries.');
-      Exit(CreateNilValue);
-    end;
     dict := pObjDictionary(GetObject(rows^.Elements[0]));
 
     colCount := 0;
@@ -324,31 +343,19 @@ begin
 
   sb := TStringBuilder.Create;
   try
-    // Write header row
-    for j := 0 to colCount - 1 do
-    begin
-      if j > 0 then sb.Append(',');
-      sb.Append(CsvEscape(colNames[j]));
-    end;
-    sb.AppendLine;
-
-    // Write data rows
+    sb.AppendLine(CsvLine(colNames));
+    SetLength(cells, colCount);
     for i := 0 to rows^.Count - 1 do
     begin
-      if not isDictionary(rows^.Elements[i]) then Continue;
       dict := pObjDictionary(GetObject(rows^.Elements[i]));
       for j := 0 to colCount - 1 do
-      begin
-        if j > 0 then sb.Append(',');
         // A missing key and an explicit nil both mean "no value" and must
         // render as an empty cell -- never the literal text 'nil'.
         if DictGet(dict, colKeys[j], val) and (not isNill(val)) then
-          cellStr := ValueToStr(val)
+          cells[j] := ValueToStr(val)
         else
-          cellStr := '';
-        sb.Append(CsvEscape(cellStr));
-      end;
-      sb.AppendLine;
+          cells[j] := '';
+      sb.AppendLine(CsvLine(cells));
     end;
 
     WriteBytesToFile(FileName, WideToUtf8(sb.ToString), False);
@@ -390,9 +397,12 @@ end;
 //
 // Unquoted fields are sliced with Copy rather than built character by
 // character -- the common case stays O(n) over the file instead of O(n^2).
-function ParseCsvText(const S: string): TArray<TArray<string>>;
+//
+// BadQuoteLine is 0, or the line of a quoted field that is never closed.
+function ParseCsvText(const S: string; out BadQuoteLine: Integer): TArray<TArray<string>>;
 var
   i, n, start, rowCount : Integer;
+  quoted, closed : Boolean;   // about the last field
   row : TArray<string>;
   sb : TStringBuilder;
 
@@ -404,8 +414,9 @@ var
 
   procedure PushRow;
   begin
-    // Skip wholly blank lines (a single empty field and nothing else).
-    if not ((Length(row) = 0) or ((Length(row) = 1) and (row[0] = ''))) then
+    // Skip blank lines. A single "" is not one: writeCsv writes it for an
+    // empty cell in a one-column file.
+    if not ((Length(row) = 0) or ((Length(row) = 1) and (row[0] = '') and not quoted)) then
     begin
       if rowCount = Length(Result) then
       begin
@@ -420,6 +431,8 @@ var
 
 begin
   Result := nil;
+  BadQuoteLine := 0;
+  quoted := False;
   rowCount := 0;
   SetLength(row, 0);
   n := Length(S);
@@ -432,6 +445,9 @@ begin
       begin
         // Quoted field: consume until the closing quote, unescaping "".
         sb.Clear;
+        start := i;
+        quoted := True;
+        closed := False;
         Inc(i);
         while i <= n do
         begin
@@ -445,6 +461,7 @@ begin
             else
             begin
               Inc(i);           // closing quote
+              closed := True;
               Break;
             end;
           end
@@ -453,6 +470,13 @@ begin
             sb.Append(S[i]);
             Inc(i);
           end;
+        end;
+        if not closed then
+        begin
+          BadQuoteLine := 1;
+          for i := 1 to start do
+            if S[i] = #10 then Inc(BadQuoteLine);
+          Exit;
         end;
         PushField(sb.ToString);
         // Anything between the closing quote and the next delimiter is
@@ -463,6 +487,7 @@ begin
       else
       begin
         start := i;
+        quoted := False;
         while (i <= n) and (S[i] <> ',') and (S[i] <> #13) and (S[i] <> #10) do
           Inc(i);
         PushField(Copy(S, start, i - start));
@@ -496,7 +521,7 @@ var
   arr : pObjArray;
   arrVal, dictVal, sv : TValue;
   dict : pObjDictionary;
-  colCount, i, j : Integer;
+  colCount, i, j, badLine : Integer;
   cell : string;
 begin
   if argCount <> 1 then
@@ -504,21 +529,30 @@ begin
     RuntimeError('readCsv() takes exactly 1 argument (path).');
     Exit(CreateNilValue);
   end;
-  if not isString(args[0]) then
-  begin
-    RuntimeError('readCsv() argument must be a string.');
-    Exit(CreateNilValue);
-  end;
-  // Read every use of `args` BEFORE any pushStack: a stack growth reallocs
-  // the value stack and leaves the args pointer dangling.
-  FileName := AsWideString(args[0]);
+  if not ArgPath(args[0], 'readCsv', FileName) then Exit(CreateNilValue);
   if not FileExists(FileName) then
   begin
     RuntimeError('readCsv(): file not found: ' + FileName);
     Exit(CreateNilValue);
   end;
 
-  grid := ParseCsvText(ReadAllTextShared(FileName));
+  grid := ParseCsvText(ReadAllTextShared(FileName), badLine);
+  if badLine > 0 then
+  begin
+    RuntimeError('readCsv(): ' + FileName + ' has a quoted field that is never closed, on line ' +
+      IntToStr(badLine) + '.');
+    Exit(CreateNilValue);
+  end;
+  // Two columns with one name would leave only the second. Unnamed columns
+  // are let through: spreadsheets write them for trailing empty columns.
+  if Length(grid) > 0 then
+    for i := 0 to High(grid[0]) do
+      for j := 0 to i - 1 do
+        if (grid[0][i] <> '') and (grid[0][i] = grid[0][j]) then
+        begin
+          RuntimeError('readCsv(): ' + FileName + ' has two columns named "' + grid[0][i] + '".');
+          Exit(CreateNilValue);
+        end;
 
   arr := newArray(VM.MemTracker);
   arrVal := CreateObject(pObj(arr));
@@ -569,26 +603,49 @@ begin
   end;
 end;
 
+// Files in Dir, then in each of its subfolders. Junctions and symbolic links
+// to folders are not entered: one that points back up the tree never ends.
+// OneDrive folders are reparse points too, but not links, and are searched.
+procedure CollectFiles(const Dir, Pattern: string; Recursive: Boolean; Files: TList<string>);
+const
+  NAME_SURROGATE = $20000000;   // set in the reparse tag of every link
+var
+  SR : TSearchRec;
+begin
+  Files.AddRange(TDirectory.GetFiles(Dir, Pattern));
+  if Recursive and (FindFirst(TPath.Combine(Dir, '*'), faAnyFile, SR) = 0) then
+  try
+    repeat
+      if (SR.Attr and faDirectory <> 0) and (SR.Name <> '.') and (SR.Name <> '..') and
+         ((SR.Attr and faSymLink = 0) or (SR.FindData.dwReserved0 and NAME_SURROGATE = 0)) then
+        CollectFiles(TPath.Combine(Dir, SR.Name), Pattern, True, Files);
+    until FindNext(SR) <> 0;
+  finally
+    System.SysUtils.FindClose(SR);
+  end;
+end;
+
 // listFiles(dir, pattern [, recursive]) -> array of full paths.
 // recursive (default false) also searches every subfolder, e.g. IIS's
 // LogFiles\W3SVC<n>\ per-site folders.
 function listFilesNative(argCount: integer; args: pValue): TValue;
 var
   Dir, Pattern : string;
-  Files : TArray<string>;
-  Option : TSearchOption;
+  Files : TList<string>;
+  Recursive : Boolean;
 begin
   if (argCount < 2) or (argCount > 3) then
   begin
     RuntimeError('listFiles() takes 2 or 3 arguments (dir, pattern [, recursive]).');
     Exit(CreateNilValue);
   end;
-  if (not isString(args[0])) or (not isString(args[1])) then
+  if not ArgPath(args[0], 'listFiles', Dir) then Exit(CreateNilValue);
+  if not isString(args[1]) then
   begin
-    RuntimeError('listFiles() arguments must be strings.');
+    RuntimeError('listFiles() pattern must be a string.');
     Exit(CreateNilValue);
   end;
-  Option := TSearchOption.soTopDirectoryOnly;
+  Recursive := False;
   if argCount = 3 then
   begin
     if not isBoolean(args[2]) then
@@ -596,26 +653,29 @@ begin
       RuntimeError('listFiles() recursive argument must be true or false.');
       Exit(CreateNilValue);
     end;
-    if GetBoolean(args[2]) then
-      Option := TSearchOption.soAllDirectories;
+    Recursive := GetBoolean(args[2]);
   end;
-  Dir := AsWideString(args[0]);
   Pattern := AsWideString(args[1]);
   if not DirectoryExists(Dir) then
   begin
     RuntimeError('listFiles(): directory not found: ' + Dir);
     Exit(CreateNilValue);
   end;
+  Files := TList<string>.Create;
   try
-    Files := TDirectory.GetFiles(Dir, Pattern, Option);
-  except
-    on E: Exception do
-    begin
-      RuntimeError('listFiles() failed: ' + E.Message);
-      Exit(CreateNilValue);
+    try
+      CollectFiles(ExpandFileName(Dir), Pattern, Recursive, Files);
+    except
+      on E: Exception do
+      begin
+        RuntimeError('listFiles() failed: ' + E.Message);
+        Exit(CreateNilValue);
+      end;
     end;
+    Result := BuildStringArray(Files.ToArray);
+  finally
+    Files.Free;
   end;
-  Result := BuildStringArray(Files);
 end;
 
 // readFileFrom(path, offset [, maxBytes]) -> string | nil
@@ -666,16 +726,11 @@ begin
     RuntimeError('readFileFrom() takes 2 or 3 arguments (path, offset [, maxBytes]).');
     Exit;
   end;
-  if not isString(args[0]) then
-  begin
-    RuntimeError('readFileFrom() path must be a string.');
-    Exit;
-  end;
+  if not ArgPath(args[0], 'readFileFrom', FileName) then Exit;
   if not ArgByteCount(args[1], 'readFileFrom() offset', Offset) then Exit;
   MaxBytes := -1;
   if (argCount = 3) and
      not ArgByteCount(args[2], 'readFileFrom() maxBytes', MaxBytes) then Exit;
-  FileName := AsWideString(args[0]);
   if not FileExists(FileName) then
   begin
     RuntimeError('readFileFrom(): file not found: ' + FileName);
@@ -697,6 +752,9 @@ begin
     Count := Size - Offset;
     if (MaxBytes >= 0) and (Count > MaxBytes) then
       Count := MaxBytes;
+    // A string can't hold more than 2 GB; the next call reads on from here.
+    if Count > $40000000 then
+      Count := $40000000;
     SetLength(Buf, Count);
     if Count > 0 then
     begin
@@ -720,12 +778,7 @@ begin
     RuntimeError('readLines() takes exactly 1 argument (path).');
     Exit(CreateNilValue);
   end;
-  if not isString(args[0]) then
-  begin
-    RuntimeError('readLines() argument must be a string.');
-    Exit(CreateNilValue);
-  end;
-  FileName := AsWideString(args[0]);
+  if not ArgPath(args[0], 'readLines', FileName) then Exit(CreateNilValue);
   if not FileExists(FileName) then
   begin
     RuntimeError('readLines(): file not found: ' + FileName);
@@ -745,12 +798,17 @@ begin
     RuntimeError('appendFile() takes exactly 2 arguments (path, content).');
     Exit(CreateNilValue);
   end;
-  if (not isString(args[0])) or (not isString(args[1])) then
+  if not ArgPath(args[0], 'appendFile', FileName) then Exit(CreateNilValue);
+  if not isString(args[1]) then
   begin
-    RuntimeError('appendFile() arguments must be strings.');
+    RuntimeError('appendFile() content must be a string.');
     Exit(CreateNilValue);
   end;
-  FileName := AsWideString(args[0]);
+  if IsUtf16File(FileName) then
+  begin
+    RuntimeError('appendFile(): ' + FileName + ' is UTF-16, and appendFile writes UTF-8.');
+    Exit(CreateNilValue);
+  end;
   Content := AsAnsiString(args[1]);
   WriteBytesToFile(FileName, Content, True);
   Result := CreateNilValue;
@@ -766,12 +824,7 @@ begin
     RuntimeError('fileSize() takes exactly 1 argument (path).');
     Exit(CreateNilValue);
   end;
-  if not isString(args[0]) then
-  begin
-    RuntimeError('fileSize() argument must be a string.');
-    Exit(CreateNilValue);
-  end;
-  FileName := AsWideString(args[0]);
+  if not ArgPath(args[0], 'fileSize', FileName) then Exit(CreateNilValue);
   if not FileExists(FileName) then
   begin
     RuntimeError('fileSize(): file not found: ' + FileName);
@@ -794,12 +847,7 @@ begin
     RuntimeError('createDir() takes exactly 1 argument (path).');
     Exit(CreateNilValue);
   end;
-  if not isString(args[0]) then
-  begin
-    RuntimeError('createDir() argument must be a string.');
-    Exit(CreateNilValue);
-  end;
-  Dir := AsWideString(args[0]);
+  if not ArgPath(args[0], 'createDir', Dir) then Exit(CreateNilValue);
   if Dir = '' then
   begin
     RuntimeError('createDir() path must not be empty.');
@@ -829,12 +877,7 @@ begin
     RuntimeError('fileModified() takes exactly 1 argument (path).');
     Exit(CreateNilValue);
   end;
-  if not isString(args[0]) then
-  begin
-    RuntimeError('fileModified() argument must be a string.');
-    Exit(CreateNilValue);
-  end;
-  FileName := AsWideString(args[0]);
+  if not ArgPath(args[0], 'fileModified', FileName) then Exit(CreateNilValue);
   if not FileExists(FileName) then
   begin
     RuntimeError('fileModified(): file not found: ' + FileName);
@@ -846,15 +889,12 @@ end;
 
 function openTailNative(argCount: integer; args: pValue): TValue;
 var
+  FileName : string;
   H : THandle;
 begin
   Result := CreateNilValue;
-  if not isString(args[0]) then
-  begin
-    RuntimeError('openTail() path must be a string.');
-    Exit;
-  end;
-  H := CreateFile(PChar(AsWideString(args[0])), GENERIC_READ,
+  if not ArgPath(args[0], 'openTail', FileName) then Exit;
+  H := CreateFile(PChar(FileName), GENERIC_READ,
     FILE_SHARE_READ or FILE_SHARE_WRITE or FILE_SHARE_DELETE, nil,
     OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, 0);
   if H = INVALID_HANDLE_VALUE then
@@ -981,6 +1021,7 @@ end;
 
 initialization
   RegisterNativeModule(RegisterFileNatives);
+  RegisterNativeShutdown(CloseAllTails);   // when each run ends
 
 finalization
   CloseAllTails;

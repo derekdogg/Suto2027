@@ -1,0 +1,29 @@
+// Every native that takes a path refuses anything but a string, and a
+// string with a NUL character: Windows would cut the path short there.
+fun err(f) {
+  var r = pcall(f);
+  if (r["ok"]) { return "no error"; }
+  return r["error"]["message"];
+}
+var nul = "a.txt" + chr(0) + ".png";
+
+print err(() => fileExists(42));               // expect: fileExists() path must be a string.
+print err(() => directoryExists(nil));         // expect: directoryExists() path must be a string.
+print err(() => fileExists(nul));              // expect: fileExists() path contains a NUL character.
+print err(() => directoryExists(nul));         // expect: directoryExists() path contains a NUL character.
+print err(() => readFile(nul));                // expect: readFile() path contains a NUL character.
+print err(() => writeFile(nul, "x"));          // expect: writeFile() path contains a NUL character.
+print err(() => appendFile(nul, "x"));         // expect: appendFile() path contains a NUL character.
+print err(() => readLines(nul));               // expect: readLines() path contains a NUL character.
+print err(() => readFileFrom(nul, 0));         // expect: readFileFrom() path contains a NUL character.
+print err(() => fileSize(nul));                // expect: fileSize() path contains a NUL character.
+print err(() => fileModified(nul));            // expect: fileModified() path contains a NUL character.
+print err(() => createDir(nul));               // expect: createDir() path contains a NUL character.
+print err(() => listFiles(nul, "*"));          // expect: listFiles() path contains a NUL character.
+print err(() => openTail(nul));                // expect: openTail() path contains a NUL character.
+print err(() => readCsv(nul));                 // expect: readCsv() path contains a NUL character.
+print err(() => writeCsv(nul, []));            // expect: writeCsv() path contains a NUL character.
+print err(() => chdir(nul));                   // expect: chdir() path contains a NUL character.
+print err(() => loadEnv(nul));                 // expect: loadEnv() path contains a NUL character.
+print err(() => require(nul));                 // expect: require() path contains a NUL character.
+print fileExists("a.txt");                     // expect: false

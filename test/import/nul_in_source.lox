@@ -1,0 +1,5 @@
+// The compiler stops at a NUL, so the rest of the file would be ignored.
+writeFile("nul_module.lox", "var a = 1;" + chr(0) + "var b = 2;");
+var r = pcall(() => require(getCwd() + "/nul_module.lox"));
+print r["ok"];                                                            // expect: false
+print indexOf(r["error"]["message"], "the file contains a NUL character") > 0; // expect: true
