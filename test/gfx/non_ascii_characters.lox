@@ -1,0 +1,22 @@
+// Characters outside ASCII count as one character each.
+fun err(f) { var r = pcall(f); if (r["ok"]) { return "no error"; } return r["error"]["message"]; }
+var atlas = createImage(64, 8);
+atlas.clear(0xffffff);
+
+// font.has()
+print createFont(atlas, 8, 8, "é").has("é");      // expect: true
+print createFont(atlas, 8, 8, "é").has("è");      // expect: false
+print createFont(atlas, 8, 8, "Ã©").has("é");     // expect: false
+print createFont(atlas, 8, 8, "?a").has("€");     // expect: false
+print createFont(atlas, 8, 8, "?a").has("?");     // expect: true
+print createFont(atlas, 8, 8, "?a").has("");      // expect: false
+
+// createImage() pixels
+var img = createImage(2, 2, "é.€😀", ["é": 1, "€": 2, "😀": 3]);
+print [img.getPixel(0, 0), img.getPixel(1, 0), img.getPixel(0, 1), img.getPixel(1, 1)]; // expect: [1, -1, 2, 3]
+img = createImage(3, 1, ["aéa"], ["a": 7, "é": 8]);
+print [img.getPixel(0, 0), img.getPixel(1, 0), img.getPixel(2, 0)]; // expect: [7, 8, 7]
+print err(() => createImage(3, 1, "é."));         // expect: createImage() pixel string has 2 characters, expected 3 (width * height).
+print err(() => createImage(3, 1, ["é."]));       // expect: createImage() pixel row 0 has 2 characters, expected width 3.
+print err(() => createImage(1, 1, "😀", ["é": 1])); // expect: createImage() character '😀' is not in the palette.
+print err(() => createImage(1, 1, "é", ["éa": 1])); // expect: createImage() palette entries must map a 1-character string to a color.

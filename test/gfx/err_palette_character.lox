@@ -1,2 +1,2 @@
 // The message shows the whole character, not its first byte.
-createImage(2, 1, "é", ["a": 0xFF0000]); // expect runtime error: createImage() character 'é' is not in the palette.
+createImage(1, 1, "é", ["a": 0xFF0000]); // expect runtime error: createImage() character 'é' is not in the palette.

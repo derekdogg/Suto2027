@@ -901,7 +901,6 @@ end;
 
 procedure FillTriangle(const R: TRaster; X0, Y0, X1, Y1, X2, Y2: Integer; const P: TPaint);
 var
-  area: Int64;
   minX, maxX, ay0, ay1, ay, loopStart, loopEnd: Integer;
   xa, xb, dxLong, dxTop, dxBottom: Double;
 
@@ -916,6 +915,9 @@ var
   var
     lx, rx: Integer;
   begin
+    // Just outside the clip rectangle is as good as far away, and fits.
+    fa := EnsureRange(fa, R.ClipX1 - 1, R.ClipX2);
+    fb := EnsureRange(fb, R.ClipX1 - 1, R.ClipX2);
     if fa <= fb then begin lx := Round(fa); rx := Round(fb); end
     else begin lx := Round(fb); rx := Round(fa); end;
     if lx <= rx then
@@ -923,9 +925,10 @@ var
   end;
 
 begin
-  // Collinear / degenerate: nothing to fill.
-  area := Int64(X1 - X0) * Int64(Y2 - Y0) - Int64(Y1 - Y0) * Int64(X2 - X0);
-  if area = 0 then Exit;
+  // Collinear / degenerate: nothing to fill. Coordinates can be 2^32 apart, so
+  // differences are Int64, and the products need Double.
+  if Double(Int64(X1) - X0) * (Int64(Y2) - Y0) = Double(Int64(Y1) - Y0) * (Int64(X2) - X0) then
+    Exit;
   if Y0 > Y1 then begin SwapI(X0, X1); SwapI(Y0, Y1); end;
   if Y1 > Y2 then begin SwapI(X1, X2); SwapI(Y1, Y2); end;
   if Y0 > Y1 then begin SwapI(X0, X1); SwapI(Y0, Y1); end;
@@ -937,16 +940,15 @@ begin
   ay1 := Y2; if ay1 >= R.ClipY2 then ay1 := R.ClipY2 - 1;
   // Edge slopes computed once; spans stepped by addition (the original
   // engine's scanline order, kept so output is identical).
-  dxLong := (X2 - X0) / (Y2 - Y0);
-  if Y1 > Y0 then dxTop := (X1 - X0) / (Y1 - Y0) else dxTop := 0;
-  if Y2 > Y1 then dxBottom := (X2 - X1) / (Y2 - Y1) else dxBottom := 0;
+  dxLong := (Int64(X2) - X0) / (Int64(Y2) - Y0);
+  if Y1 > Y0 then dxTop := (Int64(X1) - X0) / (Int64(Y1) - Y0) else dxTop := 0;
+  if Y2 > Y1 then dxBottom := (Int64(X2) - X1) / (Int64(Y2) - Y1) else dxBottom := 0;
 
-  loopEnd := Y1 - 1;
-  if loopEnd > ay1 then loopEnd := ay1;
-  if ay0 <= loopEnd then
+  if Y1 > ay0 then
   begin
-    xa := X0 + dxLong * (ay0 - Y0);
-    xb := X0 + dxTop * (ay0 - Y0);
+    loopEnd := Min(Y1 - 1, ay1);
+    xa := X0 + dxLong * (Int64(ay0) - Y0);
+    xb := X0 + dxTop * (Int64(ay0) - Y0);
     for ay := ay0 to loopEnd do
     begin
       FillSpan(xa, xb, ay);
@@ -956,16 +958,15 @@ begin
   end;
   if (Y1 >= ay0) and (Y1 <= ay1) then
   begin
-    xa := X0 + dxLong * (Y1 - Y0);
+    xa := X0 + dxLong * (Int64(Y1) - Y0);
     if Y2 = Y1 then xb := X2 else xb := X1;
     FillSpan(xa, xb, Y1);
   end;
-  loopStart := Y1 + 1;
-  if loopStart < ay0 then loopStart := ay0;
-  if loopStart <= ay1 then
+  if Y1 < ay1 then
   begin
-    xa := X0 + dxLong * (loopStart - Y0);
-    xb := X1 + dxBottom * (loopStart - Y1);
+    loopStart := Max(Y1 + 1, ay0);
+    xa := X0 + dxLong * (Int64(loopStart) - Y0);
+    xb := X1 + dxBottom * (Int64(loopStart) - Y1);
     for ay := loopStart to ay1 do
     begin
       FillSpan(xa, xb, ay);
@@ -1281,6 +1282,8 @@ begin
   dh := Ceil(Abs(scW * sinA) + Abs(scH * cosA)) + 2;
   boxCx := X + (scW / 2.0 - ox) * cosA - (scH / 2.0 - oy) * sinA;
   boxCy := Y + (scW / 2.0 - ox) * sinA + (scH / 2.0 - oy) * cosA;
+  // Far outside any target, or nan from a huge origin: Round would wrap.
+  if not ((Abs(boxCx) < 1e9) and (Abs(boxCy) < 1e9)) then Exit;
   baseX := Round(boxCx) - dw div 2;
   baseY := Round(boxCy) - dh div 2;
   dx0 := R.ClipX1 - baseX; if dx0 < 0 then dx0 := 0;

@@ -653,7 +653,7 @@
   "signature": "canvasHash()",
   "doc": "Returns 32-bit FNV-1a over the R, G, B bytes of the target, row-major (alpha ignored). For golden-image tests: call before present(), which clears the canvas.",
   "source": "Graphics/GfxNatives.pas",
-  "line": 819,
+  "line": 893,
   "gui": true
  },
  {
@@ -752,7 +752,7 @@
   "signature": "clearCanvas()",
   "doc": "clears the target to transparent black; clearCanvas(color) and clearCanvas(r, g, b) fill it. A plain store: the clip rectangle, global alpha and blend mode don't apply.",
   "source": "Graphics/GfxNatives.pas",
-  "line": 609,
+  "line": 706,
   "gui": true
  },
  {
@@ -761,7 +761,7 @@
   "signature": null,
   "doc": "",
   "source": "Graphics/GfxNatives.pas",
-  "line": 792,
+  "line": 868,
   "gui": true
  },
  {
@@ -851,7 +851,7 @@
   "signature": "createAnimation(frames, fps [, mode])",
   "doc": "frames is an array of Images or a SpriteSheet (all its frames); mode \"loop\" (default), \"once\" or \"pingpong\". createAnimation(sheet, fps, mode, first, last): frames first..last of a sheet (inclusive; last < first plays them backwards).",
   "source": "Graphics/GfxNatives.pas",
-  "line": 2373,
+  "line": 2600,
   "gui": true
  },
  {
@@ -896,7 +896,7 @@
   "signature": "createFont(image, glyphW, glyphH, chars [, options])",
   "doc": "options are spacing (1), proportional (false), spaceWidth (glyphW / 2), lineHeight (glyphH + 2) and colored (false).",
   "source": "Graphics/GfxNatives.pas",
-  "line": 2984,
+  "line": 3218,
   "gui": true
  },
  {
@@ -905,7 +905,7 @@
   "signature": "createImage(w, h)",
   "doc": "transparent image (also a target) createImage(w, h, pixels)             '.' transparent, others pen colour createImage(w, h, pixels, palette)    palette: dict of 1-char string -> colour",
   "source": "Graphics/GfxNatives.pas",
-  "line": 1118,
+  "line": 1230,
   "gui": true
  },
  {
@@ -923,7 +923,7 @@
   "signature": "createSpriteSheet(image, frameW, frameH [, margin [, spacing]])",
   "doc": "frames left to right, top to bottom. margin is the border around the grid, spacing the gap between frames.",
   "source": "Graphics/GfxNatives.pas",
-  "line": 2215,
+  "line": 2418,
   "gui": true
  },
  {
@@ -932,7 +932,7 @@
   "signature": "createTilemap(cols, rows, tileW, tileH)",
   "doc": "every cell empty (nil).",
   "source": "Graphics/GfxNatives.pas",
-  "line": 1880,
+  "line": 2080,
   "gui": true
  },
  {
@@ -1121,7 +1121,7 @@
   "signature": null,
   "doc": "",
   "source": "Graphics/GfxNatives.pas",
-  "line": 953,
+  "line": 1027,
   "gui": true
  },
  {
@@ -1130,7 +1130,7 @@
   "signature": "drawImage(img, x, y)",
   "doc": "",
   "source": "Graphics/GfxNatives.pas",
-  "line": 1313,
+  "line": 1454,
   "gui": true
  },
  {
@@ -1139,7 +1139,7 @@
   "signature": null,
   "doc": "",
   "source": "Graphics/GfxNatives.pas",
-  "line": 1575,
+  "line": 1769,
   "gui": true
  },
  {
@@ -1148,7 +1148,7 @@
   "signature": "drawImageRotated(img, x, y, scale, angle)",
   "doc": "(x, y) is the centre; angle in degrees, clockwise; edges 2x2 supersampled.",
   "source": "Graphics/GfxNatives.pas",
-  "line": 1350,
+  "line": 1493,
   "gui": true
  },
  {
@@ -1157,7 +1157,7 @@
   "signature": "drawImageScaled(img, x, y, scale)",
   "doc": "nearest-neighbour, integer scale >= 1.",
   "source": "Graphics/GfxNatives.pas",
-  "line": 1327,
+  "line": 1468,
   "gui": true
  },
  {
@@ -1166,7 +1166,7 @@
   "signature": null,
   "doc": "",
   "source": "Graphics/GfxNatives.pas",
-  "line": 933,
+  "line": 1007,
   "gui": true
  },
  {
@@ -1175,7 +1175,7 @@
   "signature": null,
   "doc": "",
   "source": "Graphics/GfxNatives.pas",
-  "line": 943,
+  "line": 1017,
   "gui": true
  },
  {
@@ -1184,7 +1184,7 @@
   "signature": null,
   "doc": "Corners are drawn 1:1, edges stretched along one axis and the centre in both. When (w, h) is smaller than the two borders, the borders shrink in proportion and the centre vanishes.",
   "source": "Graphics/GfxNatives.pas",
-  "line": 1596,
+  "line": 1791,
   "gui": true
  },
  {
@@ -1193,7 +1193,7 @@
   "signature": null,
   "doc": "",
   "source": "Graphics/GfxNatives.pas",
-  "line": 1003,
+  "line": 1077,
   "gui": true
  },
  {
@@ -1202,7 +1202,7 @@
   "signature": "drawPixels(xs, ys [, colorOrColors])",
   "doc": "plot many pixels in one call. The optional third argument is one colour for all, or an array with a colour per pixel. Mismatched lengths use the shortest; entries that aren't numbers are skipped.",
   "source": "Graphics/GfxNatives.pas",
-  "line": 1017,
+  "line": 1091,
   "gui": true
  },
  {
@@ -1211,7 +1211,7 @@
   "signature": null,
   "doc": "",
   "source": "Graphics/GfxNatives.pas",
-  "line": 923,
+  "line": 997,
   "gui": true
  },
  {
@@ -1220,7 +1220,7 @@
   "signature": "drawText(x, y, text [, scale [, color]])",
   "doc": "the current font (built-in 5x7 unless setFont() chose one). Newlines start a new line.",
   "source": "Graphics/GfxNatives.pas",
-  "line": 2861,
+  "line": 3095,
   "gui": true
  },
  {
@@ -1229,7 +1229,7 @@
   "signature": "drawTextCentered(y, text [, scale [, color]])",
   "doc": "each line centred horizontally on the current target.",
   "source": "Graphics/GfxNatives.pas",
-  "line": 2959,
+  "line": 3193,
   "gui": true
  },
  {
@@ -1238,7 +1238,7 @@
   "signature": "drawTextEx(x, y, text [, options])",
   "doc": "",
   "source": "Graphics/GfxNatives.pas",
-  "line": 2882,
+  "line": 3116,
   "gui": true
  },
  {
@@ -1247,7 +1247,7 @@
   "signature": "drawTilemap(map, scrollX, scrollY)",
   "doc": "world pixel (scrollX + camera X, scrollY + camera Y) lands at the target's top-left. Tiles whose image is not the tile size are stretched to fit.",
   "source": "Graphics/GfxNatives.pas",
-  "line": 2029,
+  "line": 2232,
   "gui": true
  },
  {
@@ -1256,7 +1256,7 @@
   "signature": null,
   "doc": "",
   "source": "Graphics/GfxNatives.pas",
-  "line": 973,
+  "line": 1047,
   "gui": true
  },
  {
@@ -1265,7 +1265,7 @@
   "signature": null,
   "doc": "",
   "source": "Graphics/GfxNatives.pas",
-  "line": 983,
+  "line": 1057,
   "gui": true
  },
  {
@@ -1409,7 +1409,7 @@
   "signature": null,
   "doc": "",
   "source": "Graphics/GfxNatives.pas",
-  "line": 963,
+  "line": 1037,
   "gui": true
  },
  {
@@ -1418,7 +1418,7 @@
   "signature": null,
   "doc": "",
   "source": "Graphics/GfxNatives.pas",
-  "line": 913,
+  "line": 987,
   "gui": true
  },
  {
@@ -1427,7 +1427,7 @@
   "signature": null,
   "doc": "",
   "source": "Graphics/GfxNatives.pas",
-  "line": 993,
+  "line": 1067,
   "gui": true
  },
  {
@@ -1553,7 +1553,7 @@
   "signature": "getPixel(x, y)",
   "doc": "Returns the target's visible colour 0xRRGGBB (alpha dropped), or -1 outside it. Target pixels, no camera.",
   "source": "Graphics/GfxNatives.pas",
-  "line": 800,
+  "line": 876,
   "gui": true
  },
  {
@@ -1751,7 +1751,7 @@
   "signature": "loadImage(path [, x, y, w, h])",
   "doc": "a PNG, or a region of it. Relative paths resolve against the script's folder.",
   "source": "Graphics/GfxNatives.pas",
-  "line": 1276,
+  "line": 1411,
   "gui": true
  },
  {
@@ -1850,7 +1850,7 @@
   "signature": "measureText(text [, scale or options])",
   "doc": "Returns width of the widest line.",
   "source": "Graphics/GfxNatives.pas",
-  "line": 2916,
+  "line": 3150,
   "gui": true
  },
  {
@@ -2408,7 +2408,7 @@
   "signature": null,
   "doc": "",
   "source": "Graphics/GfxNatives.pas",
-  "line": 744,
+  "line": 820,
   "gui": true
  },
  {
@@ -2426,7 +2426,7 @@
   "signature": "rgb(r, g, b)",
   "doc": "Returns 0xRRGGBB.",
   "source": "Graphics/GfxNatives.pas",
-  "line": 675,
+  "line": 751,
   "gui": true
  },
  {
@@ -2435,7 +2435,7 @@
   "signature": "rgba(r, g, b, a)",
   "doc": "Returns 0xAARRGGBB; alpha 0 gives -1 (fully transparent).",
   "source": "Graphics/GfxNatives.pas",
-  "line": 686,
+  "line": 762,
   "gui": true
  },
  {
@@ -2462,7 +2462,7 @@
   "signature": "saveCanvasPNG(path)",
   "doc": "the target as an opaque PNG (screenshots). Call before present(). Relative paths resolve against the script's folder.",
   "source": "Graphics/GfxNatives.pas",
-  "line": 895,
+  "line": 969,
   "gui": true
  },
  {
@@ -2480,7 +2480,7 @@
   "signature": null,
   "doc": "",
   "source": "Graphics/GfxNatives.pas",
-  "line": 699,
+  "line": 775,
   "gui": true
  },
  {
@@ -2489,7 +2489,7 @@
   "signature": null,
   "doc": "",
   "source": "Graphics/GfxNatives.pas",
-  "line": 714,
+  "line": 790,
   "gui": true
  },
  {
@@ -2543,7 +2543,7 @@
   "signature": null,
   "doc": "",
   "source": "Graphics/GfxNatives.pas",
-  "line": 750,
+  "line": 826,
   "gui": true
  },
  {
@@ -2570,7 +2570,7 @@
   "signature": "setClipRect(x, y, w, h)",
   "doc": "target pixels (no camera), clamped to the target. Reset by clearClipRect(), setTarget() and setCanvasSize().\n\nBounds checks in this unit subtract rather than add: x + w can pass 2^31 and come out negative, which let rectangles outside an image through.",
   "source": "Graphics/GfxNatives.pas",
-  "line": 764,
+  "line": 840,
   "gui": true
  },
  {
@@ -2579,7 +2579,7 @@
   "signature": "setColor(color)",
   "doc": "| setColor(r, g, b) | setColor(r, g, b, a)",
   "source": "Graphics/GfxNatives.pas",
-  "line": 652,
+  "line": 728,
   "gui": true
  },
  {
@@ -2642,7 +2642,7 @@
   "signature": "setFont(font | nil)",
   "doc": "the font drawText, drawTextEx and the measures use by default. nil is the built-in 5x7 font.",
   "source": "Graphics/GfxNatives.pas",
-  "line": 3132,
+  "line": 3367,
   "gui": true
  },
  {
@@ -2687,7 +2687,7 @@
   "signature": "setTarget(img)",
   "doc": "draws into an image from now on; setTarget(nil) returns to the canvas. Either resets the clip rectangle.",
   "source": "Graphics/GfxNatives.pas",
-  "line": 1666,
+  "line": 1869,
   "gui": true
  },
  {
@@ -2696,7 +2696,7 @@
   "signature": null,
   "doc": "",
   "source": "Graphics/GfxNatives.pas",
-  "line": 732,
+  "line": 808,
   "gui": true
  },
  {
@@ -3065,7 +3065,7 @@
   "signature": "systemFont(face, sizePx [, options])",
   "doc": "an installed Windows font (\"Segoe UI\", \"Consolas\") rendered anti-aliased at sizePx (4 to 512) pixels high, as a Font for setFont / drawTextEx. Options: bold (false). Runtime error if the font isn't installed. Printable ASCII only.",
   "source": "Graphics/GfxNatives.pas",
-  "line": 3074,
+  "line": 3309,
   "gui": true
  },
  {
@@ -3092,7 +3092,7 @@
   "signature": "textSize(text [, scale or options])",
   "doc": "Returns [\"width\": w, \"height\": h,.\n\n\"lines\": n], after wrapping.",
   "source": "Graphics/GfxNatives.pas",
-  "line": 2938,
+  "line": 3172,
   "gui": true
  },
  {
