@@ -1,0 +1,16 @@
+// nan in gives nan out, and sorts after every number.
+print min(0 / 0, 1);             // expect: nan
+print min(1, 0 / 0);             // expect: nan
+print max(0 / 0, 1);             // expect: nan
+print max(1, 0 / 0);             // expect: nan
+print sign(0 / 0);               // expect: nan
+print approach(1, 0 / 0, 1);     // expect: nan
+print approach(0 / 0, 1, 1);     // expect: nan
+print approach(1, 5, 0 / 0);     // expect: nan
+print min(1, 2);                 // expect: 1
+print max(1, 2);                 // expect: 2
+print sign(-3);                  // expect: -1
+print sign(0);                   // expect: 0
+
+print [3, 1, 0 / 0, 2].Sort();                // expect: [1, 2, 3, nan]
+print [0 / 0, 1 / 0, 0 / 0, -1 / 0].Sort();   // expect: [-inf, inf, nan, nan]

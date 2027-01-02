@@ -41,7 +41,7 @@
   "signature": "angleTo(x1, y1, x2, y2)",
   "doc": "Returns radians.\n\nRadians from point 1 to point 2 in (-pi, pi]. Argument order matches the other 2D helpers (from-x, from-y, to-x, to-y) rather than atan2's raw (y, x). Special case: coincident points return 0.",
   "source": "Natives/MathNatives.pas",
-  "line": 718,
+  "line": 725,
   "gui": false
  },
  {
@@ -59,7 +59,7 @@
   "signature": "approach(current, target, step)",
   "doc": "Returns number.\n\nMove current toward target by at most step, never overshoot. step should be non-negative; negative step is treated as 0 (no-op) rather than raising, matching the \"reduce a cooldown timer to 0\" idiom used everywhere (invulnTimer = approach(invulnTimer, 0, dt)).",
   "source": "Natives/MathNatives.pas",
-  "line": 368,
+  "line": 370,
   "gui": false
  },
  {
@@ -68,7 +68,7 @@
   "signature": "arrayClear(a)",
   "doc": "/ a.Clear(): removes every element. Returns the array.",
   "source": "Natives/ArrayNatives.pas",
-  "line": 550,
+  "line": 549,
   "gui": false
  },
  {
@@ -77,7 +77,7 @@
   "signature": "arrayContains(a, x)",
   "doc": "/ a.Contains(x): true if some element equals x (==).",
   "source": "Natives/ArrayNatives.pas",
-  "line": 501,
+  "line": 500,
   "gui": false
  },
  {
@@ -86,7 +86,7 @@
   "signature": "arrayCountTrue(array)",
   "doc": "Returns number.\n\nReturns how many elements are truthy (i.e. not false and not nil, matching Lox's if/while convention -- so 0, \"\", and empty containers all count as truthy). Replaces the hand-rolled \"aliveCount\" decrement bookkeeping in Space Invaders (and every future game that tracks enemy remaining counts), which is bug-prone if two code paths both decrement on the same kill.",
   "source": "Natives/ArrayNatives.pas",
-  "line": 443,
+  "line": 442,
   "gui": false
  },
  {
@@ -131,7 +131,7 @@
   "signature": "arrayIndexOf(a, x)",
   "doc": "/ a.IndexOf(x): the first index whose element equals x, or -1.",
   "source": "Natives/ArrayNatives.pas",
-  "line": 512,
+  "line": 511,
   "gui": false
  },
  {
@@ -140,7 +140,7 @@
   "signature": "arrayInsert(a, i, x)",
   "doc": "/ a.Insert(i, x): puts x at index i (0..length), moving later elements up. Returns the array.",
   "source": "Natives/ArrayNatives.pas",
-  "line": 523,
+  "line": 522,
   "gui": false
  },
  {
@@ -194,7 +194,7 @@
   "signature": "arrayReverse(a)",
   "doc": "/ a.Reverse(): reverses the array in place and returns it.",
   "source": "Natives/ArrayNatives.pas",
-  "line": 561,
+  "line": 560,
   "gui": false
  },
  {
@@ -210,7 +210,7 @@
   "name": "arraySort",
   "arity": 1,
   "signature": "arraySort(a)",
-  "doc": "/ a.Sort(): sorts in place, ascending, and returns the array. The elements must be all numbers or all strings. A stable merge sort, so it never calls back into the VM and never allocates VM objects.",
+  "doc": "/ a.Sort(): sorts in place, ascending, and returns the array. The elements must be all numbers (nan goes last) or all strings. A stable merge sort, so it never calls back into the VM and never allocates VM objects.",
   "source": "Natives/ArrayNatives.pas",
   "line": 612,
   "gui": false
@@ -689,7 +689,7 @@
   "signature": "chance(prob)",
   "doc": "Returns bool.\n\nTrue with probability prob. Boundary values behave as expected: chance(<=0) always false, chance(>=1) always true. The reading `if (chance(0.35))` is materially clearer than `random() < 0.35`.",
   "source": "Natives/MathNatives.pas",
-  "line": 800,
+  "line": 807,
   "gui": false
  },
  {
@@ -734,7 +734,7 @@
   "signature": "circlesOverlap(ax, ay, ar, bx, by, br)",
   "doc": "Returns bool.\n\nTrue iff the two circles' centers are strictly closer than the sum of their radii. Edges (touching but not crossing) do NOT count, mirroring rectsOverlap's convention so the two collision primitives compose predictably in mixed-shape games.",
   "source": "Natives/MathNatives.pas",
-  "line": 526,
+  "line": 533,
   "gui": false
  },
  {
@@ -851,7 +851,7 @@
   "signature": "createAnimation(frames, fps [, mode])",
   "doc": "frames is an array of Images or a SpriteSheet (all its frames); mode \"loop\" (default), \"once\" or \"pingpong\". createAnimation(sheet, fps, mode, first, last): frames first..last of a sheet (inclusive; last < first plays them backwards).",
   "source": "Graphics/GfxNatives.pas",
-  "line": 2285,
+  "line": 2288,
   "gui": true
  },
  {
@@ -896,7 +896,7 @@
   "signature": "createFont(image, glyphW, glyphH, chars [, options])",
   "doc": "options are spacing (1), proportional (false), spaceWidth (glyphW / 2), lineHeight (glyphH + 2) and colored (false).",
   "source": "Graphics/GfxNatives.pas",
-  "line": 2877,
+  "line": 2880,
   "gui": true
  },
  {
@@ -923,7 +923,7 @@
   "signature": "createSpriteSheet(image, frameW, frameH [, margin [, spacing]])",
   "doc": "frames left to right, top to bottom. margin is the border around the grid, spacing the gap between frames.",
   "source": "Graphics/GfxNatives.pas",
-  "line": 2128,
+  "line": 2131,
   "gui": true
  },
  {
@@ -932,7 +932,7 @@
   "signature": "createTilemap(cols, rows, tileW, tileH)",
   "doc": "every cell empty (nil).",
   "source": "Graphics/GfxNatives.pas",
-  "line": 1803,
+  "line": 1806,
   "gui": true
  },
  {
@@ -941,7 +941,7 @@
   "signature": "dateAddDays(d, days)",
   "doc": "Returns number.",
   "source": "Natives/DateTimeNatives.pas",
-  "line": 233,
+  "line": 248,
   "gui": false
  },
  {
@@ -950,7 +950,7 @@
   "signature": "dateAddSeconds(d, secs)",
   "doc": "Returns number.",
   "source": "Natives/DateTimeNatives.pas",
-  "line": 199,
+  "line": 214,
   "gui": false
  },
  {
@@ -959,7 +959,7 @@
   "signature": "dateDiffDays(a, b)",
   "doc": "Returns number. fractional days.",
   "source": "Natives/DateTimeNatives.pas",
-  "line": 277,
+  "line": 292,
   "gui": false
  },
  {
@@ -968,7 +968,7 @@
   "signature": "dateDiffSeconds(a, b)",
   "doc": "Returns number. rounded to whole seconds.",
   "source": "Natives/DateTimeNatives.pas",
-  "line": 257,
+  "line": 272,
   "gui": false
  },
  {
@@ -977,16 +977,16 @@
   "signature": "dateFormat(d, fmt)",
   "doc": "Returns string. Delphi FormatDateTime picture.",
   "source": "Natives/DateTimeNatives.pas",
-  "line": 172,
+  "line": 187,
   "gui": false
  },
  {
   "name": "dateParse",
   "arity": 1,
   "signature": "dateParse(s)",
-  "doc": "Returns number|nil parses ISO-8601 or common SQL Server output; nil on fail.",
+  "doc": "Returns number|nil ISO-8601 or SQL Server text, e.g. 2027-01-31 10:00:00.5 +10:00; nil on fail.",
   "source": "Natives/DateTimeNatives.pas",
-  "line": 150,
+  "line": 165,
   "gui": false
  },
  {
@@ -995,7 +995,7 @@
   "signature": "degToRad(deg)",
   "doc": "Returns radians.\n\nHalf of every rotation demo does this inline; drawSpriteRotated takes degrees but sin/cos take radians.",
   "source": "Natives/MathNatives.pas",
-  "line": 692,
+  "line": 699,
   "gui": false
  },
  {
@@ -1094,7 +1094,7 @@
   "signature": "dist(x1, y1, x2, y2)",
   "doc": "Returns number.\n\nEuclidean distance. Wraps sqrt(dx*dx+dy*dy) so game code stops spelling out the Pythagorean expansion (galaga.lox#L399, 1942.lox#L1235).",
   "source": "Natives/MathNatives.pas",
-  "line": 441,
+  "line": 448,
   "gui": false
  },
  {
@@ -1103,7 +1103,7 @@
   "signature": "distSquared(x1, y1, x2, y2)",
   "doc": "Returns number.\n\nSquared Euclidean distance. Provided separately from dist() so proximity checks against a fixed radius can compare against r*r and skip the sqrt - boids.lox's O(n^2) inner loop does exactly this ~625 times per frame at FLOCK_SIZE=25.",
   "source": "Natives/MathNatives.pas",
-  "line": 415,
+  "line": 422,
   "gui": false
  },
  {
@@ -1112,7 +1112,7 @@
   "signature": "dot(ax, ay, bx, by)",
   "doc": "Returns number 2D dot product ax*bx + ay*by. Sign tells you which side of a facing vector a point falls on; magnitude tells you how far.",
   "source": "Natives/MathNatives.pas",
-  "line": 673,
+  "line": 680,
   "gui": false
  },
  {
@@ -1130,7 +1130,7 @@
   "signature": "drawImage(img, x, y)",
   "doc": "",
   "source": "Graphics/GfxNatives.pas",
-  "line": 1238,
+  "line": 1241,
   "gui": true
  },
  {
@@ -1139,7 +1139,7 @@
   "signature": null,
   "doc": "",
   "source": "Graphics/GfxNatives.pas",
-  "line": 1500,
+  "line": 1503,
   "gui": true
  },
  {
@@ -1148,7 +1148,7 @@
   "signature": "drawImageRotated(img, x, y, scale, angle)",
   "doc": "(x, y) is the centre; angle in degrees, clockwise; edges 2x2 supersampled.",
   "source": "Graphics/GfxNatives.pas",
-  "line": 1275,
+  "line": 1278,
   "gui": true
  },
  {
@@ -1157,7 +1157,7 @@
   "signature": "drawImageScaled(img, x, y, scale)",
   "doc": "nearest-neighbour, integer scale >= 1.",
   "source": "Graphics/GfxNatives.pas",
-  "line": 1252,
+  "line": 1255,
   "gui": true
  },
  {
@@ -1184,7 +1184,7 @@
   "signature": null,
   "doc": "Corners are drawn 1:1, edges stretched along one axis and the centre in both. When (w, h) is smaller than the two borders, the borders shrink in proportion and the centre vanishes.",
   "source": "Graphics/GfxNatives.pas",
-  "line": 1521,
+  "line": 1524,
   "gui": true
  },
  {
@@ -1220,7 +1220,7 @@
   "signature": "drawText(x, y, text [, scale [, color]])",
   "doc": "the current font (built-in 5x7 unless setFont() chose one). Newlines start a new line.",
   "source": "Graphics/GfxNatives.pas",
-  "line": 2754,
+  "line": 2757,
   "gui": true
  },
  {
@@ -1229,7 +1229,7 @@
   "signature": "drawTextCentered(y, text [, scale [, color]])",
   "doc": "each line centred horizontally on the current target.",
   "source": "Graphics/GfxNatives.pas",
-  "line": 2852,
+  "line": 2855,
   "gui": true
  },
  {
@@ -1238,7 +1238,7 @@
   "signature": "drawTextEx(x, y, text [, options])",
   "doc": "",
   "source": "Graphics/GfxNatives.pas",
-  "line": 2775,
+  "line": 2778,
   "gui": true
  },
  {
@@ -1247,7 +1247,7 @@
   "signature": "drawTilemap(map, scrollX, scrollY)",
   "doc": "world pixel (scrollX + camera X, scrollY + camera Y) lands at the target's top-left. Tiles whose image is not the tile size are stretched to fit.",
   "source": "Graphics/GfxNatives.pas",
-  "line": 1949,
+  "line": 1952,
   "gui": true
  },
  {
@@ -1445,7 +1445,7 @@
   "signature": "fmod(a, b)",
   "doc": "Returns number.\n\nFloored floating-point modulo, exact for any size. Matches the crystal_caverns.lox#L32 definition exactly. Errors on b == 0 like integer % would, rather than returning NaN silently.",
   "source": "Natives/MathNatives.pas",
-  "line": 601,
+  "line": 608,
   "gui": false
  },
  {
@@ -1706,7 +1706,7 @@
   "signature": "length(x, y)",
   "doc": "Returns number.\n\nVector magnitude from origin. Twin of dist() but for (dx, dy) tuples rather than point pairs - reads as intent when the input is a *vector* (velocity, aim delta) not a point pair.",
   "source": "Natives/MathNatives.pas",
-  "line": 639,
+  "line": 646,
   "gui": false
  },
  {
@@ -1715,7 +1715,7 @@
   "signature": "lengthSquared(x, y)",
   "doc": "Returns number.\n\nSkip the sqrt. Twin of distSquared for vectors - used for proximity checks that compare against r*r.",
   "source": "Natives/MathNatives.pas",
-  "line": 656,
+  "line": 663,
   "gui": false
  },
  {
@@ -1724,7 +1724,7 @@
   "signature": "lerp(a, b, t)",
   "doc": "Returns number.\n\nStandard linear interpolation, a + (b - a) * t. t is NOT clamped - callers who need clamping compose with clamp(t, 0, 1). Matches the GLSL/shader convention and the exact shape used in the smooth-follow camera at crystal_caverns.lox#L594.",
   "source": "Natives/MathNatives.pas",
-  "line": 341,
+  "line": 343,
   "gui": false
  },
  {
@@ -1751,7 +1751,7 @@
   "signature": "loadImage(path [, x, y, w, h])",
   "doc": "a PNG, or a region of it. Relative paths resolve against the script's folder.",
   "source": "Graphics/GfxNatives.pas",
-  "line": 1201,
+  "line": 1204,
   "gui": true
  },
  {
@@ -1850,7 +1850,7 @@
   "signature": "measureText(text [, scale or options])",
   "doc": "Returns width of the widest line.",
   "source": "Graphics/GfxNatives.pas",
-  "line": 2809,
+  "line": 2812,
   "gui": true
  },
  {
@@ -1949,7 +1949,7 @@
   "signature": "now()",
   "doc": "Returns number. current local datetime.",
   "source": "Natives/DateTimeNatives.pas",
-  "line": 130,
+  "line": 145,
   "gui": false
  },
  {
@@ -2075,7 +2075,7 @@
   "signature": "pick(array)",
   "doc": "Returns value.\n\nUniform-random element. Errors on empty array - that's a caller bug, not a defensible sane bound (unlike randomInt's zero-width range which just returns lo).",
   "source": "Natives/MathNatives.pas",
-  "line": 819,
+  "line": 826,
   "gui": false
  },
  {
@@ -2120,7 +2120,7 @@
   "signature": "pointInCircle(px, py, cx, cy, r)",
   "doc": "Returns bool.\n\nStrict less-than against r*r - a point exactly on the circle boundary is NOT considered inside, matching rectsOverlap's \"edges don't count\" convention.",
   "source": "Natives/MathNatives.pas",
-  "line": 497,
+  "line": 504,
   "gui": false
  },
  {
@@ -2129,7 +2129,7 @@
   "signature": "pointInRect(px, py, rx, ry, rw, rh)",
   "doc": "Returns bool.\n\nHalf-open rectangle test: point is inside iff its coordinates are within [rx, rx+rw) x [ry, ry+rh). Matches the standard \"left/top edge counts, right/bottom edge doesn't\" convention used for pixel coverage and hit-testing.",
   "source": "Natives/MathNatives.pas",
-  "line": 468,
+  "line": 475,
   "gui": false
  },
  {
@@ -2300,7 +2300,7 @@
   "signature": "radToDeg(rad)",
   "doc": "Returns degrees.\n\nTwin of degToRad.",
   "source": "Natives/MathNatives.pas",
-  "line": 704,
+  "line": 711,
   "gui": false
  },
  {
@@ -2318,7 +2318,7 @@
   "signature": "randomFloat(lo, hi)",
   "doc": "Returns number.\n\nUniform float in [lo, hi). Matches the demos' `lo + random() * (hi - lo)` idiom. Returns lo if hi <= lo.",
   "source": "Natives/MathNatives.pas",
-  "line": 780,
+  "line": 787,
   "gui": false
  },
  {
@@ -2327,7 +2327,7 @@
   "signature": "randomInt(lo, hi)",
   "doc": "Returns integer.\n\nUniform integer in [Trunc(lo), Trunc(hi)). Matches the demos' `floor(random() * n)` idiom (which is `randomInt(0, n)`). Returns Trunc(lo) if hi <= lo (defined-but-degenerate for callers with a zero-width range).",
   "source": "Natives/MathNatives.pas",
-  "line": 741,
+  "line": 748,
   "gui": false
  },
  {
@@ -2642,7 +2642,7 @@
   "signature": "setFont(font | nil)",
   "doc": "the font drawText, drawTextEx and the measures use by default. nil is the built-in 5x7 font.",
   "source": "Graphics/GfxNatives.pas",
-  "line": 3028,
+  "line": 3031,
   "gui": true
  },
  {
@@ -2687,7 +2687,7 @@
   "signature": "setTarget(img)",
   "doc": "draws into an image from now on; setTarget(nil) returns to the canvas. Either resets the clip rectangle.",
   "source": "Graphics/GfxNatives.pas",
-  "line": 1590,
+  "line": 1593,
   "gui": true
  },
  {
@@ -2739,7 +2739,7 @@
   "name": "sign",
   "arity": 1,
   "signature": "sign(x)",
-  "doc": "Returns -1, 0, or 1.\n\nRemoves the \"facing = 0 if both keys released\" bug the two-branch direction pick creates when the author forgets the else-if guard.",
+  "doc": "Returns -1, 0, or 1 (nan for nan, as min, max and approach).\n\nRemoves the \"facing = 0 if both keys released\" bug the two-branch direction pick creates when the author forgets the else-if guard.",
   "source": "Natives/MathNatives.pas",
   "line": 311,
   "gui": false
@@ -3065,7 +3065,7 @@
   "signature": "systemFont(face, sizePx [, options])",
   "doc": "an installed Windows font (\"Segoe UI\", \"Consolas\") rendered anti-aliased at sizePx pixels high, as a Font for setFont / drawTextEx. Options: bold (false). Runtime error if the font isn't installed. Printable ASCII only.",
   "source": "Graphics/GfxNatives.pas",
-  "line": 2971,
+  "line": 2974,
   "gui": true
  },
  {
@@ -3092,7 +3092,7 @@
   "signature": "textSize(text [, scale or options])",
   "doc": "Returns [\"width\": w, \"height\": h,.\n\n\"lines\": n], after wrapping.",
   "source": "Graphics/GfxNatives.pas",
-  "line": 2831,
+  "line": 2834,
   "gui": true
  },
  {
@@ -3101,7 +3101,7 @@
   "signature": "today()",
   "doc": "Returns number. current date, time 00:00:00.",
   "source": "Natives/DateTimeNatives.pas",
-  "line": 140,
+  "line": 155,
   "gui": false
  },
  {
@@ -3155,7 +3155,7 @@
   "signature": "utcNow()",
   "doc": "Returns number. current UTC datetime (IIS logs are in UTC: the difference from now() is the local offset).",
   "source": "Natives/DateTimeNatives.pas",
-  "line": 296,
+  "line": 311,
   "gui": false
  },
  {
@@ -3254,7 +3254,7 @@
   "signature": "wrap(v, lim)",
   "doc": "Returns number.\n\nAsteroids-style wrap-around: returns v mapped into [0, lim). Uses an exact floored modulo, so it handles arbitrarily large negative or positive v, unlike the one-step boids.lox#L38 version which assumes |delta| < lim. Non-positive lim returns v unchanged (no meaningful wrap range).",
   "source": "Natives/MathNatives.pas",
-  "line": 571,
+  "line": 578,
   "gui": false
  },
  {

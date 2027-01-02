@@ -4,7 +4,7 @@
   "value": "3.141592653589793",
   "doc": "",
   "source": "Natives/MathNatives.pas",
-  "line": 889
+  "line": 896
  },
  {
   "name": "WAVE_NOISE",

@@ -1054,6 +1054,7 @@ var
   dict: pObjDictionary;
   e: pDictEntry;
   key: AnsiString;
+  bad: string;
   c: Cardinal;
   ch: AnsiChar;
 begin
@@ -1112,7 +1113,9 @@ begin
           if not palSet[ch] then
           begin
             img.Free;
-            RuntimeError('createImage() character ''' + string(ch) + ''' is not in the palette.');
+            // The whole character, not its first byte.
+            bad := Utf8BytesToWide(@s[i], Min(4, Length(s) - i + 1));
+            RuntimeError('createImage() character ''' + Copy(bad, 1, 1 + Ord((bad[1] >= #$D800) and (bad[1] <= #$DBFF))) + ''' is not in the palette.');
             Exit;
           end;
           p^ := pal[ch];

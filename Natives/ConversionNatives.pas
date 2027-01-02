@@ -100,6 +100,7 @@ begin
       okRecord:       s := 'record';
       okNativeObject: s := 'native_object';
       okDictionary:   s := 'dictionary';
+      okFiber:        s := 'fiber';
     else
       s := 'unknown';
     end;
