@@ -14,6 +14,7 @@ const cp = require('child_process');
 const fs = require('fs');
 const path = require('path');
 const language = require('./language');
+const { findInBuildFolders } = require('./locate');
 
 const EXE_NAME = 'SutoCli.exe';
 const RUNNER_NAME = 'SutoRunner.exe';
@@ -85,20 +86,9 @@ function findBuildExe(scriptPath, setting, exeName) {
     return fs.existsSync(resolved) ? resolved : { missing: resolved };
   }
 
-  const candidates = [];
-  for (const folder of vscode.workspace.workspaceFolders || []) {
-    candidates.push(path.join(folder.uri.fsPath, 'Win64', 'Release', exeName));
-  }
-  // Walk up from the script: finds the repo's build when the script lives in
-  // the Suto repository but the workspace is somewhere else.
-  let dir = path.dirname(scriptPath);
-  for (;;) {
-    candidates.push(path.join(dir, 'Win64', 'Release', exeName));
-    const parent = path.dirname(dir);
-    if (parent === dir) break;
-    dir = parent;
-  }
-  for (const c of candidates) if (fs.existsSync(c)) return c;
+  const folders = (vscode.workspace.workspaceFolders || []).map(f => f.uri.fsPath);
+  const built = findInBuildFolders(scriptPath, folders, exeName);
+  if (built) return built;
 
   for (const p of (process.env.PATH || '').split(path.delimiter)) {
     if (p && fs.existsSync(path.join(p, exeName))) return path.join(p, exeName);

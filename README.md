@@ -37,7 +37,7 @@ The extension is the way to write Suto: errors as you type, completion, hover, n
 cd vscode\suto-lox
 npm ci
 npm run package
-code --install-extension suto-0.2.1.vsix
+code --install-extension suto-0.2.2.vsix
 ```
 
 See [vscode/suto-lox/README.md](vscode/suto-lox/README.md).
